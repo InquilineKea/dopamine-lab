@@ -3,6 +3,9 @@
 Interactive reaction–diffusion workbench inspired by the Rapamycin News discussion:
 https://www.rapamycin.news/t/5938/33
 
+
+Published app: https://dopamine-lab--h27on5fj.preview.devinapps.com
+
 ## Run
 
 The separately attached `dopamine-lab.html` also runs directly in a modern browser without a server or network access. `python3 make-portable.py` rebuilds it after `npm run build`.
