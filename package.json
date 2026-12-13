@@ -1,0 +1,1 @@
+{"name":"dopamine-lab","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"vite --host 0.0.0.0","build":"vite build","preview":"vite preview --host 0.0.0.0","test":"node --test src/model.test.js"},"dependencies":{"@devin/ds-kit":"file:vendor/devin-ds-kit.tgz","react":"^18.3.1","react-dom":"^18.3.1","recharts":"^3.0.0"},"devDependencies":{"vite":"^6.4.1"}}

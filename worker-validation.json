@@ -1,0 +1,130 @@
+[
+  {
+    "id": 1,
+    "type": "result"
+  },
+  {
+    "id": 2,
+    "type": "buffersResult",
+    "results": [
+      {
+        "key": "vmat",
+        "label": "Vesicular sequestration",
+        "value": 0,
+        "current": 0.5,
+        "damage": 0.3170529373774868,
+        "delta": 133.47748254214434
+      },
+      {
+        "key": "nqo",
+        "label": "NQO1",
+        "value": 0,
+        "current": 1,
+        "damage": 0.13615836711380497,
+        "delta": 0.2668924745865331
+      },
+      {
+        "key": "gst",
+        "label": "GST conjugation",
+        "value": 0,
+        "current": 1,
+        "damage": 0.1564775365300379,
+        "delta": 15.229909571636968
+      },
+      {
+        "key": "gsh",
+        "label": "GSH reserve",
+        "value": 0,
+        "current": 1,
+        "damage": 0.3537915676189486,
+        "delta": 160.53177502646398
+      },
+      {
+        "key": "regen",
+        "label": "GSH / NADPH regeneration",
+        "value": 0,
+        "current": 1,
+        "damage": 0.13589483909837088,
+        "delta": 0.07283069382584273
+      },
+      {
+        "key": "aldh",
+        "label": "ALDH",
+        "value": 0,
+        "current": 1,
+        "damage": 3.1468390002591176,
+        "delta": 2217.3292568211596
+      },
+      {
+        "key": "prx",
+        "label": "Peroxiredoxin / thioredoxin",
+        "value": 0,
+        "current": 1,
+        "damage": 0.19074931648753388,
+        "delta": 40.467615845234995
+      },
+      {
+        "key": "gpx",
+        "label": "Glutathione peroxidase",
+        "value": 0,
+        "current": 1,
+        "damage": 0.14032849143918105,
+        "delta": 3.3377680748253313
+      },
+      {
+        "key": "cat",
+        "label": "Catalase",
+        "value": 0,
+        "current": 1,
+        "damage": 0.1367697599908189,
+        "delta": 0.7171216096645283
+      },
+      {
+        "key": "asc",
+        "label": "Ascorbate",
+        "value": 0,
+        "current": 1,
+        "damage": 0.13804625591059821,
+        "delta": 1.6571319949667096
+      },
+      {
+        "key": "repair",
+        "label": "Protein turnover",
+        "value": 0,
+        "current": 1,
+        "damage": 0.1362122889597998,
+        "delta": 0.3066004708632164
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "type": "uncertaintyResult",
+    "results": [
+      {
+        "ox": 0.3,
+        "ad": 0.3,
+        "damage": 0.03579453152414147,
+        "ratio": 2.6140801028399903
+      },
+      {
+        "ox": 0.3,
+        "ad": 3,
+        "damage": 0.35469206679515103,
+        "ratio": 2.6130534068225373
+      },
+      {
+        "ox": 3,
+        "ad": 0.3,
+        "damage": 0.0548315049871685,
+        "ratio": 2.5238935026356892
+      },
+      {
+        "ox": 3,
+        "ad": 3,
+        "damage": 0.5355065013383342,
+        "ratio": 2.523243504119737
+      }
+    ]
+  }
+]
