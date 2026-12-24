@@ -1,0 +1,641 @@
+{
+ "_about": "Parameters for the 2D oxidant reaction-diffusion layer. Units: micrometres, seconds, micromolar. Diffusion coefficients in um^2/s (1e-9 m^2/s = 1000 um^2/s). Second-order rate constants in uM^-1 s^-1 (1 M^-1 s^-1 = 1e-6 uM^-1 s^-1); the original M^-1 s^-1 figure is kept in from_M. Source labels match the kinetic table: measured, derived, model, estimate.",
+ "refs": {
+  "kreipl2009": {
+   "cite": "Kreipl MS, Friedland W, Paretzke HG. Time- and space-resolved Monte Carlo study of water radiolysis for photon, electron and ion irradiation. Radiat Environ Biophys. 2009;48(1):11-20.",
+   "pmid": "18949480",
+   "doi": "https://doi.org/10.1007/s00411-008-0194-8",
+   "short": "Kreipl 2009",
+   "note": "Diffusion coefficients for radiolysis species, read from the table reproduced by Karamitros et al., Modeling Radiation Chemistry in the Geant4 Toolkit, Prog Nucl Sci Technol 2011;2:503-8. I did not see Kreipl's own table."
+  },
+  "travasso2017": {
+   "cite": "Travasso RDM, Sampaio dos Aidos F, Bayani A, Abranches P, Salvador A. Localized redox relays as a privileged mode of cytoplasmic hydrogen peroxide signaling. Redox Biol. 2017;12:233-245.",
+   "pmid": "28279943",
+   "doi": "https://doi.org/10.1016/j.redox.2017.01.003",
+   "short": "Travasso 2017",
+   "note": "The reaction-diffusion model this layer is checked against. Their H2O2 gradient length scale is a few tenths of a micrometre."
+  },
+  "huang2014": {
+   "cite": "Huang BK, Sikes HD. Quantifying intracellular hydrogen peroxide perturbations in terms of concentration. Redox Biol. 2014;2:955-62.",
+   "pmid": "25460729",
+   "doi": "https://doi.org/10.1016/j.redox.2014.08.001",
+   "short": "Huang 2014",
+   "note": "Measured the plasma-membrane H2O2 gradient at about 650-fold, not the 7-10-fold usually cited, and ranked the sinks: 2-Cys peroxiredoxin about 112x glutathione peroxidase and about 4500x catalase in Jurkat cells."
+  },
+  "walling1975": {
+   "cite": "Walling C. Fenton's reagent revisited. Acc Chem Res. 1975;8(4):125-131.",
+   "doi": "https://doi.org/10.1021/ar50088a003",
+   "short": "Walling 1975",
+   "note": "Source of the 76 M^-1 s^-1 rate constant for Fe(II) + H2O2, as catalogued by BioNumbers 105678. I read the BioNumbers entry, not Walling's paper."
+  },
+  "buxton1988": {
+   "cite": "Buxton GV, Greenstock CL, Helman WP, Ross AB. Critical review of rate constants for reactions of hydrated electrons, hydrogen atoms and hydroxyl radicals in aqueous solution. J Phys Chem Ref Data. 1988;17(2):513-886.",
+   "doi": "https://doi.org/10.1063/1.555805",
+   "short": "Buxton 1988",
+   "note": "The standard compilation. Its OH + solute table (Table 8) was cut off by text extraction of the NIST reprint, so the per-target constants here are taken from the stated diffusion-controlled range rather than from individual entries."
+  },
+  "sies2021": {
+   "cite": "Sies H, Jones DP. Reactive oxygen species (ROS) as pleiotropic physiological signalling agents. Nat Rev Mol Cell Biol. 2020;21(7):363-383.",
+   "pmid": "32231263",
+   "doi": "https://doi.org/10.1038/s41580-020-0230-4",
+   "short": "Sies 2020"
+  },
+  "pryorrsc2021": {
+   "cite": "Hydroxyl radical is a significant player in oxidative DNA damage in vivo. Chem Soc Rev 2021;50:8355-8360.",
+   "doi": "https://doi.org/10.1039/D1CS00044F",
+   "short": "Chem Soc Rev 2021",
+   "note": "States that OH reacts with almost every organic biomolecule at or near diffusion-controlled rates, >1e9 M^-1 s^-1, and gives no lifetime or diffusion coefficient."
+  },
+  "dringen2000": {
+   "cite": "Dringen R. Metabolism and functions of glutathione in brain. Prog Neurobiol. 2000;62(6):649-71.",
+   "pmid": "10880854",
+   "doi": "https://doi.org/10.1016/S0301-0082(99)00060-X",
+   "short": "Dringen 2000",
+   "note": "Cytosolic glutathione in cultured astrocytes about 8 mM (Dringen and Hamprecht 1998); neurons substantially lower, and the glutathione peroxide system is less efficient in neurons than in astroglia (Dringen, Kussmaul et al. 1999). No neuronal figure is given."
+  },
+  "mills2010": {
+   "cite": "Mills E, Dong XP, Wang F, Xu H. Mechanisms of brain iron transport: insight into neurodegeneration and CNS disorders. Future Med Chem. 2010;2(1):51-64.",
+   "pmid": "20161623",
+   "doi": "https://doi.org/10.4155/fmc.09.140",
+   "short": "Mills 2010",
+   "note": "Labile iron in mammalian cells is typically 2-3 uM, as quoted by Sotolongo et al., Metallomics 2023 (TauSTED imaging of labile iron in hippocampal neurons)."
+  },
+  "nmbalance2026": {
+   "cite": "Single-cell quantification of the iron-neuromelanin balance in dopaminergic neurons. bioRxiv preprint, May 2026.",
+   "doi": "https://doi.org/10.64898/2026.05.08.721830",
+   "short": "NM balance 2026",
+   "note": "Preprint, not peer reviewed. Measured neuromelanin iron saturation at 2.3-4.3 ug Fe per mg NM, assumed a capacity of 11.14 ug/mg against a literature range of 1.1-11.3, and treats NM-bound iron as chelated and protective rather than Fenton-active."
+  },
+  "herrera2018": {
+   "cite": "Herrera A, Munoz P, Steinbusch HWM, Segura-Aguilar J. Are dopamine oxidation metabolites involved in the loss of dopaminergic neurons in the nigrostriatal system in Parkinson's disease? ACS Chem Neurosci. 2017;8(4):702-711; and Dopamine autoxidation is controlled by acidic pH. Front Mol Neurosci. 2018;11:467.",
+   "pmid": "30618616",
+   "doi": "https://doi.org/10.3389/fnmol.2018.00467",
+   "short": "Herrera 2018",
+   "note": "Calculated 2.33e-3 s^-1 for dopamine autoxidation at pH 7.4, half-life 4.95 min, against an experimental 0.147 s^-1 for the downstream o-quinone cyclisation step measured by Tse et al."
+  },
+  "sadermazbar2013": {
+   "cite": "Sader-Mazbar O, Loboda Y, Rabey MJ, Finberg JPM. Increased L-DOPA-derived dopamine following selective MAO-A or -B inhibition in rat striatum depleted of dopaminergic neurons. Br J Pharmacol. 2013;170(5):999-1013.",
+   "pmid": "23992249",
+   "doi": "https://doi.org/10.1111/bph.12349",
+   "short": "Sader-Mazbar 2013",
+   "note": "Immunofluorescence in rat striatum: MAO-A strongly expressed in medium spiny neurons; MAO-B localized in glia and only to a small extent in MSNs. Functionally, the MAO-A inhibitor clorgyline raised L-DOPA-derived extracellular dopamine more than tenfold where the MAO-B inhibitor rasagiline managed 1.8 to 2.8 fold. Decynium-22, which blocks OCT3, also raised dopamine. Read via PubMed."
+  },
+  "duanwang2010": {
+   "cite": "Duan H, Wang J. Selective transport of monoamine neurotransmitters by human plasma membrane monoamine transporter and organic cation transporter 3. J Pharmacol Exp Ther. 2010;335(3):743-53.",
+   "pmid": "20858707",
+   "doi": "https://doi.org/10.1124/jpet.110.170142",
+   "short": "Duan & Wang 2010",
+   "note": "Dopamine kinetics in HEK293 Flp-In cells: hPMAT Km 406 +/- 48 uM, Vmax 22,402 +/- 3,166 pmol/mg protein/min; hOCT3 Km 1,033 +/- 127 uM, Vmax 22,676 +/- 484. PMAT transcripts outnumber OCT3 in eight of nine brain regions tested. Caudate and putamen are not named in the text and the per-region figure could not be read. Read via PubMed."
+  },
+  "amphoux2006": {
+   "cite": "Amphoux A, Vialou V, Drescher E, et al. Differential pharmacological in vitro properties of organic cation transporters and regional pharmacokinetics in mice. Neuropharmacology. 2006;50(8):941-52.",
+   "pmid": "16581093",
+   "doi": "https://doi.org/10.1016/j.neuropharm.2006.01.005",
+   "short": "Amphoux 2006",
+   "note": "OCT3 mRNA in rat brain extends to striatum, raphe and thalamus. OCT2 and OCT3 prefer epinephrine and histamine over dopamine. Read via PubMed."
+  },
+  "tong2017": {
+   "cite": "Tong J, Meyer JH, Furukawa Y, et al. Distribution of monoamine oxidase proteins in human brain: implications for brain imaging studies. Brain. 2017;140(9):2460-2474.",
+   "pmid": "29050386",
+   "doi": "https://doi.org/10.1093/brain/awx172",
+   "short": "Tong 2017",
+   "note": "MAO-B protein tracks astroglial markers across human brain regions. Read via PubMed."
+  },
+  "socan2024": {
+   "cite": "Socan V, et al. Dopamine uptake transporters in adult rat striatal astrocytes. Int J Mol Sci. 2024;25(10):5135.",
+   "pmid": "38791173",
+   "doi": "https://doi.org/10.3390/ijms25105135",
+   "short": "Socan 2024",
+   "note": "Cultured adult rat striatal astrocytes take up dopamine via NET, PMAT and OCT1 prominently, with OCT2, OCT3 and DAT lower; decynium-22 sensitive. The glial sink that competes with the MSN for the same dopamine. Read via PubMed."
+  },
+  "szmek2017": {
+   "cite": "Jedrzejewska-Szmek J, Damodaran S, Dorman DB, Blackwell KT. Calcium dynamics predict direction of synaptic plasticity in striatal spiny projection neurons. Eur J Neurosci. 2017;45(8):1044-1056.",
+   "pmid": "27233469",
+   "doi": "https://doi.org/10.1111/ejn.13287",
+   "short": "Jedrzejewska-Szmek 2017",
+   "note": "Spiny projection neuron model. Spine head a cylinder 0.5 um in diameter and 0.5 um long; neck 0.12 um in diameter and 0.5 um long; spine density 0.8 per um on secondary and tertiary dendrites. These are the model's own dimensions: the paper gives no citation for them, so they are a modelling convention widely used for striatal spines rather than a measurement. Read via PubMed and the PMC full text."
+  },
+  "gagnon2017": {
+   "cite": "Gagnon D, Petryszyn S, Sanchez MG, et al. Striatal neurons expressing D1 and D2 receptors are morphologically distinct and differently affected by dopamine denervation in mice. Sci Rep. 2017;7:41432.",
+   "doi": "https://doi.org/10.1038/srep41432",
+   "short": "Gagnon 2017",
+   "note": "Mouse striatum, control animals, mean +/- SEM. Soma diameter D1 14.3 +/- 0.4 um, D2 15.0 +/- 0.5 um. Total dendritic length D1 1.48 +/- 0.13 mm, D2 1.08 +/- 0.08 mm, p = 0.0089. Dendritic branch points D1 16.6 +/- 1.5, D2 15.0 +/- 1.4. Spine density D1 6.4 +/- 0.3 and D2 6.6 +/- 0.2 per 10 um. Read from the publisher's open-access page."
+  },
+  "wilson1983": {
+   "cite": "Wilson CJ, Groves PM, Kitai ST, Linder JC. Three-dimensional structure of dendritic spines in the rat neostriatum. J Neurosci. 1983;3(2):383-8.",
+   "pmid": "6822869",
+   "doi": "https://doi.org/10.1523/JNEUROSCI.03-02-00383.1983",
+   "short": "Wilson 1983",
+   "note": "High-voltage electron microscopy and serial thin sections of rat neostriatal spines. Head diameter, stalk diameter and stalk length vary continuously and independently, with no systematic relation to dendrite diameter, so there are no distinct spine types to pick from. I could NOT obtain the paper's numeric values: PubMed Central carries the abstract only and the publisher refused the fetch. So the spine dimensions on this page come from Jedrzejewska-Szmek 2017's model, not from Wilson's measurements."
+  },
+  "ocarroll1983msn": {
+   "cite": "O'Carroll AM, Fowler CJ, Phillips JP, Tobbia I, Tipton KF. The deamination of dopamine by human brain monoamine oxidase. Specificity for the two enzyme forms in seven brain regions. Naunyn Schmiedebergs Arch Pharmacol. 1983;322(3):198-202.",
+   "pmid": "6410256",
+   "doi": "https://doi.org/10.1007/BF00500765",
+   "short": "O'Carroll 1983",
+   "note": "Already cited by the dopamine model for the MAO Km values, 210 uM for MAO-A and 230 uM for MAO-B. Dopamine never approaches those concentrations in a cell, so MAO is first order in dopamine everywhere on this page."
+  }
+ },
+ "params": [
+  {
+   "key": "dH2o2",
+   "label": "H2O2 diffusion, cytoplasm",
+   "unit": "um^2/s",
+   "value": 360,
+   "from_M": null,
+   "source": "derived",
+   "ref": "travasso2017",
+   "note": "1.8e-9 m^2/s = 1800 um^2/s measured in buffer, divided by 5 for cytoplasmic crowding, which is the correction Travasso note from a hydrogel of cytoplasm-like viscosity. Geant4's radiolysis table gives 2.3e-9 m^2/s for H2O2 in water, 28% above Travasso's buffer figure. The slider spans 180 to 2300."
+  },
+  {
+   "key": "dOh",
+   "label": "HO. diffusion",
+   "unit": "um^2/s",
+   "value": 2800,
+   "from_M": null,
+   "source": "measured",
+   "ref": "kreipl2009",
+   "note": "2.8e-9 m^2/s in water. Not reduced for crowding: over a 1 nm path the radical never sees the crowders that slow a micrometre-scale walk, so the water value is the right one here."
+  },
+  {
+   "key": "dO2m",
+   "label": "superoxide diffusion, cytoplasm",
+   "unit": "um^2/s",
+   "value": 280,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "kreipl2009",
+   "note": "No measured cytoplasmic value found. Scaled from H2O2 by the ratio of molecular radii and divided by 5 for crowding, as for H2O2. Superoxide is an anion at pH 7.4 (pKa 4.8) and does not cross membranes, which matters more for the maps than its exact D."
+  },
+  {
+   "key": "dGsh",
+   "label": "glutathione diffusion, cytoplasm",
+   "unit": "um^2/s",
+   "value": 170,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "travasso2017",
+   "note": "My estimate from the Stokes-Einstein scaling Travasso use for peroxiredoxin, applied to a 307 Da tripeptide, then divided by 3. Glutathione barely moves on the timescale of a peroxide gradient, so this hardly matters."
+  },
+  {
+   "key": "kPrx",
+   "label": "peroxiredoxin + H2O2",
+   "unit": "uM^-1 s^-1",
+   "value": 100,
+   "from_M": 100000000.0,
+   "source": "measured",
+   "ref": "travasso2017",
+   "note": "Travasso's k1, 1.0e2 uM^-1 s^-1, for the thiolate form. They note a less conservative compilation gives 13 uM^-1 s^-1. Huang and Sikes measure about 1e7 M^-1 s^-1 for 2-Cys Prx, an order of magnitude lower. The 10x spread is the single largest uncertainty in the H2O2 length scale, which goes as its square root."
+  },
+  {
+   "key": "prx",
+   "label": "reduced peroxiredoxin",
+   "unit": "uM",
+   "value": 20,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "travasso2017",
+   "note": "Travasso do not state a number; they cite abundance and lump PrxI with PrxII. Erythrocyte Prx runs to hundreds of uM; 20 uM is my low-side figure for a neuron with much of the pool oxidised or hyperoxidised at any moment. The product kPrx x prx is what the model uses, and it is a slider."
+  },
+  {
+   "key": "kGpx",
+   "label": "glutathione peroxidase + H2O2",
+   "unit": "uM^-1 s^-1",
+   "value": 21,
+   "from_M": 21000000.0,
+   "source": "measured",
+   "ref": "sies2021",
+   "note": "GPx1 second-order constant for H2O2, commonly quoted at 2-6e7 M^-1 s^-1. Only the product with gpx enters the model."
+  },
+  {
+   "key": "gpx",
+   "label": "glutathione peroxidase",
+   "unit": "uM",
+   "value": 0.85,
+   "from_M": null,
+   "source": "derived",
+   "ref": "huang2014",
+   "note": "Set so that kGpx x gpx is 1/112 of kPrx x prx, the ratio Huang and Sikes measured in Jurkat lysates. Not a measured neuronal concentration."
+  },
+  {
+   "key": "kCat",
+   "label": "catalase + H2O2, apparent",
+   "unit": "uM^-1 s^-1",
+   "value": 21,
+   "from_M": 21000000.0,
+   "source": "estimate",
+   "ref": "huang2014",
+   "note": "Catalase's two-step mechanism makes a single second-order constant an approximation; it is first-order in H2O2 well below its enormous apparent Km. Pinned to the same form as GPx so the ratio below carries the measurement."
+  },
+  {
+   "key": "catalase",
+   "label": "catalase, neuronal",
+   "unit": "uM",
+   "value": 0.021,
+   "from_M": null,
+   "source": "derived",
+   "ref": "huang2014",
+   "note": "Set so that kCat x catalase is 1/4470 of the peroxiredoxin term, the ratio Huang and Sikes measured. Neurons are catalase-poor and the enzyme is peroxisomal, so even this overstates its reach into the cytosol."
+  },
+  {
+   "key": "kGr",
+   "label": "glutathione regeneration",
+   "unit": "1/s",
+   "value": 0.5,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "dringen2000",
+   "note": "First-order return of GSSG to GSH by glutathione reductase. My estimate. It only matters when the GSH slider is low enough for local depletion to bite."
+  },
+  {
+   "key": "gshTotal",
+   "label": "glutathione, neuronal cytosol",
+   "unit": "uM",
+   "value": 2000,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "dringen2000",
+   "note": "Cultured astrocytes are about 8 mM; neurons are repeatedly described as substantially lower but no figure is given in the sources I read, so 2 mM is mine. Slider from 200 to 8000."
+  },
+  {
+   "key": "kSod",
+   "label": "SOD1 + superoxide",
+   "unit": "uM^-1 s^-1",
+   "value": 2000,
+   "from_M": 2000000000.0,
+   "source": "measured",
+   "ref": "sies2021",
+   "note": "Near diffusion-controlled, 1.6-2.3e9 M^-1 s^-1 in the standard compilations."
+  },
+  {
+   "key": "sod",
+   "label": "SOD1",
+   "unit": "uM",
+   "value": 10,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "sies2021",
+   "note": "SOD1 is one of the more abundant cytosolic proteins; 10 uM is a common working figure and is mine here."
+  },
+  {
+   "key": "kFenton",
+   "label": "Fe(II) + H2O2",
+   "unit": "uM^-1 s^-1",
+   "value": 7.6e-05,
+   "from_M": 76,
+   "source": "measured",
+   "ref": "walling1975",
+   "note": "76 M^-1 s^-1 for the aquo ion. Physiological chelates change this by up to two orders of magnitude in either direction, and the page's iron slider is the honest way to cover that."
+  },
+  {
+   "key": "kFeReduce",
+   "label": "Fe(III) re-reduction",
+   "unit": "1/s",
+   "value": 1.0,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "sies2021",
+   "note": "My estimate for ascorbate and superoxide returning Fe(III) to Fe(II). It sets how far the Fenton rate self-limits as iron oxidises; at 1/s the pool stays almost fully ferrous at the peroxide levels here."
+  },
+  {
+   "key": "feFerrousFraction",
+   "label": "labile iron that is ferrous",
+   "unit": "fraction",
+   "value": 0.8,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "mills2010",
+   "note": "Mine. The cytosol is reducing, so most labile iron should be Fe(II), but the split is not measured."
+  },
+  {
+   "key": "feBackground",
+   "label": "background labile iron",
+   "unit": "uM",
+   "value": 2.5,
+   "from_M": null,
+   "source": "measured",
+   "ref": "mills2010",
+   "note": "2-3 uM in mammalian cells. See the page for a five-order-of-magnitude disagreement with the equilibrium estimate in the neuromelanin preprint."
+  },
+  {
+   "key": "fePool",
+   "label": "iron in a placed pool",
+   "unit": "uM",
+   "value": 25,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "mills2010",
+   "note": "Mine. Stands for a local concentration of chelatable iron, ten times background, of the kind a ferritin cluster or a damaged endosome would make."
+  },
+  {
+   "key": "feNuclear",
+   "label": "chromatin-bound iron",
+   "unit": "uM",
+   "value": 25,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "pryorrsc2021",
+   "note": "Mine. The site-specific Fenton argument requires iron bound at the DNA, but I found no concentration for it. The slider is the point, not the default."
+  },
+  {
+   "key": "feNM",
+   "label": "neuromelanin-bound iron",
+   "unit": "uM",
+   "value": 10000,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "nmbalance2026",
+   "note": "Three steps, only the first of which is measured. 3.1 ug Fe per mg of extracted pigment is 5.6e-5 mol Fe per gram of pigment. At a pigment density near 1.3 g/cm^3 that is 72 mM of iron atoms per litre of pure pigment. A granule is not pure pigment, so I scaled by about 0.14 for the pigment's share of granule volume, giving 10 mM. The 0.14 is mine and I found no measurement for it. Only nmRedoxFraction of this is treated as Fenton-active."
+  },
+  {
+   "key": "nmRedoxFraction",
+   "label": "NM iron that is Fenton-active",
+   "unit": "fraction",
+   "value": 0.002,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "nmbalance2026",
+   "note": "Mine, and the most consequential guess on the page. The preprint treats NM iron as chelated and protective; the older toxicity literature treats a saturated granule as a radical source. At 0.002 the granule is a mild net source; at 0 it is inert; the slider spans 0 to 0.2."
+  },
+  {
+   "key": "kOhProtein",
+   "label": "HO. + protein residue",
+   "unit": "uM^-1 s^-1",
+   "value": 1000.0,
+   "from_M": 1000000000.0,
+   "source": "estimate",
+   "ref": "buxton1988",
+   "note": "Hydroxyl plus almost any organic group runs at the diffusion limit. Buxton's compilation puts most amino acid side chains between 1e9 and 1e10 M^-1 s^-1; I take 1e9 M^-1 s^-1 as a deliberately low per-residue figure, so the hydroxyl lifetime here is if anything too long. Written in uM^-1 s^-1 as 1e9 x 1e-6 = 1e3."
+  },
+  {
+   "key": "proteinResidues",
+   "label": "protein, as residues",
+   "unit": "uM",
+   "value": 2300000,
+   "from_M": null,
+   "source": "derived",
+   "ref": "sies2021",
+   "note": "250 mg/mL of protein at a mean residue mass of 110 Da gives 2.3 M of amino-acid residues. This single number is why the hydroxyl radical cannot travel: it supplies about 99.9% of the scavenging load."
+  },
+  {
+   "key": "kOhGsh",
+   "label": "HO. + glutathione",
+   "unit": "uM^-1 s^-1",
+   "value": 14000.0,
+   "from_M": 14000000000.0,
+   "source": "measured",
+   "ref": "buxton1988",
+   "note": "Glutathione plus hydroxyl, 1.4e10 M^-1 s^-1 (Buxton 1988, thiol entries), which is at the diffusion limit. 1.4e10 x 1e-6 = 1.4e4 uM^-1 s^-1."
+  },
+  {
+   "key": "kOhDna",
+   "label": "HO. + nucleotide",
+   "unit": "uM^-1 s^-1",
+   "value": 4500.0,
+   "from_M": 4500000000.0,
+   "source": "estimate",
+   "ref": "buxton1988",
+   "note": "Per nucleotide, taken as 4.5e9 M^-1 s^-1 from the middle of the range Buxton report for the bases and the sugar. Buxton's own table was truncated in the copy I could fetch, so this is read off the review range rather than one entry."
+  },
+  {
+   "key": "dnaNucleotides",
+   "label": "DNA, as nucleotides, in the nucleus",
+   "unit": "uM",
+   "value": 100000,
+   "from_M": null,
+   "source": "derived",
+   "ref": "sies2021",
+   "note": "6.4e9 bp of diploid human DNA in a 500 um^3 nucleus is 0.1 M of nucleotides. Only applied inside the nucleus."
+  },
+  {
+   "key": "kOhLipid",
+   "label": "HO. + bis-allylic hydrogen",
+   "unit": "uM^-1 s^-1",
+   "value": 6000.0,
+   "from_M": 6000000000.0,
+   "source": "estimate",
+   "ref": "buxton1988",
+   "note": "Hydrogen abstraction from an allylic carbon, taken as 6e9 M^-1 s^-1, the usual figure quoted for polyunsaturated lipid plus hydroxyl. Not read off a primary table, so it is an estimate."
+  },
+  {
+   "key": "lipidAllylic",
+   "label": "bis-allylic hydrogens",
+   "unit": "uM",
+   "value": 30000,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "sies2021",
+   "note": "Mine. Membrane phospholipid at an effective cell-average 30 mM of abstractable bis-allylic positions. Membranes are a surface, not a volume, so treating this as uniform overstates how exposed lipid is in the cytosol and understates it at a membrane."
+  },
+  {
+   "key": "pMembrane",
+   "label": "plasma-membrane H2O2 permeability",
+   "unit": "um/s",
+   "value": 78,
+   "from_M": null,
+   "source": "measured",
+   "ref": "travasso2017",
+   "note": "7.8e-5 m/s, the value Travasso use. Their own cited range is 1e-7 to 1e-5 m/s, which does not contain 7.8e-5; they say they chose the higher value to be conservative, and I could not resolve the discrepancy. Aquaporin-3, -8 and -9 raise it where expressed; no neuronal figure found, so no aquaporin term is included and the slider carries the range."
+  },
+  {
+   "key": "h2o2Outside",
+   "label": "extracellular H2O2",
+   "unit": "uM",
+   "value": 0,
+   "from_M": null,
+   "source": "model",
+   "ref": "huang2014",
+   "note": "Zero by default: the slice is treated as sitting in a well-stirred sink. Raise it to model a peroxide bath; Huang and Sikes measured a 650-fold outside-to-inside gradient, not the 7-10-fold usually quoted."
+  },
+  {
+   "key": "kAutox",
+   "label": "dopamine autoxidation, effective",
+   "unit": "1/s",
+   "value": 2e-05,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "herrera2018",
+   "note": "Herrera and colleagues calculate 2.33e-3 s^-1 at pH 7.4, a 5 min half-life, and write that at that rate the cell's whole dopamine reserve would go in minutes. The default here is 100x lower because the cytosol reduces the semiquinone and the o-quinone back to dopamine with ascorbate and glutathione, which their buffer figure does not include. The slider spans both, and the page reports what changes across it."
+  },
+  {
+   "key": "superoxidePerDa",
+   "label": "superoxide per dopamine oxidised",
+   "unit": "count",
+   "value": 2,
+   "from_M": null,
+   "source": "model",
+   "ref": "herrera2018",
+   "note": "Two one-electron steps, dopamine to semiquinone to o-quinone, each reducing O2. Two is the ceiling; disproportionation of the semiquinone would give fewer."
+  },
+  {
+   "key": "maoMitoFraction",
+   "label": "MAO on drawn mitochondria",
+   "unit": "fraction",
+   "value": 0.7,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "sies2021",
+   "note": "Mine. The remaining 0.3 is spread uniformly, standing for mitochondria below the grid spacing. Setting it to 1 makes the hot spots sharper without changing the total."
+  },
+  {
+   "key": "sliceThickness",
+   "label": "slice thickness",
+   "unit": "um",
+   "value": 0.5,
+   "from_M": null,
+   "source": "model",
+   "ref": "sies2021",
+   "note": "The 2D grid is a slab this thick, used only to turn concentrations into molecule counts for the damage readout."
+  },
+  {
+   "key": "maoFluxDefault",
+   "label": "resting MAO flux, used until the model reports",
+   "unit": "uM/s",
+   "value": 0.0071482,
+   "from_M": null,
+   "source": "derived",
+   "ref": "best2009",
+   "note": "What the twelve-compartment model above settles to at 4 Hz with no drug: MAO turning over 7.1482e-3 uM/s of cytosolic dopamine. It is here only so the maps have something to show on the first frame. The running model overwrites it within one frame, and every number on the maps after that comes from the model, not from this line."
+  },
+  {
+   "key": "cdaDefault",
+   "label": "resting free cytosolic dopamine, same purpose",
+   "unit": "uM",
+   "value": 2.69,
+   "from_M": null,
+   "source": "derived",
+   "ref": "best2009",
+   "note": "The twelve-compartment model's resting cytosolic dopamine at 4 Hz. Used only for the first frame, like maoFluxDefault, and overwritten by the running model."
+  },
+  {
+   "key": "dDaCyto",
+   "label": "Dopamine diffusion, cytoplasm",
+   "unit": "um^2/s",
+   "value": 152,
+   "from_M": null,
+   "source": "derived",
+   "ref": "travasso2017",
+   "note": "Free-solution dopamine diffuses at about 7.6e-6 cm^2/s = 760 um^2/s. Divided by 5 for cytoplasmic crowding, the same correction this page applies to H2O2 on Travasso's reasoning, giving 152 um^2/s. Only the ratio of this to the removal rate matters, and it is enormous either way: dopamine's diffusion length in cytosol works out near 330 um against a cell 20 um across, so cytosolic dopamine is nearly uniform however this number is set. The slider spans 76 to 760."
+  },
+  {
+   "key": "pUptake2",
+   "label": "Uptake-2 permeability for dopamine",
+   "unit": "um/s",
+   "value": 0.15,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "duanwang2010",
+   "note": "Uptake-2 is PMAT and OCT3, not DAT: the dopamine transporter belongs to the dopaminergic terminal, not to the spiny neuron. Duan & Wang's hPMAT figures, Vmax 22,402 pmol/mg protein/min and Km 406 uM, come to 74.6 uM/s at 200 mg protein per mL and so to a first-order clearance of 0.184 /s; for a HEK cell of radius 7 um, where volume over surface is r/3 = 2.33 um, that is a permeability of about 0.43 um/s. That is an UPPER BOUND, because a transfected HEK cell overexpresses the transporter, so the default here is set below it. This is the least certain number in the layer. It is also the one that matters least for anything but absolute concentration: because uptake-2 runs ten-thousand-fold below its Km at striatal dopamine levels, every map on this page is linear in it, so its size moves all the numbers together and changes no shape and no ratio. The slider spans 0.01 to 0.5."
+  },
+  {
+   "key": "kMaoA",
+   "label": "MAO-A rate constant on cytosolic dopamine",
+   "unit": "1/s",
+   "value": 0.00140608,
+   "from_M": null,
+   "source": "derived",
+   "ref": "ocarroll1983msn",
+   "note": "Vmax over Km from the dopamine model's own MAO-A numbers, 0.295278 uM/s over 210 uM. First order because cytosolic dopamine is nanomolar and Km is 210 uM. This is the DOPAMINERGIC TERMINAL's MAO-A capacity used for a spiny neuron, because no MSN-specific Vmax turned up: Sader-Mazbar show MAO-A is present and functionally dominant in MSNs but report no capacity. Used only as a fallback: when the dopamine model is driving, the rate constant comes from its own fluxes.MAO divided by its cytosolic dopamine, so drug presets reach these maps."
+  },
+  {
+   "key": "msnMaoAShare",
+   "label": "Share of MSN MAO that is MAO-A",
+   "unit": "fraction",
+   "value": 0.85,
+   "from_M": null,
+   "source": "derived",
+   "ref": "sadermazbar2013",
+   "note": "Sader-Mazbar found MAO-A strongly expressed in medium spiny neurons and MAO-B mostly in glia, and blocking MAO-A raised striatal L-DOPA-derived dopamine more than tenfold against 1.8 to 2.8 fold for MAO-B. Taking those ratios as a rough split puts MAO-A near 0.85 of the neuron's own MAO. This CORRECTS the terminal section, where MAO-A and MAO-B contribute about equally, and it is the one place where this page's MSN and its dopaminergic neuron disagree about the same enzyme. The slider spans 0.5 to 1."
+  },
+  {
+   "key": "kComtCyto",
+   "label": "Cytosolic COMT on dopamine, MSN",
+   "unit": "1/s",
+   "value": 0,
+   "from_M": null,
+   "source": "estimate",
+   "ref": null,
+   "note": "SET TO ZERO AND NOT SOURCED. Striatal COMT is usually described as membrane-bound and largely glial, which would leave the spiny neuron's cytosol without a COMT sink, but I did not find a measurement of MSN cytosolic COMT activity this session. Zero is therefore a choice, not a finding. The slider spans 0 to 0.01 so a reader can see what a cytosolic COMT sink would do: it competes with MAO for the same dopamine and so LOWERS peroxide."
+  },
+  {
+   "key": "edaRest",
+   "label": "Extracellular dopamine at rest, striatum",
+   "unit": "uM",
+   "value": 0.04,
+   "from_M": null,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Taken from the dopamine model's own extracellular steady state rather than set here, so that the drug presets move it. The value shown is the resting figure that model settles on. It is four orders of magnitude below PMAT's 406 uM Km, which is why uptake-2 is linear."
+  },
+  {
+   "key": "msnSomaDia",
+   "label": "MSN soma diameter",
+   "unit": "um",
+   "value": 14.3,
+   "from_M": null,
+   "source": "measured",
+   "ref": "gagnon2017",
+   "note": "Gagnon 2017, mouse, control animals: 14.3 +/- 0.4 um for D1 neurons and 15.0 +/- 0.5 um for D2. The pathway switch sets this. The slider spans 10 to 20."
+  },
+  {
+   "key": "msnShaftDia",
+   "label": "Distal dendrite diameter",
+   "unit": "um",
+   "value": 0.8,
+   "from_M": null,
+   "source": "estimate",
+   "ref": "szmek2017",
+   "note": "NOT MEASURED HERE. Jedrzejewska-Szmek's model gives segment lengths for primary, secondary and tertiary dendrites but no diameters, and Wilson 1983 reports that spine dimensions bear no systematic relation to dendrite diameter without giving the diameters either. 0.8 um is a conventional value for a distal MSN dendrite and is labelled an estimate for that reason. The slider spans 0.3 to 2."
+  },
+  {
+   "key": "msnSpineDensity",
+   "label": "Spine density",
+   "unit": "per um",
+   "value": 0.64,
+   "from_M": null,
+   "source": "measured",
+   "ref": "gagnon2017",
+   "note": "Gagnon 2017: 6.4 +/- 0.3 spines per 10 um for D1 neurons and 6.6 +/- 0.2 for D2, so 0.64 and 0.66 per um. Jedrzejewska-Szmek's model uses 0.8 per um, within 25% of the measurement. The pathway switch sets this. The slider spans 0.2 to 1.5."
+  },
+  {
+   "key": "spineHeadDia",
+   "label": "Spine head diameter",
+   "unit": "um",
+   "value": 0.5,
+   "from_M": null,
+   "source": "model",
+   "ref": "szmek2017",
+   "note": "A modelling convention, not a measurement: Jedrzejewska-Szmek 2017 model the head as a cylinder 0.5 um across and 0.5 um long and give no citation for it. Wilson 1983 measured real striatal spines but the numbers could not be obtained. The slider spans 0.2 to 1."
+  },
+  {
+   "key": "spineHeadLen",
+   "label": "Spine head length",
+   "unit": "um",
+   "value": 0.5,
+   "from_M": null,
+   "source": "model",
+   "ref": "szmek2017",
+   "note": "As above, the head cylinder's length. The slider spans 0.2 to 1."
+  },
+  {
+   "key": "spineNeckDia",
+   "label": "Spine neck diameter",
+   "unit": "um",
+   "value": 0.12,
+   "from_M": null,
+   "source": "model",
+   "ref": "szmek2017",
+   "note": "As above. This is the number the spine question turns on, so it gets its own sweep on the page rather than being trusted. At the whole-cell grid spacing of 0.05 um a 0.12 um neck is two voxels across, which is why there is a separate fine grid. The slider spans 0.04 to 1."
+  },
+  {
+   "key": "spineNeckLen",
+   "label": "Spine neck length",
+   "unit": "um",
+   "value": 0.5,
+   "from_M": null,
+   "source": "model",
+   "ref": "szmek2017",
+   "note": "As above. The slider spans 0.1 to 2."
+  }
+ ]
+}

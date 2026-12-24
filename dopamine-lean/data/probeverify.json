@@ -1,0 +1,135 @@
+[
+ {
+  "claim": "A reversible probe is half oxidised exactly at k_red/k_ox",
+  "pass": true,
+  "result": "half point 5.556e+4 pM; at that concentration f = 0.5; at the model's resting 3.5 pM, f = 6.300e-5",
+  "err": 0,
+  "note": "So HyPer7's floor is set by how fast thioredoxin resets it, not by its chemistry with H2O2. With my estimated reduction rate the half point sits 1.587e+4x above the model's resting level."
+ },
+ {
+  "claim": "With no reductant, HyPer7 needs hours to oxidise one percent of itself at 3.5 pM",
+  "pass": true,
+  "result": "HyPer7 1% in 7976.46 s = 2.21568 h, half in 6.36709 days; roGFP2-Orp1 1% in 130.762 h",
+  "err": 0,
+  "note": "This is the integrating limit, the best a reversible probe can do. roGFP2-Orp1 is 59.0164x slower again, because its rate-limiting step is the hand-off between its two domains."
+ },
+ {
+  "claim": "1 uM HyPer7 perturbs the field it reports by well under a tenth of a percent",
+  "pass": true,
+  "result": "probe sink 0.36 /s against the cell's 2018.29 /s, a share of 1.783e-4; diffusion length 0.422337 um becomes 0.4223 um",
+  "err": 0.00017833691906129392,
+  "note": "Good news for the measurement and bad news for its sensitivity: the same comparison says the probe only ever meets one H2O2 molecule in 5607.36. Peroxiredoxin gets the rest. That, not the probe's rate constant, is the real reason these sensors are blind at resting levels."
+ },
+ {
+  "claim": "Resolving 3.5 pM by ratio imaging needs about a million times more photons than the probe can ever emit",
+  "pass": true,
+  "result": "1.27218 probe molecules per 65 nm pixel, ceiling 6360.89 photons, needed 6.531e+9, short by 1.027e+6x; best floor 3546.39 pM, which is 1013.25x the resting level",
+  "err": 1026682.7706714276,
+  "note": "The ceiling is every photon the probe in that pixel will emit before it is destroyed, spent all at once on one measurement. Nothing about the camera changes this."
+ },
+ {
+  "claim": "A diffraction-limited spot at NA 1.4 is less than half the H2O2 diffusion length",
+  "pass": true,
+  "result": "PSF sigma 77.4 nm, FWHM 182.263 nm, Abbe 184.286 nm, against a diffusion length of 422.337 nm; ratio 2.31718",
+  "err": 0.4315581533955866,
+  "note": "So the gradient is not beaten by the diffraction limit. The contrast across one FWHM is exp(-FWHM/L) = 0.649496, a 35.0504 percent drop, which a camera with enough photons can see."
+ },
+ {
+  "claim": "The point spread function rounds the core of a gradient but leaves its decay length",
+  "pass": true,
+  "result": "decay length fitted beyond 0.731937 um: 0.421022 um unblurred, 0.420777 um blurred, against a true 0.422337 um",
+  "err": 0.0005823244970287256,
+  "note": "An exponential tail convolved with a narrower Gaussian keeps its slope, so fitting the tail recovers the length scale even though the picture looks smeared. Fitting the peak would not."
+ },
+ {
+  "claim": "The default pixel samples the point spread function properly, and the slider can break it",
+  "pass": true,
+  "result": "Nyquist wants 91.1315 nm or finer; the default pixel is 65 nm, which is 1.40202x finer than required",
+  "err": 0.7132547418439437,
+  "note": "At a 6.5 um sCMOS pixel this is 100x magnification. Dropping to 60x gives 108 nm and starts to lose the core of the spot."
+ },
+ {
+  "claim": "A boronate probe in this cell reports peroxynitrite, not hydrogen peroxide",
+  "pass": true,
+  "result": "boronate favours peroxynitrite 7.273e+5x; half its signal comes from peroxynitrite at just 4.8125 aM, against a resting H2O2 of 3.5 pM. HyPer7 by contrast favours H2O2 only 16.7442x",
+  "err": 4.8124999999999995e-12,
+  "note": "Attomolar peroxynitrite is far below anything measurable, so the crossover is always passed. HyPer7's 17-fold margin is narrow too: a cell making peroxynitrite at a twentieth of its H2O2 flux would put half the HyPer7 signal in the wrong column."
+ },
+ {
+  "claim": "Even at the diffusion limit, a hydroxyl radical probe intercepts one radical in tens of thousands",
+  "pass": true,
+  "result": "at 10 uM: 1 in 2.958e+4; at 1 uM: 1 in 2.958e+5; the cell's own HO. scavenging is 2.958e+9 /s and the probe adds 1.000e+5 /s",
+  "err": 0.00003380548324938305,
+  "note": "This is an upper bound: the rate constant used is the diffusion limit, which nothing can beat. The radical is gone in 0.34 ns and travels 0.97 nm, so a probe would have to be within a nanometre to see it."
+ },
+ {
+  "claim": "The extracellular assay is the closest any of these readouts gets, and a standard protocol still falls about a hundredfold short",
+  "pass": true,
+  "result": "efflux 0.451413 uM/s summed over boundary voxels = 5.43695 molecules/s per 0.5 um section, times 20 sections = 108.739 molecules/s per cell; 5.000e+4 cells for 30 min in 100 uL gives 0.162509 nM resorufin, against a plate reader's floor of about 20 nM, so short by 123.07x",
+  "err": 123.07032363381614,
+  "note": "Still the best of them by far: the assay integrates over 1e4 cells and 1e3 seconds instead of one voxel and one frame, and the shortfall is a factor of a hundred rather than a million. Twenty times the cells, four times the time and half the volume closes it. The price is every scrap of spatial information, and having to trust that nothing else in the dish makes or eats resorufin."
+ },
+ {
+  "claim": "Outside a local source the cloud's shape is set by the diffusion length alone, whatever the spot size",
+  "pass": true,
+  "result": "a = 0.1 um gives 36.7407 pM at the edge, fitted length 0.422337 um; a = 0.5 um gives 406.471 pM at the edge, fitted length 0.422337 um; a = 2 um gives 977.219 pM at the edge, fitted length 0.422337 um, against a true 0.422337 um",
+  "err": 1.209229414666855e-14,
+  "note": "This is exact, not approximate: matching flux at the boundary gives C(r) = C(a)(a/r)exp(-(r-a)/L) outside for every a. So the spot size moves the brightness and nothing else, and an experiment that measures the falloff is measuring the cell's peroxiredoxin, not the beam."
+ },
+ {
+  "claim": "Fitting a plain exponential to a point source underestimates the diffusion length by about a sixth",
+  "pass": true,
+  "result": "plain fit 0.369004 um against the true 0.422337 um, an error of 12.628 percent; fitting log(r C) instead gives 0.422337 um",
+  "err": 0.12628042305618636,
+  "note": "The 1/r of spherical spreading is extra decay that a plain exponential fit charges to the chemistry. Anyone measuring a diffusion length from an image has to divide it out, and the bias is worst for the small sources a real experiment uses."
+ },
+ {
+  "claim": "A local source distinguishes this model's resting level from the one the literature quotes, by a factor of twenty or more in cloud size",
+  "pass": true,
+  "result": "this model gives a cloud of 0.422337 um; a 1 nM resting level implies 7.1388 um and 10 nM implies 22.5749 um, which is 16.9031x and 53.4522x wider; the point spread function is 0.182263 um",
+  "err": null,
+  "note": "This is the measurement worth making. It needs no resolution trick: one cloud is a tight spot a little wider than the point spread function, the other fills the cell. Either outcome settles which of the two numbers on this page is wrong."
+ },
+ {
+  "claim": "The shot-noise generator has mean and variance both equal to lambda at 5 photons",
+  "pass": true,
+  "result": "mean 5.0057, variance 5.10507, both against 5 over 20000 draws",
+  "err": 0.021013501999999563,
+  "note": "Knuth's method below 30."
+ },
+ {
+  "claim": "The shot-noise generator has mean and variance both equal to lambda at 200 photons",
+  "pass": true,
+  "result": "mean 200.144, variance 201.656, both against 200 over 20000 draws",
+  "err": 0.008279395200006548,
+  "note": "Gaussian approximation above 30, which is where it is good to well under a percent."
+ },
+ {
+  "claim": "Blurring moves signal about without creating or destroying it",
+  "pass": true,
+  "result": "total 1000 before, 1000 after, over a 130 by 70 grid",
+  "err": 2.2737367544323206e-16,
+  "note": "The kernel is normalised and the edges clamp, so a point well inside the field is conserved exactly. A point at the very edge would not be, and the cell does not reach the edge."
+ },
+ {
+  "claim": "The bleaching curve and the frames-to-half agree with each other",
+  "pass": true,
+  "result": "at 200 photons per fluorophore per frame, half gone after 346.574 frames, at which point 0.5 remains",
+  "err": 0,
+  "note": "At a tenth of a second a frame that is 0.577623 minutes of two-channel ratio imaging, which is the real limit on any time-lapse here."
+ },
+ {
+  "claim": "A camera pixel collects photons rather than averaging them, so the chain conserves the total",
+  "pass": true,
+  "result": "3.509e+4 photons in, 3.509e+4 out through a 182.263 nm blur and 65 nm pixels",
+  "err": 2.0734540520884062e-16,
+  "note": "Binning sums; it does not average. The tolerance is 2% because the pixel grid does not divide the field grid exactly, so the edge pixels are partly outside."
+ },
+ {
+  "claim": "At the default source strength the brightest pixel holds fewer photons than the camera's read noise",
+  "pass": true,
+  "result": "peak 2.47734 nM oxidises 4.26886% of the probe, giving 0.543075 photons per pixel per frame against 1.5 electrons of read noise",
+  "err": 0.36204980305375306,
+  "note": "This is the result, not a fault in the model: a chemogenetic source running at a few uM/s is below the noise floor of a good camera, and the way out is a stronger source and frame averaging, both of which the page lets you turn up."
+ }
+]

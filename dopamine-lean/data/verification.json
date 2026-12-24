@@ -1,0 +1,302 @@
+[
+ {
+  "claim": "Michaelis-Menten stays below Vmax",
+  "kind": "lean",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": [
+   "mm_lt_vmax"
+  ]
+ },
+ {
+  "claim": "Michaelis-Menten rises with substrate",
+  "kind": "lean",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": [
+   "mm_strict_mono"
+  ]
+ },
+ {
+  "claim": "Michaelis-Menten rises with Vmax",
+  "kind": "lean",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": [
+   "mm_strict_mono_vmax"
+  ]
+ },
+ {
+  "claim": "Michaelis-Menten falls as Km rises",
+  "kind": "lean",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": [
+   "mm_strict_anti_km"
+  ]
+ },
+ {
+  "claim": "Substrate inhibition: cleared form equals textbook form",
+  "kind": "lean",
+  "pass": true,
+  "worst": 1.1368683772161603e-13,
+  "msg": "",
+  "names": [
+   "siVel_eq_textbook"
+  ]
+ },
+ {
+  "claim": "Substrate inhibition: v(S) = v(Km*Ksi/S)",
+  "kind": "lean",
+  "pass": true,
+  "worst": 4.872445368604351e-16,
+  "msg": "",
+  "names": [
+   "siVel_reflect",
+   "siVel_not_injective",
+   "siVel_eq_of_mul_eq"
+  ]
+ },
+ {
+  "claim": "Substrate inhibition peaks at sqrt(Km*Ksi)",
+  "kind": "numeric",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": []
+ },
+ {
+  "claim": "Hill inhibition lies in (0,1]",
+  "kind": "lean",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": [
+   "hillInhib_pos",
+   "hillInhib_lt_one",
+   "hillInhib_pos'"
+  ]
+ },
+ {
+  "claim": "Hill inhibition falls with ligand",
+  "kind": "lean",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": [
+   "hillInhib_strict_anti"
+  ]
+ },
+ {
+  "claim": "Float64 breaks the strict Hill bound below S/K ~ 1e-4 at n=4",
+  "kind": "numeric",
+  "pass": true,
+  "worst": 6.103515625e-05,
+  "msg": "",
+  "names": [
+   "hillInhib_strict_anti"
+  ]
+ },
+ {
+  "claim": "Float64 resolves Michaelis-Menten steps down to ~1e-16 of Km",
+  "kind": "numeric",
+  "pass": true,
+  "worst": 1.1102230246251565e-16,
+  "msg": "",
+  "names": [
+   "mm_strict_mono"
+  ]
+ },
+ {
+  "claim": "Dopamine pool flux balance closes",
+  "kind": "lean",
+  "pass": true,
+  "worst": 4.3890058187650227e-16,
+  "msg": "",
+  "names": [
+   "pool_flux_balance"
+  ]
+ },
+ {
+  "claim": "Total pterin is conserved",
+  "kind": "lean",
+  "pass": true,
+  "worst": 1.812072075987501e-16,
+  "msg": "",
+  "names": [
+   "pterin_conservation",
+   "th_stoichiometry"
+  ]
+ },
+ {
+  "claim": "Every compartment is quasipositive on its zero face",
+  "kind": "lean",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": [
+   "quasipos",
+   "dTyr_nonneg_on_face",
+   "dTyrpool_nonneg_on_face",
+   "dBh4_nonneg_on_face",
+   "dBh2_nonneg_on_face",
+   "dLdopa_nonneg_on_face",
+   "dCda_nonneg_on_face",
+   "dVda_nonneg_on_face",
+   "dEda_nonneg_on_face",
+   "dDopal_nonneg_on_face",
+   "dDopac_nonneg_on_face",
+   "dMt3_nonneg_on_face",
+   "dHva_nonneg_on_face"
+  ]
+ },
+ {
+  "claim": "The closed-form steady state is a root",
+  "kind": "lean",
+  "pass": true,
+  "worst": 2.5957482612670155e-16,
+  "msg": "",
+  "names": [
+   "mm_ss",
+   "ss",
+   "mm_eq_iff"
+  ]
+ },
+ {
+  "claim": "It is the only non-negative root",
+  "kind": "lean",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": [
+   "mm_ss_unique"
+  ]
+ },
+ {
+  "claim": "No steady state once demand exceeds capacity",
+  "kind": "lean",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": [
+   "no_ss_of_saturated"
+  ]
+ },
+ {
+  "claim": "Steady state falls as uptake Vmax rises",
+  "kind": "lean",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": [
+   "ss_strict_anti_vmax"
+  ]
+ },
+ {
+  "claim": "Autoreceptor feedback is decreasing",
+  "kind": "lean",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": [
+   "fb_strict_anti",
+   "fb_pos"
+  ]
+ },
+ {
+  "claim": "The exact feedback gap identity",
+  "kind": "lean",
+  "pass": true,
+  "worst": 4.005579639687149e-16,
+  "msg": "",
+  "names": [
+   "fb_gap"
+  ]
+ },
+ {
+  "claim": "Feedback Lipschitz constant is c/K",
+  "kind": "lean",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": [
+   "fb_lipschitz"
+  ]
+ },
+ {
+  "claim": "The feedback fixed point is unique",
+  "kind": "lean",
+  "pass": true,
+  "worst": 2.1316282072803006e-14,
+  "msg": "",
+  "names": [
+   "fb_fixed_unique"
+  ]
+ },
+ {
+  "claim": "Non-negative orthant is invariant under the flow",
+  "kind": "numeric",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": [
+   "step_nonneg"
+  ]
+ },
+ {
+  "claim": "A feedback fixed point exists",
+  "kind": "numeric",
+  "pass": true,
+  "worst": 2.2452267115689593e-16,
+  "msg": "",
+  "names": []
+ },
+ {
+  "claim": "Best's TH peak sits at 85.8 uM, below their resting 126 uM",
+  "kind": "numeric",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": [
+   "siVel_reflect"
+  ]
+ },
+ {
+  "claim": "Best's two stated fluxes both give 2.0 nM in the cleft",
+  "kind": "numeric",
+  "pass": true,
+  "worst": 2.247187464488303e-06,
+  "msg": "",
+  "names": []
+ },
+ {
+  "claim": "Best's DAT Vmax is 1.85x below the value they cite",
+  "kind": "numeric",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": []
+ },
+ {
+  "claim": "Best's release per spike is 7.2x below Dreyer's measurement",
+  "kind": "numeric",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": []
+ },
+ {
+  "claim": "The simulator's parameter set is in the physical region",
+  "kind": "numeric",
+  "pass": true,
+  "worst": 0.0,
+  "msg": "",
+  "names": [
+   "mkRates_physical"
+  ]
+ }
+]

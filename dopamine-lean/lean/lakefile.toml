@@ -1,0 +1,5 @@
+name = "dopa"
+defaultTargets = ["Dopa"]
+
+[[lean_lib]]
+name = "Dopa"

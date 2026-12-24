@@ -1,0 +1,491 @@
+{
+ "_about": "Effective parameters for the dopamine-terminal model, in micromolar and SECONDS. Best, Nijhout & Reed 2009 state their rates per hour; those are divided by 3600 here and the original value is kept in from_hr. source is one of: measured (a real measurement reported in the cited work), model (a value chosen or fitted by a published model, not measured), derived (computed by me from published numbers), estimate (my own guess, no measurement behind it).",
+ "refs": {
+  "best2009": {
+   "cite": "Best JA, Nijhout HF, Reed MC. Homeostatic mechanisms in dopamine synthesis and release: a mathematical model. Theor Biol Med Model. 2009;6:21.",
+   "pmid": "19740446",
+   "doi": "https://doi.org/10.1186/1742-4682-6-21",
+   "short": "Best 2009"
+  },
+  "dreyer2010": {
+   "cite": "Dreyer JK, Herrik KF, Berg RW, Hounsgaard JD. Influence of phasic and tonic dopamine release on receptor activation. J Neurosci. 2010;30(42):14273-83.",
+   "pmid": "20962248",
+   "doi": "https://doi.org/10.1523/JNEUROSCI.1894-10.2010",
+   "short": "Dreyer 2010"
+  },
+  "ocarroll1983": {
+   "cite": "O'Carroll AM, Fowler CJ, Phillips JP, Tobbia I, Tipton KF. The deamination of dopamine by human brain monoamine oxidase. Naunyn Schmiedebergs Arch Pharmacol. 1983;322(3):198-202.",
+   "pmid": "6408492",
+   "doi": "https://doi.org/10.1007/BF00500765",
+   "short": "O'Carroll 1983"
+  },
+  "rivett1982": {
+   "cite": "Rivett AJ, Eddy BJ, Roth JA. Contribution of sulfate conjugation, deamination, and O-methylation to metabolism of dopamine and norepinephrine in human brain. J Neurochem. 1982;39(4):1009-16.",
+   "pmid": "6956674",
+   "doi": "https://doi.org/10.1111/j.1471-4159.1982.tb11490.x",
+   "short": "Rivett 1982"
+  },
+  "hafer1987": {
+   "cite": "Hafer G, Agarwal DP, Goedde HW. Aldehyde dehydrogenase isozymes in human brain. Alcohol. 1987;4(5):413-5.",
+   "pmid": "3675864",
+   "doi": "https://doi.org/10.1016/0741-8329(87)90077-2",
+   "short": "Hafer 1987"
+  }
+ },
+ "params": [
+  {
+   "key": "vTyrIn",
+   "label": "Tyrosine entry",
+   "unit": "uM/s",
+   "value": 0.066957,
+   "from_hr": 241.0,
+   "source": "derived",
+   "ref": "best2009",
+   "note": "Best's blood-to-cytosol transporter at Vmax 400 uM/hr, Km 64 uM, blood tyrosine 97 uM, evaluated at the resting blood level and held constant. Their Vmax was chosen, not measured; the Km 64 uM is their literature value."
+  },
+  {
+   "key": "k1",
+   "label": "Tyrosine to other uses",
+   "unit": "1/s",
+   "value": 0.0016667,
+   "from_hr": 6.0,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Chosen by Best."
+  },
+  {
+   "key": "km1",
+   "label": "Tyrosine back from pool",
+   "unit": "1/s",
+   "value": 0.00016667,
+   "from_hr": 0.6,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Chosen by Best."
+  },
+  {
+   "key": "kTyrCat",
+   "label": "Tyrosine catabolism",
+   "unit": "1/s",
+   "value": 5.5556e-05,
+   "from_hr": 0.2,
+   "source": "derived",
+   "ref": "best2009",
+   "note": "Best say 10% of imported tyrosine is catabolised. 0.2/hr times their 126 uM gives 25.2 uM/hr, which is 10% of the 241 uM/hr entry flux. Their equations are images in the paper and could not be read, so this rate is reconstructed from their text, not copied."
+  },
+  {
+   "key": "kPoolOut",
+   "label": "Tyrosine pool to protein",
+   "unit": "1/s",
+   "value": 5.5556e-05,
+   "from_hr": 0.2,
+   "source": "derived",
+   "ref": "best2009",
+   "note": "Best say 80% of imported tyrosine goes to the pool. A purely reversible pool carries no net flux at steady state, so the pool must drain. 0.2/hr reproduces their published tyrosine 126 uM and synthesis flux 27.3 uM/hr to within 2% with nothing fitted. Reconstructed, not read."
+  },
+  {
+   "key": "vmaxTH",
+   "label": "Tyrosine hydroxylase Vmax",
+   "unit": "uM/s",
+   "value": 0.034722,
+   "from_hr": 125.0,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Chosen by Best, not measured. This is the single most load-bearing number in the synthesis arm."
+  },
+  {
+   "key": "kTyr",
+   "label": "TH Km for tyrosine",
+   "unit": "uM",
+   "value": 46.0,
+   "source": "measured",
+   "ref": "best2009",
+   "note": "Best's literature value, 46 uM."
+  },
+  {
+   "key": "kiTyrSub",
+   "label": "TH substrate inhibition Ki",
+   "unit": "uM",
+   "value": 160.0,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Best use 160 uM in the model while their own literature column gives 46 uM. The peak of the velocity curve sits at the geometric mean of this and Km, so this choice moves the peak from 46 to 86 uM."
+  },
+  {
+   "key": "kiCda",
+   "label": "TH Ki for cytosolic dopamine",
+   "unit": "uM",
+   "value": 110.0,
+   "source": "measured",
+   "ref": "best2009",
+   "note": "Best's literature value, 110 uM. Competitive: it raises the apparent Km."
+  },
+  {
+   "key": "kBh4",
+   "label": "TH Km for BH4",
+   "unit": "uM",
+   "value": 60.0,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Best use 60 uM; their literature column gives 13 uM."
+  },
+  {
+   "key": "d2min",
+   "label": "D2 factor on TH, floor",
+   "unit": "x",
+   "value": 0.5,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Best describe a factor that falls to 0.5 at high cleft dopamine. Their algebra was an image in the full text and could not be read, so this is the standard normalised Hill form with their stated limits."
+  },
+  {
+   "key": "d2span",
+   "label": "D2 factor on TH, span",
+   "unit": "x",
+   "value": 4.5,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Their stated ceiling is 5 as cleft dopamine goes to zero, so span = 5 - 0.5."
+  },
+  {
+   "key": "d2ec",
+   "label": "D2 EC50 on TH",
+   "unit": "uM",
+   "value": 0.0011892,
+   "source": "derived",
+   "ref": "best2009",
+   "note": "Fitted by me so the factor equals 1 at their resting cleft level of 2 nM with Hill coefficient 4: EC50 = 2 nM / 8^(1/4)."
+  },
+  {
+   "key": "vmaxDRR",
+   "label": "Dihydropteridine reductase Vmax",
+   "unit": "uM/s",
+   "value": 0.055556,
+   "from_hr": 200.0,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Best's BH2 to BH4 step depends on NADPH and runs in both directions; this is a one-substrate simplification of mine at their stated scale."
+  },
+  {
+   "key": "kBh2",
+   "label": "DRR Km for BH2",
+   "unit": "uM",
+   "value": 100.0,
+   "source": "measured",
+   "ref": "best2009",
+   "note": "Best's literature range is 4 to 754 uM, which is wide enough that this number carries little information."
+  },
+  {
+   "key": "vmaxAADC",
+   "label": "AADC Vmax",
+   "unit": "uM/s",
+   "value": 2.777778,
+   "from_hr": 10000.0,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Chosen by Best. AADC is in large excess, so the model is insensitive to it."
+  },
+  {
+   "key": "kAADC",
+   "label": "AADC Km for L-DOPA",
+   "unit": "uM",
+   "value": 130.0,
+   "source": "measured",
+   "ref": "best2009",
+   "note": "Best's literature value, 130 uM."
+  },
+  {
+   "key": "vmaxMAT",
+   "label": "VMAT2 Vmax",
+   "unit": "uM/s",
+   "value": 1.967222,
+   "from_hr": 7082.0,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Chosen by Best."
+  },
+  {
+   "key": "kMAT",
+   "label": "VMAT2 Km",
+   "unit": "uM",
+   "value": 3.0,
+   "source": "measured",
+   "ref": "best2009",
+   "note": "Best's literature range 0.2 to 10 uM."
+  },
+  {
+   "key": "kout",
+   "label": "Vesicular leak to cytosol",
+   "unit": "1/s",
+   "value": 0.011111,
+   "from_hr": 40.0,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Chosen by Best. This is the step reserpine and amphetamine both act on."
+  },
+  {
+   "key": "vmaxDAT",
+   "label": "DAT Vmax",
+   "unit": "uM/s",
+   "value": 2.222222,
+   "from_hr": 8000.0,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Chosen by Best. The same paper cites Bergstrom and Garris as measuring close to 4 uM/s, and Dreyer 2010 uses 4.1 uM/s; Best's model value is about half the measurement they cite. The Dreyer preset switches to 4.1."
+  },
+  {
+   "key": "kDAT",
+   "label": "DAT Km",
+   "unit": "uM",
+   "value": 0.2,
+   "source": "measured",
+   "ref": "best2009",
+   "note": "Best's literature range 0.2 to 2 uM; Dreyer 2010 give 0.21 uM."
+  },
+  {
+   "key": "vmaxMAOA",
+   "label": "MAO-A Vmax",
+   "unit": "uM/s",
+   "value": 0.295278,
+   "source": "derived",
+   "ref": "ocarroll1983",
+   "note": "Best lump cytosolic catabolism as first order at 10/hr, which is 26.5 uM/hr at their resting cytosolic dopamine of 2.65 uM. Split equally between MAO-A and MAO-B at the measured human-brain Km values, which reproduces that flux. O'Carroll et al. report roughly equal A and B activity in cerebral cortex."
+  },
+  {
+   "key": "kMAOA",
+   "label": "MAO-A Km for dopamine",
+   "unit": "uM",
+   "value": 210.0,
+   "source": "measured",
+   "ref": "ocarroll1983",
+   "note": "Human cerebral cortex."
+  },
+  {
+   "key": "vmaxMAOB",
+   "label": "MAO-B Vmax",
+   "unit": "uM/s",
+   "value": 0.295278,
+   "source": "derived",
+   "ref": "ocarroll1983",
+   "note": "As MAO-A; this is the half selegiline removes."
+  },
+  {
+   "key": "kMAOB",
+   "label": "MAO-B Km for dopamine",
+   "unit": "uM",
+   "value": 230.0,
+   "source": "measured",
+   "ref": "ocarroll1983",
+   "note": "Human cerebral cortex."
+  },
+  {
+   "key": "vmaxALDH",
+   "label": "ALDH Vmax",
+   "unit": "uM/s",
+   "value": 0.301667,
+   "source": "estimate",
+   "ref": "hafer1987",
+   "note": "No usable Km or Vmax for DOPAL was found. Hafer et al. report dual Km values for brain ALDH isozymes with no figures in the abstract. Set so DOPAL carries the catabolic flux at a resting level under 1 uM. Treat the DOPAL compartment as illustrative."
+  },
+  {
+   "key": "kALDH",
+   "label": "ALDH Km for DOPAL",
+   "unit": "uM",
+   "value": 20.0,
+   "source": "estimate",
+   "ref": "hafer1987",
+   "note": "My guess. Nothing measured behind it."
+  },
+  {
+   "key": "vmaxCOMT",
+   "label": "Extracellular COMT Vmax",
+   "unit": "uM/s",
+   "value": 0.008333,
+   "from_hr": 30.0,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Best's value. Rivett et al. find soluble COMT contributes under 5% of dopamine metabolism below 100 uM, consistent with this being a minor branch."
+  },
+  {
+   "key": "kCOMT",
+   "label": "COMT Km for dopamine",
+   "unit": "uM",
+   "value": 3.0,
+   "source": "measured",
+   "ref": "best2009",
+   "note": "Best give 3 uM with a literature value of 3.3 uM."
+  },
+  {
+   "key": "vmaxCOMTd",
+   "label": "COMT Vmax on DOPAC",
+   "unit": "uM/s",
+   "value": 0.080972,
+   "source": "estimate",
+   "ref": "rivett1982",
+   "note": "Set so DOPAC turns over at the catabolic flux with a resting level near 10 uM. No measurement behind the number."
+  },
+  {
+   "key": "kCOMTd",
+   "label": "COMT Km for DOPAC",
+   "unit": "uM",
+   "value": 100.0,
+   "source": "estimate",
+   "ref": "rivett1982",
+   "note": "My guess."
+  },
+  {
+   "key": "vmaxMAOm",
+   "label": "MAO Vmax on 3-MT",
+   "unit": "uM/s",
+   "value": 0.122228,
+   "source": "estimate",
+   "ref": "ocarroll1983",
+   "note": "My guess, scaled to carry the small 3-MT flux."
+  },
+  {
+   "key": "kMAOm",
+   "label": "MAO Km for 3-MT",
+   "unit": "uM",
+   "value": 220.0,
+   "source": "estimate",
+   "ref": "ocarroll1983",
+   "note": "My guess, by analogy with the measured Km for dopamine."
+  },
+  {
+   "key": "krem",
+   "label": "Cleft clearance other than DAT",
+   "unit": "1/s",
+   "value": 0.111111,
+   "from_hr": 400.0,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Chosen by Best; covers glial uptake, diffusion and blood. At their resting cleft level this is 0.81 uM/hr, matching their stated removal flux."
+  },
+  {
+   "key": "kdoOut",
+   "label": "DOPAC export",
+   "unit": "1/s",
+   "value": 0.000139,
+   "from_hr": 0.5,
+   "source": "estimate",
+   "ref": "best2009",
+   "note": "My guess; Best do not separate DOPAC."
+  },
+  {
+   "key": "kmtOut",
+   "label": "3-MT export",
+   "unit": "1/s",
+   "value": 0.000139,
+   "from_hr": 0.5,
+   "source": "estimate",
+   "ref": "best2009",
+   "note": "My guess; Best do not separate 3-MT."
+  },
+  {
+   "key": "khva",
+   "label": "HVA removal",
+   "unit": "1/s",
+   "value": 0.000958,
+   "from_hr": 3.45,
+   "source": "model",
+   "ref": "best2009",
+   "note": "Best's value."
+  },
+  {
+   "key": "fire",
+   "label": "Firing rate",
+   "unit": "Hz",
+   "value": 4.0,
+   "source": "measured",
+   "ref": "dreyer2010",
+   "note": "Dreyer et al. model tonic firing as a 4 Hz Poisson process; bursts are 5 spikes at 20 Hz."
+  },
+  {
+   "key": "pRel",
+   "label": "Vesicular fraction released per spike",
+   "unit": "fraction",
+   "value": 6.94e-05,
+   "source": "derived",
+   "ref": "best2009",
+   "note": "Best state a tonic release flux of 81 uM/hr from a vesicular pool of 81 uM. Spread over 4 Hz that is 1/14400 of the pool per spike. Dreyer et al. measure 0.05 percent per spike, 7.2 times larger. The two may not be comparable because Dreyer track an explicit extracellular volume fraction of 0.21 while Best use a lumped compartment, and Best's release equation was an image I could not read. The Dreyer preset uses their measured 0.0005."
+  },
+  {
+   "key": "d2relMin",
+   "label": "D2 factor on release, floor",
+   "unit": "x",
+   "value": 0.3,
+   "source": "estimate",
+   "ref": "dreyer2010",
+   "note": "My guess at the depth of autoreceptor suppression of release."
+  },
+  {
+   "key": "d2relSpan",
+   "label": "D2 factor on release, span",
+   "unit": "x",
+   "value": 0.84,
+   "source": "derived",
+   "ref": "dreyer2010",
+   "note": "Set so the factor is 1 at the resting cleft level of 2 nM given the measured D2 EC50 of 10 nM and Hill coefficient 1."
+  },
+  {
+   "key": "d2relEC",
+   "label": "D2 EC50",
+   "unit": "uM",
+   "value": 0.01,
+   "source": "measured",
+   "ref": "dreyer2010",
+   "note": "Dreyer et al. give a D2 EC50 of 10 nM and a D1 EC50 of 1 uM, with non-cooperative binding and no Hill coefficients reported."
+  },
+  {
+   "key": "amph",
+   "label": "Amphetamine reverse transport",
+   "unit": "fraction of DAT",
+   "value": 0.0,
+   "source": "estimate",
+   "ref": "best2009",
+   "note": "A knob, zero by default. Amphetamine runs DAT backwards; this is the fraction of DAT capacity that carries dopamine outward."
+  },
+  {
+   "key": "amphV",
+   "label": "Amphetamine vesicular leak",
+   "unit": "1/s",
+   "value": 0.0,
+   "source": "estimate",
+   "ref": "best2009",
+   "note": "A knob, zero by default. Amphetamine collapses the vesicular pH gradient, so vesicular dopamine leaks out independently of firing."
+  },
+  {
+   "key": "kRev",
+   "label": "Reverse transport Km, cytosolic side",
+   "unit": "uM",
+   "value": 5.0,
+   "source": "estimate",
+   "ref": "best2009",
+   "note": "My own estimate, no measurement found. DAT's outward-facing Km of 0.2 uM is for the extracellular face, where dopamine is nanomolar. Using it on the cytosolic face, where dopamine is micromolar, makes reverse transport run at full Vmax and empties the cell. 5 uM keeps efflux roughly linear in cytosolic dopamine across its physiological range."
+  },
+  {
+   "key": "vmaxRev",
+   "label": "Reverse transport Vmax",
+   "unit": "uM/s",
+   "value": 0.2,
+   "source": "estimate",
+   "ref": "best2009",
+   "note": "My own estimate, about 9% of the forward DAT Vmax. Set so that amphetamine-driven efflux is a few times the normal release flux rather than 175x the synthesis rate, which the forward Vmax would give."
+  }
+ ],
+ "initial": {
+  "tyr": 126.0,
+  "tyrpool": 945.0,
+  "bh4": 53.6,
+  "bh2": 15.8,
+  "ldopa": 0.36,
+  "cda": 2.65,
+  "vda": 81.0,
+  "eda": 0.002,
+  "dopal": 0.5,
+  "dopac": 10.0,
+  "mt3": 0.01,
+  "hva": 2.0,
+  "_source": "Best 2009 report steady states tyr 126, L-DOPA 0.36, cytosolic DA 2.65, vesicular DA 81 uM; cleft DA 2 nM is derived by me from their own flux balance (8000*e/(0.2+e) = 80.1 uM/hr and 400*e = 0.81 uM/hr both give e = 2.0 nM). The pterin split, DOPAL, DOPAC, 3-MT and HVA starting values are my own estimates."
+ }
+}

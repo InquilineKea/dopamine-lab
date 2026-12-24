@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dopamine pathway, simulated, with its rate laws proved in Lean</title>
+<meta name="claude:search" content="An interactive kinetic model of the dopamine pathway in a presynaptic terminal and synapse: synthesis from tyrosine, vesicle packaging, release, reuptake and the MAO and COMT degradation branches, with drug knobs for cocaine, amphetamine, reserpine, AMPT, selegiline, entacapone and L-DOPA. Clicking a compartment or arrow shows the Lean 4 theorems governing it, with their source and a live reading of each bound. Also a provenance table for every rate constant and a list of where the model disagrees with published numbers.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Dopamine pathway, simulated, with its rate laws proved in Lean</h1>
+  <p class="lede">A twelve-compartment kinetic model of a dopaminergic terminal, running live, beside a
+  Lean 4 development of the algebra its rate laws obey. Click any compartment or arrow in the diagram to
+  see the formal statements that govern it, their proofs, and the simulator's current value against each
+  stated bound. The Lean layer and the running simulator are two separate transcriptions of the same
+  equations, and nothing proves they agree: what connects them is the set of residuals this page
+  computes live from the simulator's own numbers.</p>
+  <div class="chips">
+    <span class="chip ok">Lean declarations <b id="decls">181</b></span>
+    <span class="chip ok">theorems <b>143</b></span>
+    <span class="chip warn">of those, about this model <b>18</b></span>
+    <span class="chip ok"><code>sorry</code> <b>0</b></span>
+    <span class="chip ok">numeric checks <b>29/29</b></span>
+    <span class="chip warn">Mathlib <b>unavailable</b></span>
+    <span class="chip warn">ℝ <b>never instantiated</b></span>
+  </div>
+  <div class="note" id="selfcheck" style="display:none;border-left-color:var(--bad)"></div>
+</header>
+
+<div class="note">
+  <p><b>Read this before you trust anything below.</b> Mathlib could not be fetched on the machine that
+  built this: its binary cache host refused the connection, and a source build of Mathlib on four cores
+  was not feasible. Lean's core library has no real numbers, no <code>ring</code>, no
+  <code>linarith</code>, not even a <code>1</code>.</p>
+  <p>So the development defines its own linearly ordered field as a type class, <code>Dopa.LOField</code>,
+  with the usual field and order axioms, and every theorem is stated for an arbitrary type satisfying it.
+  ℝ satisfies those axioms, so each theorem does hold over the reals — but Lean here never checks that,
+  because building ℝ needs Mathlib. <b>Nothing on this page is a machine-checked statement about a
+  specific number.</b> The theorems are about the algebra; the numbers are checked separately, in
+  float64, by a script that does not read the proofs.</p>
+  <p><b>What the 143 theorems are about, which is mostly not dopamine.</b> Sorted by what each statement
+  mentions:</p>
+  <ul>
+    <li><b>83 are ordered-field algebra</b>: <code>mul_zero</code>, <code>neg_neg</code>,
+    <code>add_lt_add</code> and so on, the bottom of Mathlib rebuilt by hand. 80 of them are the whole of
+    <code>Field.lean</code>, and 18 of those only restate one of its axioms. The other three are private
+    helper lemmas.</li>
+    <li><b>42 are about rate laws in general.</b> Michaelis–Menten rises with substrate and stays below
+    Vmax, the Hill factor lies in (0, 1], a one-compartment loop has one steady state. They hold for any
+    enzyme, receptor or compartment of that form, and few of them would surprise anyone.</li>
+    <li><b>18 are about this model</b>, meaning the statement mentions its state, its rates or its
+    parameters. Twelve of those say the same thing once per compartment: an empty compartment is not
+    being pushed negative.</li>
+  </ul>
+  <p>The ones that carry weight are few. <code>pterin_conservation</code> is the only conservation law
+  stated over the derivative functions themselves, and it rests on <code>th_stoichiometry</code>.
+  <code>step_nonneg</code> and <code>step_fixed</code> are about the simulator's update rule, though only
+  <a href="#notproved">one of its two branches</a>. <code>mkRates_physical</code> is what makes the twelve
+  non-negativity statements apply to these rate laws rather than to an arbitrary list of numbers. All 181
+  declarations, which adds 32 definitions and 6 structures, split 84, 52 and 45 the same way. I sorted
+  and counted these by reading the files this page serves. Lean has since
+  <a href="#leanbuild">compiled those same files</a>, but a build checks the proofs, not this count.</p>
+  <p>Three labels are used throughout and never blurred:
+  <span class="st st-lean">proved in Lean</span> means Lean accepted a proof with no <code>sorry</code>.
+  <span class="st st-numeric">checked numerically</span> means only the float64 script tested it.
+  <span class="st st-unproved">unproved</span> means neither.</p>
+</div>
+
+<div class="note">
+  <p><b>What the model leaves out, which is most of the circuit.</b> This is one dopaminergic terminal
+  and its cleft, with a medium spiny neuron further down the page. Four things it does not have, each of
+  which would change numbers above:</p>
+  <ul>
+    <li><b>Noradrenaline.</b> There is no dopamine β-hydroxylase branch, so cytosolic dopamine here has
+    no fate but VMAT2, MAO and reverse transport. Nor is there a noradrenaline transporter on the cleft,
+    and in cortex NET clears a large share of dopamine. The cleft in this model is DAT, diffusion and
+    COMT only, so it is a striatal cleft whether or not it is labelled one, and nothing on this page
+    should be read as applying to cortex.</li>
+    <li><b>Heteroreceptors.</b> The only receptor in the model is the D2 autoreceptor, acting on
+    synthesis and on release probability. Release is <code>fire × pRel × d2Rel</code> and nothing else
+    reaches it: no presynaptic D2 on neighbouring terminals, no D1 or D2 on the MSN feeding anything
+    back, no adenosine A2A, CB1, nicotinic or muscarinic input. The autoreceptor is therefore the only
+    receptor loop in the model, which is worth remembering wherever this page explains a result by
+    feedback. The 70% cell loss arm and the AMPT arm both rest on it: hold it at its resting value and
+    cleft dopamine falls to 14% instead of 37%, and to 34% instead of 66%. There is one other loop,
+    cytosolic dopamine inhibiting tyrosine hydroxylase directly, and it is too weak here to matter:
+    removing it moves neither figure by more than about a tenth of a point.</li>
+    <li><b>Glutamate.</b> No corticostriatal drive, no co-release, no NMDA or AMPA conductance. Firing
+    rate is a dial the user sets, not something the model computes, so every burst and pause here is
+    imposed rather than caused.</li>
+    <li><b>Acetylcholine and serotonin</b>, both of which gate striatal dopamine release at the terminal
+    itself, and neither of which is represented.</li>
+  </ul>
+  <p>So the model answers &ldquo;given this firing pattern, what do the dopamine pools do&rdquo;. It
+  cannot answer what sets the firing pattern, or what else is clearing the dopamine. The Lean layer does
+  not narrow that gap: it proves things about the twelve compartments that are here and says nothing
+  about the ones that are not.</p>
+</div>
+
+<!-- ======================================================= simulator -->
+<h2>The running model</h2>
+<p class="sub">Exponential Euler at dt = 2 ms. Every compartment is written as
+<code>dx/dt = inflow − x·rate</code>, so each step is the exact solution of that linear piece and is
+unconditionally stable and positivity-preserving. Numbers on the arrows are µM/h; numbers in the boxes
+are µM.</p>
+
+<div class="btnrow" id="presets"></div>
+<div class="btnrow" id="firing" style="margin-top:2px"></div>
+<div class="btnrow" style="margin:8px 0 14px">
+  <button id="run">Pause</button>
+  <button id="reset">Reset to Best's steady state</button>
+  <button id="settle">Settle (fast-forward 20 000 s)</button>
+  <button id="fluxtoggle">Show fluxes</button>
+  <span class="ctl" style="display:flex;align-items:center;gap:8px;margin-left:6px">
+    <label for="speed" style="margin:0;color:var(--faint)">speed</label>
+    <input id="speed" type="range" min="1" max="120" step="1" value="10" style="width:110px">
+    <b id="speedv" style="color:var(--accent);font:12px var(--mono)">10×</b>
+  </span>
+</div>
+
+<div class="simgrid">
+  <div class="panel">
+    <div class="hd">Presynaptic terminal and synapse</div>
+    <div class="bd" style="padding:6px"><svg id="diagram" class="diagram"></svg></div>
+  </div>
+
+  <div style="display:grid;gap:14px">
+    <div class="panel">
+      <div class="hd">Concentrations, µM</div>
+      <div class="bd">
+        <dl class="readout" id="readout"></dl>
+        <div style="margin:10px 0 6px;color:var(--faint);font:11px var(--mono)" id="clock"></div>
+        <dl class="readout" id="totals"></dl>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="hd">What governs the selected thing</div>
+      <div id="selhead"></div>
+      <div id="selthms" class="thmlist" style="max-height:420px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel" style="margin-top:14px">
+  <div class="hd">Traces, each on its own scale</div>
+  <div class="bd" style="padding:6px"><canvas id="traces"></canvas></div>
+</div>
+
+<div class="controls" id="sliders" style="margin-top:20px"></div>
+
+<!-- ====================================================== invariants -->
+<h2>Invariant monitor</h2>
+<p class="sub">Each row is a statement the Lean development makes, evaluated against the simulator as it
+runs, except the first, which tests more than its theorem says. Watch the last three: raise the DAT block past about 99% and the steady-state theorem's hypothesis
+fails, so the theorem stops saying anything, and the page says so rather than showing a stale number.</p>
+<div class="panel tablewrap">
+  <table id="monitor">
+    <thead><tr><th>statement</th><th>what is being compared</th><th class="num">value</th>
+      <th>now</th><th>note</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<!-- ======================================================== divergence -->
+<h2>Where this model disagrees with the papers</h2>
+<p class="sub">The brief asked for these to be reported rather than smoothed over. Four of them, in order
+of how much they would change a conclusion.</p>
+
+<ol>
+  <li><b>Best's tyrosine balance does not close as published.</b> Their text says 10% of imported
+  tyrosine goes to dopamine, 80% to the tyrosine pool and 10% is catabolised. But their pool exchanges
+  <em>reversibly</em> with cytosolic tyrosine at k₁ = 6/h and k₋₁ = 0.6/h, chosen so the pool sits ten
+  times higher — and a purely reversible pool carries <em>no net flux</em> at steady state. With only
+  those terms, every imported tyrosine molecule would have to leave through tyrosine hydroxylase, which
+  overshoots their reported tyrosine by a factor of ten. The paper's equations are page images and were
+  dropped by text extraction, so I could not read the actual terms. I reconstructed two first-order
+  drains, both at 0.2/h: a tyrosine catabolism term and a tyrosine-pool outflow. With nothing else
+  fitted, this reproduces their published steady state — tyrosine 126 µM, L-DOPA 0.36 µM, cytosolic
+  dopamine 2.65 µM, vesicular 81 µM — to within 4%, their synthesis flux of 27.3 µM/h to 2.6%, and their
+  stated 10 / 80 / 10 split as 11 / 78 / 10. I think the reconstruction is right, but it is inference
+  from their prose, not a reading of their equations.</li>
+
+  <li><b>Best's DAT Vmax is 1.85× below the figure they themselves cite.</b> Their Table 2 gives
+  8 000 µM/h, which is 2.22 µM/s. The same paper quotes Bergström and Garris at "close to 4 µM/sec", and
+  Dreyer 2010 measures 4.1 µM/s. The simulator uses Best's own value, so its cleft dopamine clears about
+  half as fast as the voltammetry suggests. Switching to 4.1 µM/s lowers resting cleft dopamine
+  proportionately.</li>
+
+  <li><b>Best's release per spike is 7.2× below Dreyer's measurement.</b> Best set
+  <code>fire</code> = 1 µM/h, which they describe as the whole vesicular pool turning over once an hour.
+  At 4 Hz that is 1/14 400 of the pool per spike, or 6.9e-5. Dreyer measured 0.05% of terminal content
+  per action potential. This may be a volume convention rather than an error — Dreyer track an
+  extracellular volume fraction of 0.21 explicitly, Best use one lumped compartment — and I could not
+  settle it from either paper, so I am flagging it as unresolved rather than as a mistake.</li>
+
+  <li><b>Best use a substrate-inhibition constant their own literature column contradicts.</b> Table 2
+  lists Ki(substrate) = 160 µM for the model and 46 µM from the literature. This matters more than it
+  looks. For <code>v(S) = V·S / (Km + S(1 + S/Ksi))</code> there is an exact identity,
+  <code>v(S) = v(Km·Ksi/S)</code>, so the curve is symmetric about the geometric mean √(Km·Ksi) and is
+  <em>not</em> monotone in substrate. With Km = 46 and Ksi = 160 the peak is at 85.8 µM, which puts their
+  resting tyrosine of 126 µM on the <em>descending</em> limb: tyrosine hydroxylase there runs at exactly
+  the rate it would at 58.4 µM, and giving the cell more tyrosine makes less dopamine. That identity is
+  proved in Lean (<code>siVel_reflect</code>, <code>siVel_not_injective</code>) and is live in the monitor
+  above.</li>
+</ol>
+
+<div class="note">
+  <p><b>One thing the proofs say about the code, not the biology.</b> The proved inequalities hold in
+  exact arithmetic. In float64 the strict Hill bound fails once the ligand/EC50 ratio drops below about
+  6.1e-5 at n = 4, because S⁴ underflows against K⁴ and the factor returns exactly 1. That number was
+  measured, not guessed. The autoreceptor in this model runs at ratios from 0.08 up to about 840, three
+  orders of magnitude clear of the breakdown, so it does not bite here — but the theorem is not
+  describing the running code at the bottom of its range, and saying otherwise would be false.</p>
+</div>
+
+
+<h2>What the presets do, and on what timescale</h2>
+<p class="sub">Steady states hide acute pharmacology. Amphetamine at equilibrium, eighty-three hours on,
+looks like depletion; amphetamine two minutes in looks like the experiments people actually run. Both
+are in the model; the simulator runs forward from rest, so clicking a preset shows the time course.
+These numbers are measured from the running engine, not asserted.</p>
+
+<div class="tablewrap panel">
+<table>
+<thead><tr><th>preset</th><th>what the model does</th><th>does it match the pharmacology?</th></tr></thead>
+<tbody>
+<tr><td>DAT block</td><td>Cleft dopamine ×3.8 within 30 seconds and holds; vesicles and cytosol barely
+move for minutes, then drift down (×0.77 cytosolic by an hour).</td>
+<td>Yes. Blocking reuptake acts almost immediately and does not empty stores.</td></tr>
+
+<tr><td>Amphetamine</td><td>Cytosolic dopamine ×9 in 30 s, peaking ×12.7 at two minutes; cleft ×5.2;
+vesicles 82 → 43 µM by two minutes. DOPAC rises later, ×4.2 by fifteen minutes, then falls as stores
+run out. By an hour vesicles are down to 20 µM.</td>
+<td>Yes, and in the right order: vesicles dump into the cytosol first, the transporter runs backward
+second, MAO eats the surplus third. The late DOPAC fall is the depletion that follows.</td></tr>
+
+<tr><td>Reserpine</td><td>Vesicles collapse to 7% of resting, cytosolic dopamine ×2.7, DOPAC ×3.0,
+cleft dopamine down to 8%.</td>
+<td>Yes. This is the textbook result: vesicular blockade sends dopamine to MAO instead of to release.</td></tr>
+
+<tr><td>AMPT</td><td>Everything falls together: cytosolic ×0.48, vesicular ×0.63, cleft ×0.66,
+DOPAC ×0.47.</td><td>Yes, and the cleft falls less than the stores do, because the D2 autoreceptor
+releases its brake as dopamine drops.</td></tr>
+
+<tr><td>MAO-B inhibition</td><td>Cytosolic ×1.41, cleft ×1.16, DOPAC ×0.79.</td>
+<td>Yes, and the modest size is right: MAO-A is untouched, and this model follows O'Carroll's finding
+of roughly equal A and B in cortex, so blocking B alone removes about half the deamination.</td></tr>
+
+<tr><td>COMT inhibition</td><td>3-MT down to 10%, DOPAC ×4.5, HVA ×0.36 — and cleft dopamine
+<em>unchanged</em>, to four figures.</td>
+<td>Yes, though it surprises people. In this model COMT removes a negligible share of synaptic
+dopamine next to DAT, so inhibiting it redirects metabolism without raising synaptic dopamine. That is
+why entacapone is given alongside L-DOPA rather than on its own.</td></tr>
+
+<tr><td>Parkinson's, 70% loss</td><td>Cleft dopamine falls only to 37%, not to 30%; vesicular to 35%.
+But cytosolic dopamine <em>rises</em> ×1.32 and DOPAC ×1.35 in the surviving terminals.</td>
+<td>Yes, and this is the interesting one. The shortfall is smaller than the cell loss because the D2
+autoreceptor eases off, and each surviving terminal runs hotter. Raised turnover in surviving
+nigrostriatal neurons, and the delay of symptoms until most of the striatal supply is gone, are both
+documented; here they fall out of the feedback rather than being put in.</td></tr>
+
+<tr><td>70% loss + L-DOPA</td><td>Cleft dopamine recovers from 37% to 47% of normal, but cytosolic
+dopamine goes to ×2.6 and DOPAC to ×2.8 of the healthy resting value.</td>
+<td>Directionally yes, and it shows the cost: most of an L-DOPA load ends up as cytosolic dopamine and
+DOPAL rather than as synaptic dopamine, which is the basis of the DOPAL toxicity argument.</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="note">
+  <p><b>Two numbers in the amphetamine arm are mine, with no measurement behind them.</b> Best do not
+  model amphetamine at all, so reverse transport is my addition. My first attempt used DAT's published
+  Km of 0.2 µM for it, and the model emptied the whole terminal: that Km describes the
+  <em>extracellular</em> face, where dopamine is nanomolar, and applying it to the cytosolic face, where
+  dopamine is micromolar, makes the transporter run flat out at Vmax. Reverse transport now has its own
+  Km of 5 µM and its own Vmax of 0.2 µM/s, about 9% of the forward value. Both are marked
+  <span class="srcbadge src-estimate">estimate</span> in the table below. The size of the amphetamine
+  effect rests on them, so treat it as the shape of the response and not as a dose–response curve.</p>
+  <p>A second thing I got wrong first time and am recording rather than quietly fixing: I originally sent
+  the vesicular dumping straight to the cleft. That reproduced a large cleft rise, which looks right, but
+  cytosolic dopamine <em>fell</em>, which is backwards. The vesicles empty into the cytosol, and the
+  cytosol reaches the cleft through the reversed transporter. Routing it correctly is what produces the
+  ×12.7 cytosolic peak above.</p>
+</div>
+
+<!-- =========================================================== formal -->
+<h2>The formal layer</h2>
+<p class="sub" id="leanbuild">Every declaration below is real source from six files that compile under
+Lean 4.14.0. <code>lake build</code> accepted them when this page was made. On 24 December 2026 comments
+were corrected in two of them, <code>Model.lean</code> and <code>Integrator.lean</code>, with no
+declaration changed, and later that day the corrected files were built again on a different machine, one
+that could download Lean. That build reported success for all six, with three warnings, each about a
+hypothesis a theorem states and does not use, and none about <code>sorry</code>. This page cannot run Lean, so
+that is a report of the build and not something you can watch happen here.</p>
+<p class="sub">What the build settles is that Lean accepts the proofs in the files as they now stand. It
+does not change what they are proofs of. They are still about any type satisfying <code>LOField</code>, ℝ
+is still never instantiated, Mathlib is still absent, and the zero-rate branch in the list below is still
+not covered by any theorem.</p>
+<p class="sub">Open a declaration to see it; the page then fetches the file and shows the surrounding
+lines, so what you read is the file, not a retyped version of it.</p>
+
+<h3>What Lean proves here</h3>
+<ul>
+  <li><b>Kinetics.</b> Michaelis–Menten is positive, strictly below Vmax, strictly increasing in
+  substrate and in Vmax, strictly decreasing in Km. The substrate-inhibition form equals its textbook
+  shape, and satisfies the reflection identity above. The Hill inhibition factor lies in (0, 1] and
+  strictly decreases.</li>
+  <li><b>Structure.</b> Twelve derivative functions, each in the form <code>inflow − x·rate</code>.
+  Total pterin is conserved: <code>pterin_conservation</code> proves <code>dBh4 + dBh2 = 0</code> over
+  the actual derivative functions, and it follows from <code>th_stoichiometry</code>, which checks that
+  the model's two expressions for the tyrosine-hydroxylase flux — one a drain on BH4, one a source of
+  L-DOPA — are the same number. Those two theorems do constrain the vector field.</li>
+  <li><b>The flux balance does not constrain it</b>, and this page used to imply otherwise.
+  <code>pool_flux_balance</code> compares two sums, <code>production</code> and
+  <code>consumption</code>, that are written out by hand and never mention <code>dCda</code>,
+  <code>dVda</code> or any other derivative. It reduces to re-grouping the same monomials, so deleting a
+  term from one of the seven derivatives leaves the theorem provable and still exactly zero. What would
+  catch that deletion is the live residual in the monitor above, which is computed from the derivatives
+  themselves. The theorem is an accounting identity about two lists; the residual is the check.</li>
+  <li><b>Positivity.</b> Quasipositivity for all twelve compartments: if a compartment is empty its
+  derivative is non-negative. For the integrator, one exponential-Euler step from a non-negative state is
+  non-negative, and a compartment satisfying <code>x·rate = inflow</code> is a fixed point of the step.
+  Both of those assume <code>rate &gt; 0</code>. The running code has a second branch for a rate of zero,
+  which neither theorem covers and which two of the sliders can reach; it is the first entry in the list
+  below.</li>
+  <li><b>Steady state.</b> For the one-compartment synthesis–degradation loop: a closed form for the
+  root, that it <em>is</em> a root, that it is the only non-negative one, that it strictly decreases as
+  uptake Vmax rises, and that no steady state exists once demand exceeds uptake capacity.</li>
+  <li><b>Feedback.</b> The autoreceptor map is positive and strictly decreasing, has a unique fixed
+  point, satisfies an exact gap identity, and obeys the Lipschitz bound gap ≤ (c/K)·d.</li>
+</ul>
+
+<h3 id="notproved">What it does not prove</h3>
+<div class="thmlist" id="unproved"></div>
+
+<h3>Axioms</h3>
+<p class="sub"><code>#print axioms</code> on twenty-one headline theorems reports only
+<code>propext</code>. Four — <code>dEda_nonneg_on_face</code>, <code>mkRates_physical</code>,
+<code>step_nonneg</code>, <code>step_fixed</code> — depend on no axioms at all. There is no
+<code>sorryAx</code> and no <code>Classical.choice</code> in any of the twenty-one. The build of
+24 December 2026 printed the same list. Note what this does and does not mean: the <code>LOField</code> axioms are typeclass hypotheses, not Lean axioms, so they deliberately do
+<em>not</em> appear in that list. They are assumptions, and the honest summary is that these are
+conditional theorems with explicit hypotheses, machine-checked.</p>
+
+<h3>Browse all <span id="thmtotal">181</span> declarations</h3>
+<div class="panel">
+  <div class="filters" id="thmfilters"></div>
+  <div style="padding:0 14px 8px;color:var(--faint);font:11px var(--mono)" id="thmcount"></div>
+  <div class="thmlist" id="thmlist"></div>
+</div>
+
+<!-- ===================================================== verification -->
+<h2>Independent numeric verification</h2>
+<p class="sub" id="verifcount"></p>
+<div class="panel tablewrap">
+  <table id="verif">
+    <thead><tr><th>claim</th><th>status</th><th>result</th><th class="num">worst rel. error</th>
+      <th>Lean declarations it re-states</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<!-- ====================================================== provenance -->
+<h2>Where every number comes from</h2>
+<p class="sub" id="provcount"></p>
+<div class="panel tablewrap">
+  <table id="prov">
+    <thead><tr><th>parameter</th><th class="num">value</th><th>unit</th><th>basis</th><th>source</th>
+      <th>note</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<!-- =============================================== the oxidant layer -->
+<h2>Where the oxidants go</h2>
+<p class="sub">The model above is well mixed: every species has one number for the whole
+terminal. That is fine for dopamine, which diffuses across a bouton in milliseconds. It is
+wrong for the two oxidants its own metabolism makes, because those two live on scales
+400&times; apart. This section solves them in space, on a cross-section of either of two
+cells, driven by the <em>same</em> twelve-compartment model &mdash; the MAO flux and the free
+cytosolic dopamine are read live from it, so every drug preset above moves these maps.</p>
+
+<div class="note">
+  <p><b>Hydrogen peroxide crosses the cell. The hydroxyl radical does not move at all.</b>
+  Both are computed here from published rate constants, not asserted. Peroxide's diffusion
+  length is <span id="oxLh">&mdash;</span>, so it reaches across a whole bouton and through
+  membranes. The hydroxyl radical's is <span id="oxLoh">&mdash;</span>: it reacts with the
+  first protein side chain it meets, and protein alone takes
+  <span id="oxProtShare">&mdash;</span> of the scavenging load.</p>
+  <p>So the left map below is a concentration and the right map is <b>not</b>. A hydroxyl
+  concentration on a 200 nm grid would be a lie by a factor of about 100: it would spread a
+  1 nm event over a whole pixel. The right map is the <b>damage rate</b> &mdash; radicals
+  born and spent per second in each voxel &mdash; which is the quantity that is actually
+  local, and the only honest thing to draw at this magnification.</p>
+</div>
+
+<div class="panel" style="padding:12px 14px">
+  <canvas id="oxscale" width="880" height="150" class="tall"></canvas>
+  <p class="footnote" style="margin:6px 0 0">Left: both diffusion lengths drawn to the same
+  scale, over 2 µm. The teal disc is peroxide. The hydroxyl is the orange dot, and at this
+  scale it is smaller than one screen pixel, which is the point. Right: the same radical with
+  the axis blown up to 20 nm, showing the fraction of radicals that have already reacted by
+  each radius &mdash; the exact 3D point-source solution, not the grid.</p>
+</div>
+
+<div class="note">
+  <p><b>Two cells, because they pose different questions.</b> The model above is a dopamine
+  <em>terminal</em>: it synthesises dopamine and releases it. A striatal <b>medium spiny
+  neuron</b> is on the other end of that synapse and synthesises none, so on the MSN the
+  sources are driven entirely by dopamine arriving from outside and being taken up. Both
+  cross-sections are kept, and the terminal is still the one the twelve compartments above
+  describe.</p>
+  <p>Switching to the MSN changes four things, and all four are visible in the maps. There is
+  no neuromelanin granule, because the MSN has none to place. The MAO split flips: in the
+  terminal it is a measured mixture of A and B, while on the MSN
+  <a href="https://doi.org/10.1111/bph.12349">Sader-Mazbar 2013</a> found MAO-A &ldquo;strongly
+  expressed in medium spiny neurons&rdquo; with MAO-B in glia, so the MSN runs on A. The cell is
+  a 14.3 &micro;m soma with a 22.5 &micro;m spiny dendrite carrying 14 spine heads on necks, each
+  built from published dimensions you can still drag. And uptake is <b>uptake-2</b>, not DAT.</p>
+  <p><b>Uptake-2 being low-affinity is what makes the whole MSN section tractable.</b> PMAT's
+  K<sub>m</sub> for dopamine is 406 &micro;M (<a href="https://doi.org/10.1124/jpet.110.170142">Duan
+  &amp; Wang 2010</a>) against a resting extracellular 0.04 &micro;M, so the transporter sits at
+  one ten-thousandth of saturation and uptake is linear in the dopamine outside. Everything
+  downstream is then linear too: ten times the dopamine outside gives exactly ten times the
+  peroxide, <em>everywhere</em> (check 12 measures this to 2&times;10<sup>&minus;12</sup>). So
+  every shape, ratio and contrast in the MSN maps is independent of the uptake permeability,
+  which is the worst-known number in this section &mdash; only the overall level depends on it.</p>
+</div>
+
+<div class="btnrow" id="oxtools" style="margin-top:14px">
+  <button data-tool="move" class="on">Move things</button>
+  <button data-tool="addMito">Add a mitochondrion</button>
+  <button data-tool="addIron">Add an iron pool</button>
+  <button data-tool="addNM">Add neuromelanin</button>
+  <button data-tool="remove">Remove</button>
+  <button id="oxreset">Reset the layout</button>
+  <button id="oxpin">pin the colour scale</button>
+  <label class="inlinesel">cell
+    <select id="oxcell">
+      <option value="terminal" selected>dopamine terminal</option>
+      <option value="msn">medium spiny neuron</option>
+      <option value="spine">one spine, 10 nm grid</option>
+    </select>
+  </label>
+  <label class="inlinesel" id="oxpathwrap" style="display:none">pathway
+    <select id="oxpathway">
+      <option value="d1" selected>D1, direct</option>
+      <option value="d2">D2, indirect</option>
+    </select>
+  </label>
+  <label class="inlinesel">grid
+    <select id="oxgrid">
+      <option value="0.4">0.4 µm</option>
+      <option value="0.2" selected>0.2 µm</option>
+      <option value="0.1">0.1 µm (slow)</option>
+    </select>
+  </label>
+  <label class="inlinesel">show
+    <select id="oxmode">
+      <option value="steady" selected>steady state</option>
+      <option value="burst">a burst, from rest</option>
+    </select>
+  </label>
+</div>
+
+<div class="oxmaps">
+  <div class="panel">
+    <div class="oxhead">hydrogen peroxide, µM <span class="footnote" id="oxscaleH">&mdash;</span></div>
+    <canvas id="oxmapH" width="780" height="420" class="map"></canvas>
+    <div class="footnote oxcap">Drag a mitochondrion and the plume follows it. The nucleus is
+    permeable to peroxide, so it fills; the outside of the cell is not drawn.</div>
+  </div>
+  <div class="panel">
+    <div class="oxhead">hydroxyl damage, radicals per second per voxel <span class="footnote">log scale</span></div>
+    <canvas id="oxmapD" width="780" height="420" class="map"></canvas>
+    <div class="footnote oxcap">Fenton chemistry on labile iron. Nothing diffuses in this map,
+    because nothing can: it is a map of where the damage happens, not of a concentration.</div>
+  </div>
+</div>
+
+<p class="sub" id="oxstate" style="margin-top:10px">&mdash;</p>
+
+<div class="oxgrid2">
+  <div class="panel tablewrap">
+    <table><thead><tr><th>what the maps come to</th><th class="num">value</th></tr></thead>
+      <tbody id="oxread"></tbody></table>
+  </div>
+  <div class="panel tablewrap">
+    <table><thead><tr><th>peroxide budget, whole cell</th><th class="num">rate</th><th>share</th></tr></thead>
+      <tbody id="oxbudget"></tbody></table>
+  </div>
+</div>
+
+<h3 style="margin-top:22px">Is a spine head its own peroxide microdomain?</h3>
+<p class="sub">This is the question the MSN cross-section was built to ask, and the
+&ldquo;one spine, 10 nm grid&rdquo; view is the answer. The usual intuition is that the neck
+is a bottleneck: thin enough and long enough and the head is sealed off. The solver says the
+neck is only half of it, and not the half you can tune.</p>
+
+<div class="note">
+  <p><b>The head sits at about 5% of the shaft, and the neck earns only a fifth of that.</b>
+  With the measured geometry &mdash; a 0.5 &micro;m head on a 0.12 &times; 0.5 &micro;m neck &mdash;
+  peroxide in the head is <b>5.2%</b> of the shaft's, grid-independent (5.80% at 40 nm, 5.53% at
+  20 nm, 5.45% at 10 nm). Delete the neck entirely, leaving the same head opening straight onto
+  the shaft, and the head only comes up to <b>26%</b>. So the neck is worth about
+  <b>5&times;</b> and the head's own depth about <b>4&times;</b>, and the two multiply to the
+  19&times; that is actually measured.</p>
+  <p>The reason is that peroxide's diffusion length here is 0.4223 &micro;m, and the neck is
+  1.18 of those long while the head is another 1.18 deep. <b>The head is a dead end about as deep
+  as peroxide travels, so it attenuates itself about as hard as the neck attenuates it.</b>
+  Either leg of the path alone would make it a microdomain.</p>
+  <p><b>Which means neck geometry is the wrong knob.</b> Widening the neck to 0.8 &micro;m &mdash;
+  wider than the head it feeds &mdash; only lifts the head from 5.4% to 10.3%. Shortening it from
+  0.5 to 0.02 &micro;m plateaus at about 23% and never approaches half. And with the measured neck
+  in place, no head depth at all gets past about 19%. The crossover where a head stops being a
+  microdomain needs <em>both</em> legs gone: the neck removed <b>and</b> the head shallower than
+  <b>0.21 &micro;m</b>, at which point it is not a striatal spine any more. Drag the four spine
+  sliders and watch it happen.</p>
+</div>
+
+<div class="note">
+  <p><b>What this means for the microscope section below.</b> The point spread function here is
+  182 nm across at half maximum. A spine head is 500 nm across, so it is comfortably resolvable;
+  the neck at 120 nm is not resolvable at all; and the head and shaft centres sit 1.15 &micro;m
+  apart, which is 6.3 blur widths. So the geometry falls on the right side of the diffraction
+  limit, the contrast is 18-fold, and it is in the easy direction for a camera &mdash; a dark
+  spot beside a bright one. The spine is the right thing to point a microscope at. It is also
+  still about a millionfold below the photon floor this page computes, and the head is 18&times;
+  dimmer than the shaft again, so none of that makes it imageable today.</p>
+</div>
+
+<div class="note">
+  <p><b>Where the MSN contradicts what this page says elsewhere.</b> Nothing in the chemistry,
+  but two things in the framing. First, cytosolic dopamine on the MSN is <em>flat</em>: its own
+  diffusion length is 326 &micro;m against a 40 &micro;m cell, so the solved field varies by 0.18%
+  of its mean and the spine heads &mdash; which have the highest surface-to-volume ratio in the
+  cell and do take dopamine up fastest per unit volume &mdash; are <b>not</b> dopamine hotspots.
+  The peroxide map is set by where the mitochondria are, not by where the dopamine came in. The
+  page therefore holds dopamine well-mixed on purpose, which costs 0.23% at the worst voxel and
+  is measured in check 22 rather than assumed. Second, the D1 and D2 switch is here and it barely
+  does anything: <a href="https://doi.org/10.1038/srep41432">Gagnon 2017</a> measured soma
+  diameter 14.3 against 15.0 &micro;m and spine density 6.4 against 6.6 per 10 &micro;m, which
+  moves cytosolic dopamine by 0.09% and mean peroxide by 0.35%. Their large finding &mdash; total
+  dendritic length 1.48 against 1.08 mm, a 37% difference &mdash; is a whole-cell property that a
+  single cross-section cannot represent at all. The switch is kept because the difference is real
+  and the honest thing is to show how small it is here, not to imply the cross-section captures
+  the pathways.</p>
+</div>
+
+<h3 style="margin-top:22px">The knobs</h3>
+<div class="panel" style="padding:14px">
+  <div class="controls" id="oxsliders"></div>
+</div>
+
+<h2>What this layer does not settle</h2>
+<ol>
+  <li><b>Resting peroxide comes out near 3.5 pM, not the 1 to 10 nM that gets quoted.</b>
+  With peroxiredoxin at the concentration and rate constant Huang &amp; Sikes measured, the
+  sink is around 2000 s<sup>&minus;1</sup>, and no plausible production rate from dopamine
+  metabolism lifts the steady state past tens of picomolar. Either peroxiredoxin is
+  substantially inhibited or compartmentalised in a living cell, or the nanomolar figures are
+  high. Travasso and colleagues make much the same argument from the other direction. Pull
+  the peroxiredoxin slider down and the map walks up to the usual numbers; nothing on this
+  page tells you which is right.</li>
+
+  <li><b>The labile iron concentration is uncertain over five orders of magnitude.</b>
+  Calcein-type measurements give 2 to 3 µM. An equilibrium calculation in a 2026
+  neuromelanin preprint gives roughly 18 pM of genuinely free aquo-iron. Those are probably
+  measuring different things &mdash; chelatable versus free &mdash; but I could not close the
+  gap, and the hydroxyl map scales almost linearly with whichever you believe. The slider
+  spans it.</li>
+
+  <li><b>Autoxidation may be as large as MAO, which is not the usual story.</b> Herrera and
+  colleagues calculate a dopamine autoxidation rate of 2.33&times;10<sup>&minus;3</sup>
+  s<sup>&minus;1</sup> at pH 7.4. Applied to this model's resting free cytosolic dopamine,
+  that is 6.3&times;10<sup>&minus;3</sup> µM/s, against 7.1&times;10<sup>&minus;3</sup> µM/s
+  for MAO: about 47% of cytosolic disposal, where the textbook line is that MAO dominates.
+  The default here is 100&times; lower, on the grounds that ascorbate and glutathione reduce
+  the semiquinone and the quinone back to dopamine before they release superoxide. That
+  reduction is real but I found no measured rate for it in a neuron, so the default is a
+  choice, not a measurement. The slider spans both ends.</li>
+
+  <li><b>The plasma membrane gradient.</b> Huang &amp; Sikes measured 650-fold between
+  outside and inside; the figure usually quoted is 7 to 10-fold. I use their permeability.
+  Travasso's own value, 7.8&times;10<sup>&minus;5</sup> m/s, sits above the 10<sup>&minus;7</sup>
+  to 10<sup>&minus;5</sup> m/s range their paper cites, and I left it as published rather
+  than quietly correcting it.</li>
+
+  <li><b>No aquaporin term.</b> Aquaporins carry peroxide in other cell types. I found no
+  measured neuronal aquaporin peroxide permeability, so there is none here, and the membrane
+  is one lumped permeability.</li>
+
+  <li><b>Neuronal glutathione.</b> 2 mM is mine. The sources give 8 mM for astrocytes and say
+  neurons are "substantially lower" without a figure.</li>
+
+  <li><b>The spine dimensions have no primary measurement behind them.</b> The 0.5 &micro;m head
+  on a 0.12 &times; 0.5 &micro;m neck is the geometry
+  <a href="https://doi.org/10.1111/ejn.13287">J&#281;drzejewska-Szmek 2017</a> use for a striatal
+  spine, and their paper gives no citation for it &mdash; it is a modelling convention, used here
+  as one. <a href="https://doi.org/10.1523/JNEUROSCI.03-02-00383.1983">Wilson 1983</a> did measure
+  striatal spines and reports that head diameter, stalk diameter and stalk length vary
+  continuously and independently, which is the finding that matters most for the answer above,
+  but I could not get its numbers: the paper is not open and the archived copies I could reach
+  carry only its abstract. All four spine dimensions are therefore sliders, and the answer is
+  given as a crossover in geometry rather than as a single figure, because the real spread of
+  spine shapes is exactly what the model cannot pin down.</li>
+
+  <li><b>The dendrite shaft diameter is mine.</b> 0.8 &micro;m is a model value, not a
+  measurement. Gagnon 2017 measured soma diameters, dendritic lengths and branch counts but no
+  diameters, and Gertler 2008, which I expected to have them, I could not open:
+  jneurosci.org and Europe PMC both refused the fetch, so the D1/D2 numbers used here come from
+  Gagnon instead. The shaft diameter sets the denominator of every head-to-shaft ratio quoted
+  above, so a 2&times; error there is roughly a 2&times; error in the isolation figures, though
+  not in where the crossover sits.</li>
+
+  <li><b>Striatal iron is the nigral number.</b> The labile and total iron on this page were set
+  for a dopaminergic terminal, and the MSN view reuses them. <a
+  href="https://doi.org/10.1016/j.neuroimage.2011.08.077">Bilgic 2012</a> attributes its regional
+  postmortem iron to Hallgren &amp; Sourander 1958 but prints no values, and I did not find a
+  striatal figure I could cite. Striatal iron is generally reported as high, so this is probably
+  not a large error, but it is not sourced and the hydroxyl map scales with it.</li>
+
+  <li><b>Cytosolic COMT on the MSN is set to zero, deliberately.</b> Striatal COMT is largely
+  extracellular and glial, so there is no cytosolic COMT term in the MSN's dopamine budget. I
+  found no measured cytosolic COMT activity for a medium spiny neuron to put there instead. It is
+  a parameter with a value of zero and a slider, not an omission: raise it and watch it compete
+  with MAO-A for the same dopamine.</li>
+
+  <li><b>No MSN mitochondrial volume fraction or cytosolic volume.</b> The eight mitochondria in
+  the MSN cross-section are placed by hand at plausible positions, four in the somatic cytosolic
+  shell and four along the dendrite, and none in a spine head. I found no measured mitochondrial
+  density for an MSN to set that count from. Drag them: the map follows, and the budget table
+  tells you how much it moved.</li>
+</ol>
+
+<h2>Checks on the oxidant solver</h2>
+<p class="sub" id="oxverifcount"></p>
+<div class="panel tablewrap">
+  <table id="oxverif">
+    <thead><tr><th>status</th><th>claim</th><th>what came out</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<h2>Where the oxidant numbers come from</h2>
+<p class="sub" id="oxprovcount"></p>
+<div class="panel tablewrap">
+  <table id="oxprov">
+    <thead><tr><th>parameter</th><th class="num">value</th><th>unit</th><th>basis</th><th>source</th>
+      <th>note</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<h2>What a microscope would actually see</h2>
+
+<p class="lede">The layer above solves for concentrations. A microscope does not measure
+concentrations: it measures photons from a probe that is itself a reagent in the chemistry,
+blurred by diffraction, chopped into pixels and counted with shot noise until the probe
+bleaches. This panel puts that whole chain on top of the fields, so the question stops being
+"what is the concentration" and becomes "which experiment is worth doing".</p>
+
+<div id="pbhead" class="readout"></div>
+
+<div class="controls">
+  <div class="ctl">
+    <label for="pbprobe">Probe</label>
+    <select id="pbprobe" class="inlinesel">
+      <option value="hyper7">HyPer7, genetically encoded, reversible</option>
+      <option value="rogfp">roGFP2-Orp1, genetically encoded, reversible</option>
+      <option value="boronate">Boronate, small molecule, irreversible</option>
+    </select>
+  </div>
+  <div class="ctl">
+    <label for="pbcloud">Resting H2O2 to believe</label>
+    <select id="pbcloud" class="inlinesel">
+      <option value="model">this model: 3.5 pM</option>
+      <option value="nano1">1 nM, as usually quoted</option>
+      <option value="nano10">10 nM, the high end</option>
+    </select>
+  </div>
+  <div class="ctl">
+    <label for="pbmode">Image</label>
+    <select id="pbmode" class="inlinesel">
+      <option value="fraction">what the probe reports</option>
+      <option value="conc">the H2O2 itself</option>
+    </select>
+  </div>
+  <div class="btnrow" id="pbtools">
+    <button id="pbvisible" type="button">Make it visible</button>
+    <button id="pbreseed" type="button">New noise</button>
+    <button id="pbreset" type="button">Reset</button>
+  </div>
+</div>
+<p class="sub">Showing: <span id="pbstate"></span></p>
+
+<h3>The experiment: a patch of the cell making H2O2 at a known rate</h3>
+
+<p>Passive imaging of a resting cell asks the probe for a number it cannot give. A local
+source does not. Put a chemogenetic oxidase in one spot, feed it, and the cloud that spreads
+out has a width set by nothing but how fast the rest of the cell destroys H2O2. Its shape
+outside the spot is exactly <span class="kw">(a/r)&middot;e<sup>-(r-a)/L</sup></span> for every
+spot radius a, so the picture measures L and nothing else: make the spot bigger and the cloud
+gets brighter, not wider. That is a measurement this model can be wrong about.</p>
+
+<div class="oxmaps simgrid">
+  <figure>
+    <canvas id="pbTruth" width="256" height="256"></canvas>
+    <figcaption class="oxcap">Ground truth, on the camera's grid</figcaption>
+  </figure>
+  <figure>
+    <canvas id="pbImage" width="256" height="256"></canvas>
+    <figcaption class="oxcap">What the camera records</figcaption>
+  </figure>
+  <figure>
+    <canvas id="pbDiff" width="256" height="256"></canvas>
+    <figcaption class="oxcap">The difference, on a symmetric scale</figcaption>
+  </figure>
+</div>
+
+<div class="chips">
+  <span class="chip">point spread function <span class="kw" id="pbfwhm"></span></span>
+  <span class="chip">cloud width <span class="kw" id="pbL"></span></span>
+  <span class="chip">fitted back out of the image <span class="kw" id="pbfit"></span></span>
+  <span class="chip">contrast to noise <span class="kw" id="pbsnr"></span></span>
+  <span class="chip">detection floor <span class="kw" id="pbfloor"></span></span>
+  <span class="chip warn">photons short by <span class="kw" id="pbshort"></span></span>
+</div>
+
+<figure>
+  <canvas id="pbProfile" width="640" height="220"></canvas>
+  <figcaption class="oxcap">Radial profile, log scale. The dashed line is the edge of the
+  source spot; a straight run to the right of it means a single exponential, and its slope
+  is 1/L.</figcaption>
+</figure>
+
+<div id="pbverdict" class="readout"></div>
+
+<h3>What the probe would report</h3>
+
+<div class="panel tablewrap">
+  <table>
+    <thead><tr><th>quantity</th><th class="num">value</th><th>what it means</th></tr></thead>
+    <tbody id="pbread"></tbody>
+  </table>
+</div>
+
+<h3>The readouts that are not a microscope</h3>
+
+<div id="pbextra" class="readout"></div>
+
+<h3>Instrument and probe settings</h3>
+<div class="controls" id="pbsliders"></div>
+
+<p class="footnote">What this optics stage leaves out, all of which makes a real image worse
+than the one above: axial blur, which is about three times the lateral blur and mixes in
+signal from planes either side; scattering and out-of-focus background from the rest of the
+tissue; autofluorescence, which in brain tissue is not small; the Airy tails of a real point
+spread function, which a Gaussian underestimates; and any drift over the minutes a bleaching
+series takes. Every simulated image on this page is slightly kinder than the real one.</p>
+
+<h2>Checks on the probe and optics layer</h2>
+<p class="sub" id="pbverifcount"></p>
+<div class="panel tablewrap">
+  <table>
+    <thead><tr><th>status</th><th>claim</th><th>what came out</th><th>note</th></tr></thead>
+    <tbody id="pbverif"></tbody>
+  </table>
+</div>
+
+<h2>Where the probe and optics numbers come from</h2>
+<p class="sub" id="pbprovcount"></p>
+<div class="panel tablewrap">
+  <table>
+    <thead><tr><th>parameter</th><th class="num">value</th><th>basis</th><th>source</th>
+      <th>note</th></tr></thead>
+    <tbody id="pbprov"></tbody>
+  </table>
+</div>
+
+<h2>What this follows, and how to rebuild it</h2>
+<p>The kinetic skeleton, and most of the parameters, follow
+<a href="https://doi.org/10.1186/1742-4682-6-21" target="_blank" rel="noopener">Best, Nijhout and Reed
+2009</a> (PMID 19740446): tyrosine import with a reversible pool, substrate inhibition and end-product
+inhibition on tyrosine hydroxylase, the pterin cofactor cycle, AADC, VMAT2 with vesicular leak, DAT
+reuptake and the cytosolic MAO branch. It diverges from them in the four places listed above, and adds a
+DOPAL → DOPAC → HVA chain and an extracellular 3-MT → HVA chain, which they lump.</p>
+<p>Volume-transmission numbers — uptake Vmax and Km, release per action potential, D1 and D2 EC50,
+tonic and burst firing — come from
+<a href="https://doi.org/10.1523/JNEUROSCI.1894-10.2010" target="_blank" rel="noopener">Dreyer and
+colleagues 2010</a> (PMID 20962248), read from the PubMed Central page because the full text is not
+served through the API; I read the first 100 000 of about 120 000 characters, so the final sections went
+unread. MAO Km values for dopamine in human brain are from
+<a href="https://doi.org/10.1007/BF00500765" target="_blank" rel="noopener">O'Carroll and colleagues
+1983</a> (PMID 6408492): MAO-A 210 µM, MAO-B 230 µM, roughly equal amounts in cortex. The ALDH Km for
+DOPAL I could not find a figure for and it is marked as my own estimate. Literature data via
+<a href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">PubMed</a>.</p>
+<p class="footnote">Sources, the Lake project, the verification script and a README with rebuild steps
+are in <code>/mnt/project-files/dopamine-lean/</code>. The Lean files this page quotes are served
+alongside it at <code>lean/</code>.</p>
+
+</div>
+<script type="module" src="js/app.js"></script>
+<script type="module">import { initOx } from "./js/oxui.js"; initOx();</script>
+<script type="module">import { initProbe } from "./js/probeui.js"; initProbe();</script>
+</body>
+</html>

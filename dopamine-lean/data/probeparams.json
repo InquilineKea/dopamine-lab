@@ -1,0 +1,400 @@
+{
+  "_about": "Probe and microscope parameters for the optical-readout layer. Same schema as oxparams.json: source is measured | derived | model | estimate. 'measured' means a number a paper reports from an experiment; 'derived' means arithmetic on measured numbers; 'model' means a modelling choice; 'estimate' means my own guess, and every one of those is on a slider that spans the range I think defensible.",
+  "refs": {
+    "pak2020": {
+      "cite": "Pak VV, Ezerina D, Lyublinskaya OG, et al. Ultrasensitive genetically encoded indicator for hydrogen peroxide identifies roles for the oxidant in cell migration and mitochondrial function. Cell Metab 2020;31(3):642-653.e6",
+      "pmid": "32130885",
+      "doi": "10.1016/j.cmet.2020.02.003",
+      "short": "Pak 2020",
+      "note": "The HyPer7 paper. Spectra, brightness, selectivity, and the sensitivity figure: 1 uM probe responds to 10 nM H2O2. Also the chemogenetic D-amino acid oxidase source used to make a local H2O2 cloud."
+    },
+    "linares2025": {
+      "cite": "Linares E, Coelho FR, Lemos NE, Alegria TGP, Netto LES, Augusto O. HyPer7: high-level bacterial expression and kinetics showing significant oxidation by peroxynitrite and hypochlorous acid. Free Radic Biol Med 2025;241:459-468",
+      "pmid": "41015209",
+      "doi": "10.1016/j.freeradbiomed.2025.09.042",
+      "short": "Linares 2025",
+      "note": "Stopped-flow second-order rate constants for HyPer7 with H2O2, peroxynitrite and HOCl, 1 uM probe, phosphate pH 7.4, 25 C. Concludes HyPer7 is less H2O2-specific than assumed."
+    },
+    "herzog2020": {
+      "cite": "Herzog PL, Borghi E, Traxlmayr MW, Obinger C, Sikes HD, Peterbauer CK. Developing a cell-bound detection system for the screening of oxidase activity using the fluorescent peroxide sensor roGFP2-Orp1. Protein Eng Des Sel 2020;33:gzaa019",
+      "pmid": "32930800",
+      "doi": "10.1093/protein/gzaa019",
+      "short": "Herzog 2020",
+      "note": "Apparent Km and kcat for the whole roGFP2-Orp1 sensor reacting with H2O2, and the finding that the sensor oxidises non-specifically in air, worse the more dilute it is."
+    },
+    "sikora2009": {
+      "cite": "Sikora A, Zielonka J, Lopez M, Joseph J, Kalyanaraman B. Direct oxidation of boronates by peroxynitrite: mechanism and implications in fluorescence imaging of peroxynitrite. Free Radic Biol Med 2009;47(10):1401-7",
+      "pmid": "19686842",
+      "doi": "10.1016/j.freeradbiomed.2009.08.006",
+      "short": "Sikora 2009",
+      "note": "Stopped-flow rate constants for 4-acetylphenylboronic acid with peroxynitrite, HOCl and H2O2. The three differ by six orders of magnitude."
+    },
+    "drummen2004": {
+      "cite": "Drummen GPC, Gadella BM, Post JA, Brouwers JF. Mass spectrometric characterization of the oxidation of the fluorescent lipid peroxidation reporter molecule C11-BODIPY(581/591). Free Radic Biol Med 2004;36(12):1635-44",
+      "pmid": "15182863",
+      "doi": "10.1016/j.freeradbiomed.2004.03.014",
+      "short": "Drummen 2004",
+      "note": "The oxidised site is the conjugated diene between the BODIPY core and the terminal phenyl, which is what shifts the emission red to green. The stable products are the same whichever radical did it, except one peroxynitrite-specific product."
+    },
+    "lyamzaev2019": {
+      "cite": "Lyamzaev KG, Sumbatyan NV, Nesterenko AM, et al. MitoCLox: a novel mitochondria-targeted fluorescent probe for tracing lipid peroxidation. Oxid Med Cell Longev 2019;2019:9710208",
+      "pmid": "31827716",
+      "doi": "10.1155/2019/9710208",
+      "short": "Lyamzaev 2019",
+      "note": "Gives the C11-BODIPY diene chemistry in a targeted probe and states the ratiometric emission pair, 520 over 590 nm."
+    },
+    "price2009": {
+      "cite": "Price M, Reiners JJ, Santiago AM, Kessel D. Monitoring singlet oxygen and hydroxyl radical formation with fluorescent probes during photodynamic therapy. Photochem Photobiol 2009;85(5):1177-81",
+      "pmid": "19508643",
+      "doi": "10.1111/j.1751-1097.2009.00555.x",
+      "short": "Price 2009",
+      "note": "HPF and APF light up with singlet oxygen as well as with HO., APF 35-fold more so. The only way they separate the two is by subtracting a DMSO-quenched control."
+    },
+    "snyrychova2009": {
+      "cite": "Snyrychova I, Ayaydin F, Hideg E. Detecting hydrogen peroxide in leaves in vivo: a comparison of methods. Physiol Plant 2009;135(1):1-18",
+      "pmid": "19121095",
+      "doi": "10.1111/j.1399-3054.2008.01176.x",
+      "short": "Snyrychova 2009",
+      "note": "Amplex Red is mildly light-sensitive, perturbs the tissue it is reporting on, and needs peroxidase co-supplied. Cited here for the artefacts, not for a rate constant."
+    },
+    "abbe": {
+      "cite": "Gaussian approximation to the Airy point spread function, sigma = 0.21 lambda / NA (Zhang, Zerubia and Olivo-Marin, Appl Opt 2007;46(10):1819-29)",
+      "pmid": null,
+      "doi": "10.1364/AO.46.001819",
+      "short": "Gaussian PSF",
+      "note": "The widefield paraxial fit. It is the standard approximation, accurate to a few percent in the core and poor in the tails, so the simulated image here understates the far-field haze."
+    }
+  },
+  "params": [
+    {
+      "key": "pbKoxHyper",
+      "label": "HyPer7 + H2O2 rate constant",
+      "unit": "uM^-1 s^-1",
+      "value": 0.36,
+      "from_M": "3.60e5 M^-1 s^-1",
+      "source": "measured",
+      "ref": "linares2025",
+      "note": "3.60 +/- 0.50 x 10^5 M^-1 s^-1, stopped flow, 1 uM HyPer7, pH 7.4, 25 C."
+    },
+    {
+      "key": "pbKonooHyper",
+      "label": "HyPer7 + peroxynitrite rate constant",
+      "unit": "uM^-1 s^-1",
+      "value": 0.0215,
+      "from_M": "2.15e4 M^-1 s^-1",
+      "source": "measured",
+      "ref": "linares2025",
+      "note": "2.15 +/- 0.03 x 10^4 M^-1 s^-1. Only 17x slower than H2O2, which is why HyPer7 is not the clean H2O2 probe it is usually called."
+    },
+    {
+      "key": "pbKredHyper",
+      "label": "HyPer7 reduction back by thioredoxin",
+      "unit": "s^-1",
+      "value": 0.02,
+      "from_M": null,
+      "source": "estimate",
+      "ref": null,
+      "note": "MY GUESS, and the single most important number on this page: it alone sets the floor of a reversible probe. I could not find it measured for HyPer7 in a neuron. The slider spans 1e-4 to 1 s^-1, which is a half-life of two hours down to one second, and the detection floor moves with it in proportion."
+    },
+    {
+      "key": "pbKoxRogfp",
+      "label": "roGFP2-Orp1 apparent kcat/Km",
+      "unit": "uM^-1 s^-1",
+      "value": 0.0061,
+      "from_M": "6.11e3 M^-1 s^-1",
+      "source": "derived",
+      "ref": "herzog2020",
+      "note": "kcat 0.11 +/- 0.01 min^-1 divided by Km 0.30 +/- 0.04 uM. Both measured; the ratio is mine. It is the right number below saturation, and the model's H2O2 is nine orders of magnitude below that Km."
+    },
+    {
+      "key": "pbKmRogfp",
+      "label": "roGFP2-Orp1 apparent Km",
+      "unit": "uM",
+      "value": 0.3,
+      "from_M": null,
+      "source": "measured",
+      "ref": "herzog2020",
+      "note": "0.30 +/- 0.04 uM. The rate-limiting step is not Orp1 meeting H2O2, it is the thiol-disulfide hand-off from Orp1 across to the roGFP2 domain."
+    },
+    {
+      "key": "pbKoxBoronate",
+      "label": "Boronate + H2O2 rate constant",
+      "unit": "uM^-1 s^-1",
+      "value": 2.2e-06,
+      "from_M": "2.2 M^-1 s^-1",
+      "source": "measured",
+      "ref": "sikora2009",
+      "note": "4-acetylphenylboronic acid, stopped flow. Five orders of magnitude slower than HyPer7, but the probe keeps its product, so it integrates instead of reporting."
+    },
+    {
+      "key": "pbKonooBoronate",
+      "label": "Boronate + peroxynitrite rate constant",
+      "unit": "uM^-1 s^-1",
+      "value": 1.6,
+      "from_M": "1.6e6 M^-1 s^-1",
+      "source": "measured",
+      "ref": "sikora2009",
+      "note": "727,000 times the H2O2 rate. This ratio, not the sensitivity, is what decides what a boronate probe is actually measuring in a cell."
+    },
+    {
+      "key": "pbProbeConc",
+      "label": "Probe concentration",
+      "unit": "uM",
+      "value": 1.0,
+      "from_M": null,
+      "source": "model",
+      "ref": "pak2020",
+      "note": "1 uM is what Pak et al. used in vitro and roughly what a strong promoter gives in a cell. The page uses it both to compute the signal and to compute how much H2O2 the probe itself eats."
+    },
+    {
+      "key": "pbRatioPer10nM",
+      "label": "HyPer7 ratio change per 10 nM H2O2",
+      "unit": "fraction",
+      "value": 0.05,
+      "from_M": null,
+      "source": "measured",
+      "ref": "pak2020",
+      "note": "About 5 percent of the F500/F400 ratio, for 1 uM probe. This is the calibration that converts photon noise into a concentration floor."
+    },
+    {
+      "key": "pbExOx",
+      "label": "HyPer7 excitation, oxidised peak",
+      "unit": "nm",
+      "value": 499,
+      "from_M": null,
+      "source": "measured",
+      "ref": "pak2020",
+      "note": "Oxidation raises 499 nm and lowers 400 nm; emission peaks at 516 nm. Ratio imaging needs both excitation lines, so two exposures, so twice the bleaching."
+    },
+    {
+      "key": "pbExRed",
+      "label": "HyPer7 excitation, reduced peak",
+      "unit": "nm",
+      "value": 400,
+      "from_M": null,
+      "source": "measured",
+      "ref": "pak2020",
+      "note": "Near-UV excitation. Phototoxic, and it is also where cell autofluorescence is worst."
+    },
+    {
+      "key": "pbEpsilon",
+      "label": "HyPer7 molar extinction",
+      "unit": "M^-1 cm^-1",
+      "value": 74000,
+      "from_M": null,
+      "source": "measured",
+      "ref": "pak2020",
+      "note": "Against 17,000 for HyPer3; with the quantum yield this makes HyPer7 about 15 to 17 times the brightness."
+    },
+    {
+      "key": "pbQY",
+      "label": "HyPer7 quantum yield, reduced",
+      "unit": "fraction",
+      "value": 0.4,
+      "from_M": null,
+      "source": "measured",
+      "ref": "pak2020",
+      "note": "0.40 reduced, 0.32 oxidised. The oxidised form is dimmer, so a rising signal is also a fading one."
+    },
+    {
+      "key": "pbPhotonsToBleach",
+      "label": "Photons emitted per fluorophore before bleaching",
+      "unit": "photons",
+      "value": 100000,
+      "from_M": null,
+      "source": "estimate",
+      "ref": null,
+      "note": "MY ESTIMATE for a GFP-class protein. Published figures run from about 1e4 to 1e6 depending on oxygen, illumination intensity and mounting, so the slider spans that. It is the hard ceiling on every integrating readout here."
+    },
+    {
+      "key": "pbCollection",
+      "label": "Photons collected per photon emitted",
+      "unit": "fraction",
+      "value": 0.05,
+      "from_M": null,
+      "source": "estimate",
+      "ref": null,
+      "note": "MY ESTIMATE for a good objective and a modern camera: roughly 30 percent solid angle at NA 1.4, times filter and camera losses. Generous rather than pessimistic."
+    },
+    {
+      "key": "pbNA",
+      "label": "Objective numerical aperture",
+      "unit": "",
+      "value": 1.4,
+      "from_M": null,
+      "source": "model",
+      "ref": "abbe",
+      "note": "A high-end oil immersion lens. The slider runs 0.5 to 1.5 so you can watch the gradient go."
+    },
+    {
+      "key": "pbLambda",
+      "label": "Emission wavelength",
+      "unit": "nm",
+      "value": 516,
+      "from_M": null,
+      "source": "measured",
+      "ref": "pak2020",
+      "note": "HyPer7's emission peak, and what sets the point spread function."
+    },
+    {
+      "key": "pbPixel",
+      "label": "Camera pixel, back-projected",
+      "unit": "um",
+      "value": 0.065,
+      "from_M": null,
+      "source": "model",
+      "ref": null,
+      "note": "A 6.5 um sCMOS pixel at 100x. Nyquist for a 180 nm point spread function wants 90 nm or finer, so this samples properly; the slider goes coarse enough to break it."
+    },
+    {
+      "key": "pbReadNoise",
+      "label": "Camera read noise",
+      "unit": "electrons rms",
+      "value": 1.5,
+      "from_M": null,
+      "source": "model",
+      "ref": null,
+      "note": "Typical back-illuminated sCMOS. It stops mattering above a few hundred photons per pixel, which is the regime this page is mostly in."
+    },
+    {
+      "key": "pbDwell",
+      "label": "Exposure",
+      "unit": "s",
+      "value": 0.1,
+      "from_M": null,
+      "source": "model",
+      "ref": null,
+      "note": "Per frame, per excitation line. Ratio imaging doubles it."
+    },
+    {
+      "key": "pbSliceDepth",
+      "label": "Optical slice thickness",
+      "unit": "um",
+      "value": 0.5,
+      "from_M": null,
+      "source": "model",
+      "ref": null,
+      "note": "What a confocal pinhole cuts out. The page's cell is a 2D cross-section, so this is how it gets a volume to count molecules in, and it is also the axis the point spread function is three times worse along."
+    },
+    {
+      "key": "pbKohProbe",
+      "label": "HO. probe rate constant",
+      "unit": "uM^-1 s^-1",
+      "value": 10000,
+      "from_M": "1e10 M^-1 s^-1",
+      "source": "estimate",
+      "ref": "price2009",
+      "note": "MY ESTIMATE, set at the diffusion limit, which is the most generous case for a fluorescein-type probe such as HPF. Nothing can beat it, so the interception fraction computed from it is an upper bound."
+    },
+    {
+      "key": "pbKohPufa",
+      "label": "HO. rate constant with a lipid double bond",
+      "unit": "uM^-1 s^-1",
+      "value": 5000,
+      "from_M": "5e9 M^-1 s^-1",
+      "source": "estimate",
+      "ref": null,
+      "note": "MY ESTIMATE for allylic hydrogen abstraction, also near the diffusion limit. It sets how much of the lipid damage a C11-BODIPY molecule takes instead of a real fatty acid."
+    },
+    {
+      "key": "pbC11Conc",
+      "label": "C11-BODIPY concentration in membrane",
+      "unit": "uM",
+      "value": 2.0,
+      "from_M": null,
+      "source": "estimate",
+      "ref": "drummen2004",
+      "note": "MY ESTIMATE of the local concentration in the bilayer after loading at the usual 1 to 5 uM in medium. The probe partitions, so the membrane figure is higher than the dish figure by an amount nobody reports."
+    },
+    {
+      "key": "pbCellsPerWell",
+      "label": "Cells per well, Amplex Red assay",
+      "unit": "cells",
+      "value": 50000,
+      "from_M": null,
+      "source": "model",
+      "ref": null,
+      "note": "A 96-well plate's worth. The extracellular assay wins by summing over cells and minutes, which is the whole reason it works where the microscope does not."
+    },
+    {
+      "key": "pbWellVolume",
+      "label": "Assay volume",
+      "unit": "uL",
+      "value": 100,
+      "from_M": null,
+      "source": "model",
+      "ref": null,
+      "note": "Small volumes concentrate the signal, which is why the assay is run in 96 rather than 6 wells."
+    },
+    {
+      "key": "pbAssayMinutes",
+      "label": "Amplex Red integration time",
+      "unit": "min",
+      "value": 30,
+      "from_M": null,
+      "source": "model",
+      "ref": "snyrychova2009",
+      "note": "Long enough to accumulate resorufin, short enough that the probe's own light sensitivity and the peroxidase's side reactions have not taken over."
+    },
+    {
+      "key": "pbSourceRate",
+      "label": "D-amino acid oxidase H2O2 output",
+      "unit": "uM s^-1",
+      "value": 5.0,
+      "from_M": null,
+      "source": "estimate",
+      "ref": "pak2020",
+      "note": "MY ESTIMATE of the volumetric production inside one targeted spot when D-alanine is supplied to saturation. Pak et al. use this source but report the fluorescence response, not the flux, so the absolute rate is mine and the slider spans two orders of magnitude either way."
+    },
+    {
+      "key": "pbSourceRadius",
+      "label": "Illuminated or targeted spot radius",
+      "unit": "um",
+      "value": 0.5,
+      "from_M": null,
+      "source": "model",
+      "ref": null,
+      "note": "What a focused beam or one targeted organelle covers. Below the H2O2 diffusion length of 0.42 um the cloud is set by diffusion, above it by the spot, and the page shows the crossover."
+    },
+    {
+      "key": "pbResorufinFloor",
+      "label": "Resorufin detectable in a plate reader",
+      "unit": "uM",
+      "value": 0.02,
+      "from_M": null,
+      "source": "estimate",
+      "ref": "snyrychova2009",
+      "note": "MY ESTIMATE of about 20 nM for a decent plate reader, which is the figure usually quoted for an Amplex Red standard curve. It is the number that decides whether the extracellular readout works, so the slider spans 2 to 200 nM."
+    },
+    {
+      "key": "pbEffluxPerCell",
+      "label": "H2O2 leaving one cell across the membrane",
+      "unit": "molecules/s",
+      "value": 108.739,
+      "from_M": null,
+      "source": "derived",
+      "ref": null,
+      "note": "From the oxidant layer's own budget: 0.4514 uM/s summed over the boundary voxels of one 0.5 um section, converted to molecules and multiplied by 20 sections for a whole cell. It moves when the oxidant parameters move; this panel does not re-solve the cell, so it is a fixed number here."
+    },
+    {
+      "key": "pbEmission",
+      "label": "Photons emitted per fluorophore per second",
+      "unit": "1/s",
+      "value": 2000,
+      "from_M": null,
+      "source": "estimate",
+      "ref": "pak2020",
+      "note": "MY ESTIMATE for a fluorescent protein under moderate widefield illumination. It is the knob an experimenter turns first, and turning it up buys signal per frame at exactly the cost of frames before bleaching, so the total photon budget does not move. The slider spans two orders."
+    },
+    {
+      "key": "pbFrames",
+      "label": "Frames averaged",
+      "unit": "",
+      "value": 100,
+      "from_M": null,
+      "source": "model",
+      "ref": null,
+      "note": "How many exposures are averaged before the shape is fitted. Averaging cuts the noise as the square root, so this is the cheapest knob there is, and it is capped by bleaching: the panel will not let it exceed the frames the probe survives."
+    }
+  ]
+}

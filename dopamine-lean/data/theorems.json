@@ -1,0 +1,1631 @@
+[
+ {
+  "name": "add_comm",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 62,
+  "doc": "",
+  "src": "theorem add_comm (a b : \u03b1) : a + b = b + a := LOField.addComm a b",
+  "private": false
+ },
+ {
+  "name": "add_assoc",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 63,
+  "doc": "",
+  "src": "theorem add_assoc (a b c : \u03b1) : a + b + c = a + (b + c) := LOField.addAssoc a b c",
+  "private": false
+ },
+ {
+  "name": "add_zero",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 64,
+  "doc": "",
+  "src": "theorem add_zero (a : \u03b1) : a + 0 = a := LOField.addZero a",
+  "private": false
+ },
+ {
+  "name": "add_neg",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 65,
+  "doc": "",
+  "src": "theorem add_neg (a : \u03b1) : a + -a = 0 := LOField.addNeg a",
+  "private": false
+ },
+ {
+  "name": "mul_comm",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 66,
+  "doc": "",
+  "src": "theorem mul_comm (a b : \u03b1) : a * b = b * a := LOField.mulComm a b",
+  "private": false
+ },
+ {
+  "name": "mul_assoc",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 67,
+  "doc": "",
+  "src": "theorem mul_assoc (a b c : \u03b1) : a * b * c = a * (b * c) := LOField.mulAssoc a b c",
+  "private": false
+ },
+ {
+  "name": "mul_one",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 68,
+  "doc": "",
+  "src": "theorem mul_one (a : \u03b1) : a * one = a := LOField.mulOne a",
+  "private": false
+ },
+ {
+  "name": "left_distrib",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 69,
+  "doc": "",
+  "src": "theorem left_distrib (a b c : \u03b1) : a * (b + c) = a * b + a * c := LOField.leftDistrib a b c",
+  "private": false
+ },
+ {
+  "name": "zero_add",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 71,
+  "doc": "",
+  "src": "theorem zero_add (a : \u03b1) : (0:\u03b1) + a = a := by\n  rw [add_comm]; exact add_zero a",
+  "private": false
+ },
+ {
+  "name": "neg_add",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 74,
+  "doc": "",
+  "src": "theorem neg_add (a : \u03b1) : -a + a = (0:\u03b1) := by\n  rw [add_comm]; exact add_neg a",
+  "private": false
+ },
+ {
+  "name": "one_mul",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 77,
+  "doc": "",
+  "src": "theorem one_mul (a : \u03b1) : one * a = a := by\n  rw [mul_comm]; exact mul_one a",
+  "private": false
+ },
+ {
+  "name": "right_distrib",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 80,
+  "doc": "",
+  "src": "theorem right_distrib (a b c : \u03b1) : (a + b) * c = a * c + b * c := by\n  rw [mul_comm, left_distrib, mul_comm c a, mul_comm c b]",
+  "private": false
+ },
+ {
+  "name": "mul_left_comm",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 83,
+  "doc": "",
+  "src": "theorem mul_left_comm (a b c : \u03b1) : a * (b * c) = b * (a * c) := by\n  rw [\u2190 mul_assoc, mul_comm a b, mul_assoc]",
+  "private": false
+ },
+ {
+  "name": "add_left_comm",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 86,
+  "doc": "",
+  "src": "theorem add_left_comm (a b c : \u03b1) : a + (b + c) = b + (a + c) := by\n  rw [\u2190 add_assoc, add_comm a b, add_assoc]",
+  "private": false
+ },
+ {
+  "name": "add_left_cancel",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 89,
+  "doc": "",
+  "src": "theorem add_left_cancel {a b c : \u03b1} (h : a + b = a + c) : b = c := by\n  have h2 : -a + (a + b) = -a + (a + c) := by rw [h]\n  rwa [\u2190 add_assoc, \u2190 add_assoc, neg_add, zero_add, zero_add] at h2",
+  "private": false
+ },
+ {
+  "name": "add_right_cancel",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 93,
+  "doc": "",
+  "src": "theorem add_right_cancel {a b c : \u03b1} (h : a + c = b + c) : a = b := by\n  apply add_left_cancel (a := c)\n  rw [add_comm c a, add_comm c b]; exact h",
+  "private": false
+ },
+ {
+  "name": "mul_zero",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 97,
+  "doc": "",
+  "src": "theorem mul_zero (a : \u03b1) : a * 0 = (0:\u03b1) := by\n  have h : a * 0 + a * 0 = a * 0 + 0 := by\n    rw [\u2190 left_distrib, add_zero, add_zero]\n  exact add_left_cancel h",
+  "private": false
+ },
+ {
+  "name": "zero_mul",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 102,
+  "doc": "",
+  "src": "theorem zero_mul (a : \u03b1) : (0:\u03b1) * a = 0 := by\n  rw [mul_comm]; exact mul_zero a",
+  "private": false
+ },
+ {
+  "name": "neg_mul",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 105,
+  "doc": "",
+  "src": "theorem neg_mul (a b : \u03b1) : (-a) * b = -(a * b) := by\n  have h : a * b + (-a) * b = a * b + -(a * b) := by\n    rw [\u2190 right_distrib, add_neg, zero_mul, add_neg]\n  exact add_left_cancel h",
+  "private": false
+ },
+ {
+  "name": "mul_neg",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 110,
+  "doc": "",
+  "src": "theorem mul_neg (a b : \u03b1) : a * (-b) = -(a * b) := by\n  rw [mul_comm, neg_mul, mul_comm]",
+  "private": false
+ },
+ {
+  "name": "neg_neg",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 113,
+  "doc": "",
+  "src": "theorem neg_neg (a : \u03b1) : -(-a) = a := by\n  apply add_left_cancel (a := -a)\n  rw [add_neg, neg_add]",
+  "private": false
+ },
+ {
+  "name": "sub_eq",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 117,
+  "doc": "",
+  "src": "theorem sub_eq (a b : \u03b1) : a - b = a + -b := LOField.subEq a b",
+  "private": false
+ },
+ {
+  "name": "sub_self",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 119,
+  "doc": "",
+  "src": "theorem sub_self (a : \u03b1) : a - a = (0:\u03b1) := by\n  rw [sub_eq]; exact add_neg a",
+  "private": false
+ },
+ {
+  "name": "neg_zero",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 122,
+  "doc": "",
+  "src": "theorem neg_zero : -(0:\u03b1) = 0 := by\n  apply add_left_cancel (a := (0:\u03b1)); rw [add_neg, add_zero]",
+  "private": false
+ },
+ {
+  "name": "div_eq",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 125,
+  "doc": "",
+  "src": "theorem div_eq (a b : \u03b1) : a / b = a * b\u207b\u00b9 := LOField.divEq a b",
+  "private": false
+ },
+ {
+  "name": "mul_inv_cancel",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 127,
+  "doc": "",
+  "src": "theorem mul_inv_cancel {a : \u03b1} (h : a \u2260 0) : a * a\u207b\u00b9 = (one : \u03b1) :=\n  LOField.mulInvCancel a h",
+  "private": false
+ },
+ {
+  "name": "inv_mul_cancel",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 130,
+  "doc": "",
+  "src": "theorem inv_mul_cancel {a : \u03b1} (h : a \u2260 0) : a\u207b\u00b9 * a = (one : \u03b1) := by\n  rw [mul_comm]; exact mul_inv_cancel h",
+  "private": false
+ },
+ {
+  "name": "lt_trans",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 135,
+  "doc": "",
+  "src": "theorem lt_trans {a b c : \u03b1} : a < b \u2192 b < c \u2192 a < c := LOField.ltTrans",
+  "private": false
+ },
+ {
+  "name": "lt_irrefl",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 136,
+  "doc": "",
+  "src": "theorem lt_irrefl (a : \u03b1) : \u00ac (a < a) := LOField.ltIrrefl a",
+  "private": false
+ },
+ {
+  "name": "lt_trichotomy",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 137,
+  "doc": "",
+  "src": "theorem lt_trichotomy (a b : \u03b1) : a < b \u2228 a = b \u2228 b < a := LOField.ltTrichotomy a b",
+  "private": false
+ },
+ {
+  "name": "add_lt_add_right",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 138,
+  "doc": "",
+  "src": "theorem add_lt_add_right {a b : \u03b1} (c : \u03b1) : a < b \u2192 a + c < b + c :=\n  LOField.addLtAddRight c",
+  "private": false
+ },
+ {
+  "name": "mul_pos",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 140,
+  "doc": "",
+  "src": "theorem mul_pos {a b : \u03b1} : 0 < a \u2192 0 < b \u2192 0 < a * b := LOField.mulPos",
+  "private": false
+ },
+ {
+  "name": "zero_lt_one",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 141,
+  "doc": "",
+  "src": "theorem zero_lt_one : (0:\u03b1) < one := LOField.zeroLtOne",
+  "private": false
+ },
+ {
+  "name": "le_iff",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 143,
+  "doc": "",
+  "src": "theorem le_iff {a b : \u03b1} : a \u2264 b \u2194 (a < b \u2228 a = b) := by\n  rw [LOField.leEq]",
+  "private": false
+ },
+ {
+  "name": "le_of_lt",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 146,
+  "doc": "",
+  "src": "theorem le_of_lt {a b : \u03b1} (h : a < b) : a \u2264 b := le_iff.mpr (Or.inl h)",
+  "private": false
+ },
+ {
+  "name": "le_of_eq",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 147,
+  "doc": "",
+  "src": "theorem le_of_eq {a b : \u03b1} (h : a = b) : a \u2264 b := le_iff.mpr (Or.inr h)",
+  "private": false
+ },
+ {
+  "name": "le_refl",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 148,
+  "doc": "",
+  "src": "theorem le_refl (a : \u03b1) : a \u2264 a := le_of_eq rfl",
+  "private": false
+ },
+ {
+  "name": "ne_of_lt",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 150,
+  "doc": "",
+  "src": "theorem ne_of_lt {a b : \u03b1} (h : a < b) : a \u2260 b := by\n  intro he; exact lt_irrefl a (he \u25b8 h)",
+  "private": false
+ },
+ {
+  "name": "not_lt_of_lt",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 153,
+  "doc": "",
+  "src": "theorem not_lt_of_lt {a b : \u03b1} (h : a < b) : \u00ac (b < a) := fun h' => lt_irrefl a (lt_trans h h')",
+  "private": false
+ },
+ {
+  "name": "ne_zero_of_pos",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 155,
+  "doc": "",
+  "src": "theorem ne_zero_of_pos {a : \u03b1} (h : 0 < a) : a \u2260 0 := fun he => lt_irrefl (0:\u03b1) (he \u25b8 h)",
+  "private": false
+ },
+ {
+  "name": "add_lt_add_left",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 157,
+  "doc": "",
+  "src": "theorem add_lt_add_left {a b : \u03b1} (c : \u03b1) (h : a < b) : c + a < c + b := by\n  rw [add_comm c a, add_comm c b]; exact add_lt_add_right c h",
+  "private": false
+ },
+ {
+  "name": "add_lt_add",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 160,
+  "doc": "",
+  "src": "theorem add_lt_add {a b c d : \u03b1} (h\u2081 : a < b) (h\u2082 : c < d) : a + c < b + d :=\n  lt_trans (add_lt_add_right c h\u2081) (add_lt_add_left b h\u2082)",
+  "private": false
+ },
+ {
+  "name": "sub_pos",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 163,
+  "doc": "",
+  "src": "theorem sub_pos {a b : \u03b1} : 0 < b - a \u2194 a < b := by\n  constructor\n  \u00b7 intro h\n    have h2 := add_lt_add_right a h\n    rwa [zero_add, sub_eq, add_assoc, neg_add, add_zero] at h2\n  \u00b7 intro h\n    have h2 := add_lt_add_right (-a) h\n    rwa [add_neg, \u2190 sub_eq] at h2",
+  "private": false
+ },
+ {
+  "name": "add_pos",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 172,
+  "doc": "",
+  "src": "theorem add_pos {a b : \u03b1} (ha : 0 < a) (hb : 0 < b) : 0 < a + b := by\n  have h := add_lt_add ha hb; rwa [add_zero] at h",
+  "private": false
+ },
+ {
+  "name": "neg_pos",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 175,
+  "doc": "",
+  "src": "theorem neg_pos {a : \u03b1} (h : a < 0) : 0 < -a := by\n  have h2 := add_lt_add_right (-a) h\n  rwa [add_neg, zero_add] at h2",
+  "private": false
+ },
+ {
+  "name": "pos_or_neg_of_ne_zero",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 179,
+  "doc": "",
+  "src": "theorem pos_or_neg_of_ne_zero {a : \u03b1} (h : a \u2260 0) : 0 < a \u2228 a < 0 := by\n  rcases lt_trichotomy 0 a with h1 | h1 | h1\n  \u00b7 exact Or.inl h1\n  \u00b7 exact absurd h1.symm h\n  \u00b7 exact Or.inr h1",
+  "private": false
+ },
+ {
+  "name": "mul_lt_mul_of_pos_left",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 185,
+  "doc": "",
+  "src": "theorem mul_lt_mul_of_pos_left {a b c : \u03b1} (h : a < b) (hc : 0 < c) : c * a < c * b := by\n  have hd : 0 < b - a := sub_pos.mpr h\n  have h2 : 0 < c * (b - a) := mul_pos hc hd\n  rw [sub_eq, left_distrib, mul_neg, \u2190 sub_eq] at h2\n  exact sub_pos.mp h2",
+  "private": false
+ },
+ {
+  "name": "mul_lt_mul_of_pos_right",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 191,
+  "doc": "",
+  "src": "theorem mul_lt_mul_of_pos_right {a b c : \u03b1} (h : a < b) (hc : 0 < c) : a * c < b * c := by\n  rw [mul_comm a c, mul_comm b c]; exact mul_lt_mul_of_pos_left h hc",
+  "private": false
+ },
+ {
+  "name": "lt_of_mul_lt_mul_right",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 194,
+  "doc": "",
+  "src": "theorem lt_of_mul_lt_mul_right {a b c : \u03b1} (h : a * c < b * c) (hc : 0 < c) : a < b := by\n  rcases lt_trichotomy a b with h1 | h1 | h1\n  \u00b7 exact h1\n  \u00b7 exact absurd (h1 \u25b8 h) (lt_irrefl (b * c))\n  \u00b7 exact absurd (lt_trans h (mul_lt_mul_of_pos_right h1 hc)) (lt_irrefl (a * c))",
+  "private": false
+ },
+ {
+  "name": "eq_of_mul_eq_mul_right",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 200,
+  "doc": "",
+  "src": "theorem eq_of_mul_eq_mul_right {a b c : \u03b1} (h : a * c = b * c) (hc : 0 < c) : a = b := by\n  rcases lt_trichotomy a b with h1 | h1 | h1\n  \u00b7 exfalso\n    have h2 : a * c < b * c := mul_lt_mul_of_pos_right h1 hc\n    rw [h] at h2; exact lt_irrefl (b * c) h2\n  \u00b7 exact h1\n  \u00b7 exfalso\n    have h2 : b * c < a * c := mul_lt_mul_of_pos_right h1 hc\n    rw [h] at h2; exact lt_irrefl (b * c) h2",
+  "private": false
+ },
+ {
+  "name": "inv_pos",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 210,
+  "doc": "",
+  "src": "theorem inv_pos {a : \u03b1} (h : 0 < a) : 0 < a\u207b\u00b9 := by\n  have hinv : a * a\u207b\u00b9 = (one : \u03b1) := mul_inv_cancel (ne_zero_of_pos h)\n  rcases lt_trichotomy 0 (a\u207b\u00b9) with p | p | p\n  \u00b7 exact p\n  \u00b7 exfalso\n    rw [\u2190 p, mul_zero] at hinv\n    exact ne_of_lt (zero_lt_one (\u03b1 := \u03b1)) hinv\n  \u00b7 exfalso\n    have h2 : 0 < a * -(a\u207b\u00b9) := mul_pos h (neg_pos p)\n    rw [mul_neg, hinv] at h2\n    have h3 := add_lt_add_right (one : \u03b1) h2\n    rw [zero_add, neg_add] at h3\n    exact not_lt_of_lt (zero_lt_one (\u03b1 := \u03b1)) h3",
+  "private": false
+ },
+ {
+  "name": "div_pos",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 224,
+  "doc": "",
+  "src": "theorem div_pos {a b : \u03b1} (ha : 0 < a) (hb : 0 < b) : 0 < a / b := by\n  rw [div_eq]; exact mul_pos ha (inv_pos hb)",
+  "private": false
+ },
+ {
+  "name": "div_mul_cancel",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 228,
+  "doc": "`(a / b) * b = a` when `b > 0`.",
+  "src": "/-- `(a / b) * b = a` when `b > 0`. -/\ntheorem div_mul_cancel {a b : \u03b1} (hb : 0 < b) : a / b * b = a := by\n  rw [div_eq, mul_assoc, inv_mul_cancel (ne_zero_of_pos hb), mul_one]",
+  "private": false
+ },
+ {
+  "name": "div_mul_den",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 232,
+  "doc": "Clearing one denominator: `(a/b) * (b*d) = a*d`.",
+  "src": "/-- Clearing one denominator: `(a/b) * (b*d) = a*d`. -/\ntheorem div_mul_den {a b d : \u03b1} (hb : 0 < b) : a / b * (b * d) = a * d := by\n  rw [\u2190 mul_assoc, div_mul_cancel hb]",
+  "private": false
+ },
+ {
+  "name": "div_lt_div_of_lt",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 235,
+  "doc": "",
+  "src": "theorem div_lt_div_of_lt {a b c d : \u03b1} (hb : 0 < b) (hd : 0 < d)\n    (h : a / b < c / d) : a * d < c * b := by\n  have h1 := mul_lt_mul_of_pos_right h (mul_pos hb hd)\n  rw [div_mul_den hb, mul_comm b d, div_mul_den hd] at h1\n  exact h1",
+  "private": false
+ },
+ {
+  "name": "div_eq_div_of_eq",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 241,
+  "doc": "",
+  "src": "theorem div_eq_div_of_eq {a b c d : \u03b1} (hb : 0 < b) (hd : 0 < d)\n    (h : a / b = c / d) : a * d = c * b := by\n  have h1 : a / b * (b * d) = c / d * (b * d) := by rw [h]\n  rw [div_mul_den hb, mul_comm b d, div_mul_den hd] at h1\n  exact h1",
+  "private": false
+ },
+ {
+  "name": "div_lt_div_iff",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 248,
+  "doc": "The fundamental tool: comparing two fractions with positive denominators.",
+  "src": "/-- The fundamental tool: comparing two fractions with positive denominators. -/\ntheorem div_lt_div_iff {a b c d : \u03b1} (hb : 0 < b) (hd : 0 < d) :\n    a / b < c / d \u2194 a * d < c * b := by\n  refine \u27e8div_lt_div_of_lt hb hd, fun h => ?_\u27e9\n  rcases lt_trichotomy (a/b) (c/d) with p | p | p\n  \u00b7 exact p\n  \u00b7 exfalso\n    have e : a * d = c * b := div_eq_div_of_eq hb hd p\n    rw [e] at h; exact lt_irrefl (c*b) h\n  \u00b7 exfalso\n    have e : c * b < a * d := div_lt_div_of_lt hd hb p\n    exact lt_irrefl (a*d) (lt_trans h e)",
+  "private": false
+ },
+ {
+  "name": "div_eq_div_iff",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 260,
+  "doc": "",
+  "src": "theorem div_eq_div_iff {a b c d : \u03b1} (hb : 0 < b) (hd : 0 < d) :\n    a / b = c / d \u2194 a * d = c * b := by\n  refine \u27e8div_eq_div_of_eq hb hd, fun h => ?_\u27e9\n  rcases lt_trichotomy (a/b) (c/d) with p | p | p\n  \u00b7 exfalso\n    have e : a * d < c * b := div_lt_div_of_lt hb hd p\n    rw [h] at e; exact lt_irrefl (c*b) e\n  \u00b7 exact p\n  \u00b7 exfalso\n    have e : c * b < a * d := div_lt_div_of_lt hd hb p\n    rw [h] at e; exact lt_irrefl (c*b) e",
+  "private": false
+ },
+ {
+  "name": "div_eq_iff",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 273,
+  "doc": "`a / b = c` iff `a = c * b`, for `b > 0`.",
+  "src": "/-- `a / b = c` iff `a = c * b`, for `b > 0`. -/\ntheorem div_eq_iff {a b c : \u03b1} (hb : 0 < b) : a / b = c \u2194 a = c * b := by\n  constructor\n  \u00b7 intro h; rw [\u2190 h, div_mul_cancel hb]\n  \u00b7 intro h; rw [h, div_eq, mul_assoc, mul_inv_cancel (ne_zero_of_pos hb), mul_one]",
+  "private": false
+ },
+ {
+  "name": "lt_div_iff",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 278,
+  "doc": "",
+  "src": "theorem lt_div_iff {a b c : \u03b1} (hc : 0 < c) : a < b / c \u2194 a * c < b := by\n  constructor\n  \u00b7 intro h\n    have h2 := mul_lt_mul_of_pos_right h hc\n    rwa [div_mul_cancel hc] at h2\n  \u00b7 intro h\n    have h2 := mul_lt_mul_of_pos_right h (inv_pos hc)\n    rw [mul_assoc, mul_inv_cancel (ne_zero_of_pos hc), mul_one, \u2190 div_eq] at h2\n    exact h2",
+  "private": false
+ },
+ {
+  "name": "div_lt_iff",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 288,
+  "doc": "",
+  "src": "theorem div_lt_iff {a b c : \u03b1} (hc : 0 < c) : a / c < b \u2194 a < b * c := by\n  constructor\n  \u00b7 intro h\n    have h2 := mul_lt_mul_of_pos_right h hc\n    rwa [div_mul_cancel hc] at h2\n  \u00b7 intro h\n    have h2 := mul_lt_mul_of_pos_right h (inv_pos hc)\n    rw [mul_assoc, mul_inv_cancel (ne_zero_of_pos hc), mul_one, \u2190 div_eq] at h2\n    exact h2",
+  "private": false
+ },
+ {
+  "name": "le_trans",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 300,
+  "doc": "",
+  "src": "theorem le_trans {a b c : \u03b1} (h\u2081 : a \u2264 b) (h\u2082 : b \u2264 c) : a \u2264 c := by\n  rcases le_iff.mp h\u2081 with p | p <;> rcases le_iff.mp h\u2082 with q | q\n  \u00b7 exact le_of_lt (lt_trans p q)\n  \u00b7 exact le_of_lt (q \u25b8 p)\n  \u00b7 exact le_of_lt (p \u25b8 q)\n  \u00b7 exact le_of_eq (p.trans q)",
+  "private": false
+ },
+ {
+  "name": "add_le_add",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 307,
+  "doc": "",
+  "src": "theorem add_le_add {a b c d : \u03b1} (h\u2081 : a \u2264 b) (h\u2082 : c \u2264 d) : a + c \u2264 b + d := by\n  rcases le_iff.mp h\u2081 with p | p <;> rcases le_iff.mp h\u2082 with q | q\n  \u00b7 exact le_of_lt (add_lt_add p q)\n  \u00b7 exact le_of_lt (q \u25b8 add_lt_add_right c p)\n  \u00b7 exact le_of_lt (p \u25b8 add_lt_add_left b q)\n  \u00b7 exact le_of_eq (by rw [p, q])",
+  "private": false
+ },
+ {
+  "name": "add_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 314,
+  "doc": "",
+  "src": "theorem add_nonneg {a b : \u03b1} (ha : 0 \u2264 a) (hb : 0 \u2264 b) : 0 \u2264 a + b := by\n  have h := add_le_add ha hb; rwa [add_zero] at h",
+  "private": false
+ },
+ {
+  "name": "mul_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 317,
+  "doc": "",
+  "src": "theorem mul_nonneg {a b : \u03b1} (ha : 0 \u2264 a) (hb : 0 \u2264 b) : 0 \u2264 a * b := by\n  rcases le_iff.mp ha with p | p\n  \u00b7 rcases le_iff.mp hb with q | q\n    \u00b7 exact le_of_lt (mul_pos p q)\n    \u00b7 exact le_of_eq (by rw [\u2190 q, mul_zero])\n  \u00b7 exact le_of_eq (by rw [\u2190 p, zero_mul])",
+  "private": false
+ },
+ {
+  "name": "div_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 324,
+  "doc": "",
+  "src": "theorem div_nonneg {a b : \u03b1} (ha : 0 \u2264 a) (hb : 0 < b) : 0 \u2264 a / b := by\n  rw [div_eq]; exact mul_nonneg ha (le_of_lt (inv_pos hb))",
+  "private": false
+ },
+ {
+  "name": "lt_of_lt_of_le",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 327,
+  "doc": "",
+  "src": "theorem lt_of_lt_of_le {a b c : \u03b1} (h\u2081 : a < b) (h\u2082 : b \u2264 c) : a < c := by\n  rcases le_iff.mp h\u2082 with p | p\n  \u00b7 exact lt_trans h\u2081 p\n  \u00b7 exact p \u25b8 h\u2081",
+  "private": false
+ },
+ {
+  "name": "lt_of_le_of_lt",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 332,
+  "doc": "",
+  "src": "theorem lt_of_le_of_lt {a b c : \u03b1} (h\u2081 : a \u2264 b) (h\u2082 : b < c) : a < c := by\n  rcases le_iff.mp h\u2081 with p | p\n  \u00b7 exact lt_trans p h\u2082\n  \u00b7 exact p \u25b8 h\u2082",
+  "private": false
+ },
+ {
+  "name": "sub_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 337,
+  "doc": "",
+  "src": "theorem sub_nonneg {a b : \u03b1} : 0 \u2264 b - a \u2194 a \u2264 b := by\n  constructor\n  \u00b7 intro h\n    rcases le_iff.mp h with p | p\n    \u00b7 exact le_of_lt (sub_pos.mp p)\n    \u00b7 refine le_of_eq ?_\n      have h2 : b - a + a = 0 + a := by rw [\u2190 p]\n      rw [sub_eq, add_assoc, neg_add, add_zero, zero_add] at h2\n      exact h2.symm\n  \u00b7 intro h\n    rcases le_iff.mp h with p | p\n    \u00b7 exact le_of_lt (sub_pos.mpr p)\n    \u00b7 exact le_of_eq (by rw [p, sub_self])",
+  "private": false
+ },
+ {
+  "name": "mul_le_mul_of_nonneg_left",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 351,
+  "doc": "",
+  "src": "theorem mul_le_mul_of_nonneg_left {a b c : \u03b1} (h : a \u2264 b) (hc : 0 \u2264 c) : c * a \u2264 c * b := by\n  have hd : 0 \u2264 b - a := sub_nonneg.mpr h\n  have h2 : 0 \u2264 c * (b - a) := mul_nonneg hc hd\n  rw [sub_eq, left_distrib, mul_neg, \u2190 sub_eq] at h2\n  exact sub_nonneg.mp h2",
+  "private": false
+ },
+ {
+  "name": "le_of_not_lt",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 357,
+  "doc": "",
+  "src": "theorem le_of_not_lt {a b : \u03b1} (h : \u00ac (b < a)) : a \u2264 b := by\n  rcases lt_trichotomy a b with p | p | p\n  \u00b7 exact le_of_lt p\n  \u00b7 exact le_of_eq p\n  \u00b7 exact absurd p h",
+  "private": false
+ },
+ {
+  "name": "npow",
+  "kind": "def",
+  "file": "Dopa/Field.lean",
+  "line": 364,
+  "doc": "Natural-number powers, used by the Hill equations.",
+  "src": "/-- Natural-number powers, used by the Hill equations. -/\ndef npow (a : \u03b1) : Nat \u2192 \u03b1\n  | 0 => one\n  | (n+1) => npow a n * a",
+  "private": false
+ },
+ {
+  "name": "npow_pos",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 368,
+  "doc": "",
+  "src": "theorem npow_pos {a : \u03b1} (h : 0 < a) : \u2200 n, 0 < npow a n\n  | 0 => zero_lt_one\n  | (n+1) => mul_pos (npow_pos h n) h",
+  "private": false
+ },
+ {
+  "name": "npow_lt_npow",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 372,
+  "doc": "",
+  "src": "theorem npow_lt_npow {a b : \u03b1} (ha : 0 < a) (h : a < b) :\n    \u2200 n, 0 < n \u2192 npow a n < npow b n\n  | 1, _ => by\n      show npow a 0 * a < npow b 0 * b\n      show one * a < one * b\n      rw [one_mul, one_mul]; exact h\n  | (n+2), _ => by\n      have ih : npow a (n+1) < npow b (n+1) := npow_lt_npow ha h (n+1) (Nat.succ_pos n)\n      have hb : (0:\u03b1) < b := lt_trans ha h\n      show npow a (n+1) * a < npow b (n+1) * b\n      exact lt_trans\n        (mul_lt_mul_of_pos_left h (npow_pos ha (n+1)))\n        (mul_lt_mul_of_pos_right ih hb)",
+  "private": false
+ },
+ {
+  "name": "mul_le_mul_of_nonneg_right",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 388,
+  "doc": "",
+  "src": "theorem mul_le_mul_of_nonneg_right {a b c : \u03b1} (h : a \u2264 b) (hc : 0 \u2264 c) : a * c \u2264 b * c := by\n  rw [mul_comm a c, mul_comm b c]; exact mul_le_mul_of_nonneg_left h hc",
+  "private": false
+ },
+ {
+  "name": "div_le_div_iff",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 391,
+  "doc": "",
+  "src": "theorem div_le_div_iff {a b c d : \u03b1} (hb : 0 < b) (hd : 0 < d) :\n    a / b \u2264 c / d \u2194 a * d \u2264 c * b := by\n  rw [le_iff, le_iff, div_lt_div_iff hb hd, div_eq_div_iff hb hd]",
+  "private": false
+ },
+ {
+  "name": "div_mul_eq",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 395,
+  "doc": "",
+  "src": "theorem div_mul_eq {a b c : \u03b1} : a / b * c = a * c / b := by\n  rw [div_eq, div_eq]\n  simp only [mul_assoc, mul_comm, mul_left_comm]",
+  "private": false
+ },
+ {
+  "name": "mul_sub",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 399,
+  "doc": "",
+  "src": "theorem mul_sub (a b c : \u03b1) : a * (b - c) = a * b - a * c := by\n  rw [sub_eq, left_distrib, mul_neg, \u2190 sub_eq]",
+  "private": false
+ },
+ {
+  "name": "le_add_of_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 403,
+  "doc": "`K \u2264 K + a` for `a \u2265 0`: the shape that keeps turning up in denominators.",
+  "src": "/-- `K \u2264 K + a` for `a \u2265 0`: the shape that keeps turning up in denominators. -/\ntheorem le_add_of_nonneg {a b : \u03b1} (hb : 0 \u2264 b) : a \u2264 a + b := by\n  have h := add_le_add (le_refl a) hb\n  rwa [add_zero] at h",
+  "private": false
+ },
+ {
+  "name": "pos_add_of_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 407,
+  "doc": "",
+  "src": "theorem pos_add_of_nonneg {a b : \u03b1} (ha : 0 < a) (hb : 0 \u2264 b) : 0 < a + b :=\n  lt_of_lt_of_le ha (le_add_of_nonneg hb)",
+  "private": false
+ },
+ {
+  "name": "npow_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Field.lean",
+  "line": 411,
+  "doc": "",
+  "src": "theorem npow_nonneg {a : \u03b1} (h : 0 \u2264 a) : \u2200 n, 0 \u2264 npow a n\n  | 0 => le_of_lt zero_lt_one\n  | (n+1) => mul_nonneg (npow_nonneg h n) h",
+  "private": false
+ },
+ {
+  "name": "mm",
+  "kind": "def",
+  "file": "Dopa/Kinetics.lean",
+  "line": 32,
+  "doc": "",
+  "src": "def mm (V K S : \u03b1) : \u03b1 := V * S / (K + S)",
+  "private": false
+ },
+ {
+  "name": "mm_zero",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 34,
+  "doc": "",
+  "src": "theorem mm_zero (V K : \u03b1) (hK : 0 < K) : mm V K 0 = (0:\u03b1) := by\n  unfold mm\n  rw [mul_zero, add_zero]\n  rw [div_eq, zero_mul]",
+  "private": false
+ },
+ {
+  "name": "mm_pos",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 40,
+  "doc": "The velocity is positive on positive substrate.",
+  "src": "/-- The velocity is positive on positive substrate. -/\ntheorem mm_pos {V K S : \u03b1} (hV : 0 < V) (hK : 0 < K) (hS : 0 < S) :\n    0 < mm V K S := div_pos (mul_pos hV hS) (add_pos hK hS)",
+  "private": false
+ },
+ {
+  "name": "mm_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 43,
+  "doc": "",
+  "src": "theorem mm_nonneg {V K S : \u03b1} (hV : 0 < V) (hK : 0 < K) (hS : 0 \u2264 S) :\n    0 \u2264 mm V K S := by\n  unfold mm\n  exact div_nonneg (mul_nonneg (le_of_lt hV) hS)\n    (lt_of_lt_of_le hK (by have := add_le_add (le_refl K) hS; rwa [add_zero] at this))",
+  "private": false
+ },
+ {
+  "name": "mm_lt_vmax",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 51,
+  "doc": "**Saturation bound.** The velocity never reaches `Vmax`, for any substrate\nconcentration `S \u2265 0`.  This is the bound the page checks live.",
+  "src": "/-- **Saturation bound.** The velocity never reaches `Vmax`, for any substrate\nconcentration `S \u2265 0`.  This is the bound the page checks live. -/\ntheorem mm_lt_vmax {V K S : \u03b1} (hV : 0 < V) (hK : 0 < K) (hS : 0 \u2264 S) :\n    mm V K S < V := by\n  have hden : (0:\u03b1) < K + S := by\n    have := add_le_add (le_refl K) hS; rw [add_zero] at this\n    exact lt_of_lt_of_le hK this\n  unfold mm\n  rw [div_lt_iff hden, left_distrib]\n  have h1 : V * S < V * K + V * S := by\n    have := add_lt_add_right (V * S) (mul_pos hV hK)\n    rwa [zero_add] at this\n  exact h1",
+  "private": false
+ },
+ {
+  "name": "mm_strict_mono",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 64,
+  "doc": "**Monotone in substrate.** Strictly increasing in `S`.",
+  "src": "/-- **Monotone in substrate.** Strictly increasing in `S`. -/\ntheorem mm_strict_mono {V K a b : \u03b1} (hV : 0 < V) (hK : 0 < K)\n    (ha : 0 \u2264 a) (hab : a < b) : mm V K a < mm V K b := by\n  have hda : (0:\u03b1) < K + a := by\n    have := add_le_add (le_refl K) ha; rw [add_zero] at this\n    exact lt_of_lt_of_le hK this\n  have hdb : (0:\u03b1) < K + b := lt_trans hda (add_lt_add_left K hab)\n  unfold mm\n  rw [div_lt_div_iff hda hdb]\n  -- V*a*(K+b) < V*b*(K+a)   \u27fa   V*K*a < V*K*b\n  have key : V * a * (K + b) + (V * K) * a = V * a * K + V * a * b + (V * K) * a := by\n    field_ring\n  have h : (V * K) * a < (V * K) * b := mul_lt_mul_of_pos_left hab (mul_pos hV hK)\n  -- rewrite both sides into the shape  (common) + V*K*x\n  have e1 : V * a * (K + b) = V * a * b + (V * K) * a := by field_ring\n  have e2 : V * b * (K + a) = V * a * b + (V * K) * b := by field_ring\n  rw [e1, e2]\n  exact add_lt_add_left (V * a * b) h",
+  "private": false
+ },
+ {
+  "name": "mm_strict_mono_vmax",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 83,
+  "doc": "**Monotone in Vmax.** More transporter, more flux, at fixed substrate.",
+  "src": "/-- **Monotone in Vmax.** More transporter, more flux, at fixed substrate. -/\ntheorem mm_strict_mono_vmax {V W K S : \u03b1} (hK : 0 < K) (hS : 0 < S)\n    (hVW : V < W) : mm V K S < mm W K S := by\n  have hden : (0:\u03b1) < K + S := add_pos hK hS\n  unfold mm\n  rw [div_lt_div_iff hden hden]\n  have h : V * S * (K + S) < W * S * (K + S) :=\n    mul_lt_mul_of_pos_right (mul_lt_mul_of_pos_right hVW hS) hden\n  exact h",
+  "private": false
+ },
+ {
+  "name": "mm_strict_anti_km",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 93,
+  "doc": "**Antitone in Km.** Higher Km (weaker affinity) means lower flux.",
+  "src": "/-- **Antitone in Km.** Higher Km (weaker affinity) means lower flux. -/\ntheorem mm_strict_anti_km {V K L S : \u03b1} (hV : 0 < V) (hK : 0 < K) (hS : 0 < S)\n    (hKL : K < L) : mm V L S < mm V K S := by\n  have hdK : (0:\u03b1) < K + S := add_pos hK hS\n  have hdL : (0:\u03b1) < L + S := add_pos (lt_trans hK hKL) hS\n  unfold mm\n  rw [div_lt_div_iff hdL hdK]\n  have h : (V * S) * K < (V * S) * L := mul_lt_mul_of_pos_left hKL (mul_pos hV hS)\n  have e1 : V * S * (K + S) = V * S * S + (V * S) * K := by field_ring\n  have e2 : V * S * (L + S) = V * S * S + (V * S) * L := by field_ring\n  rw [e1, e2]\n  exact add_lt_add_left (V * S * S) h",
+  "private": false
+ },
+ {
+  "name": "siVel",
+  "kind": "def",
+  "file": "Dopa/Kinetics.lean",
+  "line": 111,
+  "doc": "",
+  "src": "def siVel (V K Ki S : \u03b1) : \u03b1 := V * Ki * S / (K * Ki + Ki * S + S * S)",
+  "private": false
+ },
+ {
+  "name": "siVel_den_pos",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 113,
+  "doc": "",
+  "src": "theorem siVel_den_pos {K Ki S : \u03b1} (hK : 0 < K) (hKi : 0 < Ki) (hS : 0 < S) :\n    (0:\u03b1) < K * Ki + Ki * S + S * S :=\n  add_pos (add_pos (mul_pos hK hKi) (mul_pos hKi hS)) (mul_pos hS hS)",
+  "private": false
+ },
+ {
+  "name": "siVel_pos",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 117,
+  "doc": "",
+  "src": "theorem siVel_pos {V K Ki S : \u03b1} (hV : 0 < V) (hK : 0 < K) (hKi : 0 < Ki)\n    (hS : 0 < S) : 0 < siVel V K Ki S :=\n  div_pos (mul_pos (mul_pos hV hKi) hS) (siVel_den_pos hK hKi hS)",
+  "private": false
+ },
+ {
+  "name": "siVel_eq_textbook",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 122,
+  "doc": "The definition agrees with the textbook nested form.",
+  "src": "/-- The definition agrees with the textbook nested form. -/\ntheorem siVel_eq_textbook {V K Ki S : \u03b1} (hKi : 0 < Ki) (hK : 0 < K) (hS : 0 < S) :\n    siVel V K Ki S = V * S / (K + S * (one + S / Ki)) := by\n  have hd1 : (0:\u03b1) < K * Ki + Ki * S + S * S := siVel_den_pos hK hKi hS\n  have hd2 : (0:\u03b1) < K + S * (one + S / Ki) := by\n    have h1 : (0:\u03b1) < S / Ki := div_pos hS hKi\n    have h2 : (0:\u03b1) < one + S / Ki := by\n      have := add_lt_add zero_lt_one h1; rwa [add_zero] at this\n    exact add_pos hK (mul_pos hS h2)\n  unfold siVel\n  rw [div_eq_div_iff hd1 hd2]\n  -- V*Ki*S * (K + S*(1 + S/Ki)) = V*S * (K*Ki + Ki*S + S*S)\n  have hsk : S / Ki * Ki = S := div_mul_cancel hKi\n  have e : V * Ki * S * (K + S * (one + S / Ki))\n      = V * S * (K * Ki) + V * S * (Ki * S) + V * S * ((S / Ki * Ki) * S) := by\n    field_ring\n  rw [e, hsk]\n  field_ring",
+  "private": false
+ },
+ {
+  "name": "siVel_eq_of_mul_eq",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 147,
+  "doc": "**The symmetry of the tyrosine-hydroxylase velocity curve.**\nTwo substrate concentrations give *exactly* the same velocity precisely when\ntheir product is `Km \u00b7 Ki`.  (Here: the \"if\" direction; `S` and `T` positive.)\n\nConsequence: the curve peaks at the geometric mean `\u221a(Km\u00b7Ki)` and is\nnon-monotone, so a tyrosine concentration above the geometric mean is\nindistinguishable, in velocity, from one below it.",
+  "src": "/-- **The symmetry of the tyrosine-hydroxylase velocity curve.**\nTwo substrate concentrations give *exactly* the same velocity precisely when\ntheir product is `Km \u00b7 Ki`.  (Here: the \"if\" direction; `S` and `T` positive.)\n\nConsequence: the curve peaks at the geometric mean `\u221a(Km\u00b7Ki)` and is\nnon-monotone, so a tyrosine concentration above the geometric mean is\nindistinguishable, in velocity, from one below it. -/\ntheorem siVel_eq_of_mul_eq {V K Ki S T : \u03b1} (hK : 0 < K) (hKi : 0 < Ki)\n    (hS : 0 < S) (hT : 0 < T) (h : T * S = K * Ki) :\n    siVel V K Ki S = siVel V K Ki T := by\n  have hd1 : (0:\u03b1) < K * Ki + Ki * S + S * S := siVel_den_pos hK hKi hS\n  have hd2 : (0:\u03b1) < K * Ki + Ki * T + T * T := siVel_den_pos hK hKi hT\n  unfold siVel\n  rw [div_eq_div_iff hd1 hd2, \u2190 h]\n  -- with K*Ki replaced by T*S both sides become V*Ki*S*T*(S+Ki+T)\n  field_ring",
+  "private": false
+ },
+ {
+  "name": "siVel_reflect",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 158,
+  "doc": "The reflection partner of `S`.",
+  "src": "/-- The reflection partner of `S`. -/\ntheorem siVel_reflect {V K Ki S : \u03b1} (hK : 0 < K) (hKi : 0 < Ki) (hS : 0 < S) :\n    siVel V K Ki S = siVel V K Ki (K * Ki / S) := by\n  refine siVel_eq_of_mul_eq hK hKi hS (div_pos (mul_pos hK hKi) hS) ?_\n  exact div_mul_cancel hS",
+  "private": false
+ },
+ {
+  "name": "siVel_not_injective",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 166,
+  "doc": "**Non-monotonicity**, as a corollary: whenever `S \u2260 \u221a(Km\u00b7Ki)` there is a\ndifferent concentration with the same velocity, so `siVel` is not injective\nand therefore not strictly monotone on the positives.",
+  "src": "/-- **Non-monotonicity**, as a corollary: whenever `S \u2260 \u221a(Km\u00b7Ki)` there is a\ndifferent concentration with the same velocity, so `siVel` is not injective\nand therefore not strictly monotone on the positives. -/\ntheorem siVel_not_injective {V K Ki S : \u03b1} (hK : 0 < K) (hKi : 0 < Ki)\n    (hS : 0 < S) (hne : S \u2260 K * Ki / S) :\n    \u2203 T, 0 < T \u2227 T \u2260 S \u2227 siVel V K Ki S = siVel V K Ki T :=\n  \u27e8K * Ki / S, div_pos (mul_pos hK hKi) hS, fun he => hne he.symm,\n    siVel_reflect hK hKi hS\u27e9",
+  "private": false
+ },
+ {
+  "name": "hillInhib",
+  "kind": "def",
+  "file": "Dopa/Kinetics.lean",
+  "line": 175,
+  "doc": "`hillInhib K n S = K\u207f/(K\u207f+S\u207f)` \u2014 the fraction of activity *remaining*.",
+  "src": "/-- `hillInhib K n S = K\u207f/(K\u207f+S\u207f)` \u2014 the fraction of activity *remaining*. -/\ndef hillInhib (K S : \u03b1) (n : Nat) : \u03b1 := npow K n / (npow K n + npow S n)",
+  "private": false
+ },
+ {
+  "name": "hillInhib_pos",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 177,
+  "doc": "",
+  "src": "theorem hillInhib_pos {K S : \u03b1} (hK : 0 < K) (hS : 0 < S) (n : Nat) :\n    0 < hillInhib K S n :=\n  div_pos (npow_pos hK n) (add_pos (npow_pos hK n) (npow_pos hS n))",
+  "private": false
+ },
+ {
+  "name": "hillInhib_lt_one",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 182,
+  "doc": "**Bounded by one.** The feedback factor can only ever reduce activity.",
+  "src": "/-- **Bounded by one.** The feedback factor can only ever reduce activity. -/\ntheorem hillInhib_lt_one {K S : \u03b1} (hK : 0 < K) (hS : 0 < S) (n : Nat) (hn : 0 < n) :\n    hillInhib K S n < one := by\n  have hKn : (0:\u03b1) < npow K n := npow_pos hK n\n  have hSn : (0:\u03b1) < npow S n := npow_pos hS n\n  have hden : (0:\u03b1) < npow K n + npow S n := add_pos hKn hSn\n  unfold hillInhib\n  rw [div_lt_iff hden, one_mul]\n  have := add_lt_add_left (npow K n) hSn\n  rwa [add_zero] at this",
+  "private": false
+ },
+ {
+  "name": "hillInhib_strict_anti",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 194,
+  "doc": "**Monotone decreasing in the signal.** More extracellular dopamine, less\ntyrosine-hydroxylase activity and less release.",
+  "src": "/-- **Monotone decreasing in the signal.** More extracellular dopamine, less\ntyrosine-hydroxylase activity and less release. -/\ntheorem hillInhib_strict_anti {K a b : \u03b1} (hK : 0 < K) (ha : 0 < a) (hab : a < b)\n    (n : Nat) (hn : 0 < n) : hillInhib K b n < hillInhib K a n := by\n  have hKn : (0:\u03b1) < npow K n := npow_pos hK n\n  have han : (0:\u03b1) < npow a n := npow_pos ha n\n  have hbn : (0:\u03b1) < npow b n := npow_pos hb_pos n\n  have hpow : npow a n < npow b n := npow_lt_npow ha hab n hn\n  have hda : (0:\u03b1) < npow K n + npow a n := add_pos hKn han\n  have hdb : (0:\u03b1) < npow K n + npow b n := add_pos hKn hbn\n  unfold hillInhib\n  rw [div_lt_div_iff hdb hda]\n  have h : npow K n * npow a n < npow K n * npow b n :=\n    mul_lt_mul_of_pos_left hpow hKn\n  have e1 : npow K n * (npow K n + npow a n)\n      = npow K n * npow K n + npow K n * npow a n := by field_ring\n  have e2 : npow K n * (npow K n + npow b n)\n      = npow K n * npow K n + npow K n * npow b n := by field_ring\n  rw [e1, e2]\n  exact add_lt_add_left (npow K n * npow K n) h",
+  "private": false
+ },
+ {
+  "name": "hillInhib_pos'",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 216,
+  "doc": "`hillInhib` is positive at `S = 0` too (it equals 1 there), which the\nstrict version cannot say.",
+  "src": "/-- `hillInhib` is positive at `S = 0` too (it equals 1 there), which the\nstrict version cannot say. -/\ntheorem hillInhib_pos' {K S : \u03b1} (hK : 0 < K) (hS : 0 \u2264 S) (n : Nat) :\n    0 < hillInhib K S n :=\n  div_pos (npow_pos hK n) (pos_add_of_nonneg (npow_pos hK n) (npow_nonneg hS n))",
+  "private": false
+ },
+ {
+  "name": "siVel_den_pos'",
+  "kind": "theorem",
+  "file": "Dopa/Kinetics.lean",
+  "line": 220,
+  "doc": "",
+  "src": "theorem siVel_den_pos' {K Ki S : \u03b1} (hK : 0 < K) (hKi : 0 < Ki) (hS : 0 \u2264 S) :\n    (0:\u03b1) < K * Ki + Ki * S + S * S :=\n  pos_add_of_nonneg\n    (pos_add_of_nonneg (mul_pos hK hKi) (mul_nonneg (le_of_lt hKi) hS))\n    (mul_nonneg hS hS)",
+  "private": false
+ },
+ {
+  "name": "mm_as_drain",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 39,
+  "doc": "A Michaelis-Menten efflux is its own substrate times a non-negative rate.\nThis is what lets every efflux in the model be written as `x * r`.",
+  "src": "/-- A Michaelis-Menten efflux is its own substrate times a non-negative rate.\nThis is what lets every efflux in the model be written as `x * r`. -/\ntheorem mm_as_drain {V K S : \u03b1} (hK : 0 < K) (hS : 0 \u2264 S) :\n    mm V K S = S * (V / (K + S)) := by\n  have hden : (0:\u03b1) < K + S := by\n    have h := add_le_add (le_refl K) hS; rw [add_zero] at h\n    exact lt_of_lt_of_le hK h\n  unfold mm\n  rw [div_eq, div_eq]\n  field_ring",
+  "private": false
+ },
+ {
+  "name": "mm_rate_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 48,
+  "doc": "",
+  "src": "theorem mm_rate_nonneg {V K S : \u03b1} (hV : 0 \u2264 V) (hK : 0 < K) (hS : 0 \u2264 S) :\n    0 \u2264 V / (K + S) := by\n  have hden : (0:\u03b1) < K + S := by\n    have h := add_le_add (le_refl K) hS; rw [add_zero] at h\n    exact lt_of_lt_of_le hK h\n  exact div_nonneg hV hden",
+  "private": false
+ },
+ {
+  "name": "quasipos",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 64,
+  "doc": "**Quasipositivity, the general step.**  If a compartment's derivative is\n`inflow - x * rate` with `inflow \u2265 0` and `rate \u2265 0`, then on the face `x = 0`\nthe derivative is `\u2265 0`, so the flow cannot push `x` below zero.\n\nThis is the hypothesis of the standard positive-invariance theorem for ODEs\n(a locally Lipschitz field that is quasipositive leaves the non-negative\northant invariant).  The invariance theorem itself is NOT proved here: it needs\nODE theory, which core Lean does not have.  What is proved is its hypothesis,\ncompartment by compartment.",
+  "src": "/-- **Quasipositivity, the general step.**  If a compartment's derivative is\n`inflow - x * rate` with `inflow \u2265 0` and `rate \u2265 0`, then on the face `x = 0`\nthe derivative is `\u2265 0`, so the flow cannot push `x` below zero.\n\nThis is the hypothesis of the standard positive-invariance theorem for ODEs\n(a locally Lipschitz field that is quasipositive leaves the non-negative\northant invariant).  The invariance theorem itself is NOT proved here: it needs\nODE theory, which core Lean does not have.  What is proved is its hypothesis,\ncompartment by compartment. -/\ntheorem quasipos {inflow x rate : \u03b1} (hin : 0 \u2264 inflow) (hr : 0 \u2264 rate)\n    (hx : x = 0) : 0 \u2264 inflow - x * rate := by\n  rw [hx, zero_mul, sub_eq, neg_zero, add_zero]\n  exact hin",
+  "private": false
+ },
+ {
+  "name": "State",
+  "kind": "structure",
+  "file": "Dopa/Model.lean",
+  "line": 72,
+  "doc": "The twelve compartments, in \u00b5M.",
+  "src": "/-- The twelve compartments, in \u00b5M. -/\nstructure State (\u03b1 : Type u) where\n  tyr     : \u03b1   -- cytosolic tyrosine\n  tyrpool : \u03b1   -- tyrosine committed to everything other than dopamine\n  bh4     : \u03b1   -- tetrahydrobiopterin\n  bh2     : \u03b1   -- dihydrobiopterin\n  ldopa   : \u03b1   -- L-DOPA\n  cda     : \u03b1   -- cytosolic dopamine\n  vda     : \u03b1   -- vesicular dopamine\n  eda     : \u03b1   -- extracellular (cleft) dopamine\n  dopal   : \u03b1   -- DOPAL\n  dopac   : \u03b1   -- DOPAC\n  mt3     : \u03b1   -- 3-methoxytyramine\n  hva     : \u03b1   -- homovanillic acid",
+  "private": false
+ },
+ {
+  "name": "Rates",
+  "kind": "structure",
+  "file": "Dopa/Model.lean",
+  "line": 90,
+  "doc": "Per-concentration rates and zeroth-order inputs, all `\u2265 0` on the physical\nparameter set.  `rTH` and `rAADC` etc. are whatever the rate laws evaluate to\nat the current state; the identities below hold for *any* values of them, which\nis why they are structural rather than parameter-dependent.",
+  "src": "/-- Per-concentration rates and zeroth-order inputs, all `\u2265 0` on the physical\nparameter set.  `rTH` and `rAADC` etc. are whatever the rate laws evaluate to\nat the current state; the identities below hold for *any* values of them, which\nis why they are structural rather than parameter-dependent. -/\nstructure Rates (\u03b1 : Type u) where\n  vTyrIn  : \u03b1   -- blood \u2192 cytosolic tyrosine (zeroth order in tyr)\n  k1      : \u03b1   -- tyr \u2192 tyrpool\n  km1     : \u03b1   -- tyrpool \u2192 tyr  (per \u00b5M of tyrpool)\n  rTH     : \u03b1   -- tyr \u2192 L-DOPA, per \u00b5M tyr (carries bh4, cda, D2 factors)\n  kTyrCat : \u03b1   -- tyr \u2192 out (other catabolism)\n  rDRR    : \u03b1   -- bh2 \u2192 bh4, per \u00b5M bh2\n  rAADC   : \u03b1   -- L-DOPA \u2192 cytosolic DA, per \u00b5M L-DOPA\n  rMAT    : \u03b1   -- cda \u2192 vda (VMAT2), per \u00b5M cda\n  kout    : \u03b1   -- vda \u2192 cda leak, per \u00b5M vda\n  rMAO    : \u03b1   -- cda \u2192 DOPAL, per \u00b5M cda\n  rRev    : \u03b1   -- cda \u2192 eda, amphetamine reverse transport, per \u00b5M cda\n  rel     : \u03b1   -- vda \u2192 eda, exocytosis + vesicular leak, per \u00b5M vda\n  rDAT    : \u03b1   -- eda \u2192 cda, per \u00b5M eda\n  krem    : \u03b1   -- eda \u2192 out (glia, blood, diffusion), per \u00b5M eda\n  rCOMT   : \u03b1   -- eda \u2192 3-MT, per \u00b5M eda\n  rALDH   : \u03b1   -- DOPAL \u2192 DOPAC, per \u00b5M DOPAL\n  rCOMTd  : \u03b1   -- DOPAC \u2192 HVA, per \u00b5M DOPAC\n  kdoOut  : \u03b1   -- DOPAC \u2192 out\n  rMAOm   : \u03b1   -- 3-MT \u2192 HVA, per \u00b5M 3-MT\n  kmtOut  : \u03b1   -- 3-MT \u2192 out\n  khva    : \u03b1   -- HVA \u2192 out\n  rBh4    : \u03b1   -- BH4 \u2192 BH2, per \u00b5M BH4 (the TH flux seen from the pterin side)\n  vLdopa  : \u03b1   -- an oral L-DOPA load, straight into the L-DOPA compartment\n  kPoolOut : \u03b1  -- tyrosine pool \u2192 protein synthesis and other sinks",
+  "private": false
+ },
+ {
+  "name": "Physical",
+  "kind": "structure",
+  "file": "Dopa/Model.lean",
+  "line": 119,
+  "doc": "Every rate non-negative: the physical region of parameter space.",
+  "src": "/-- Every rate non-negative: the physical region of parameter space. -/\nstructure Physical (p : Rates \u03b1) : Prop where\n  vTyrIn  : 0 \u2264 p.vTyrIn\n  k1      : 0 \u2264 p.k1\n  km1     : 0 \u2264 p.km1\n  rTH     : 0 \u2264 p.rTH\n  kTyrCat : 0 \u2264 p.kTyrCat\n  rDRR    : 0 \u2264 p.rDRR\n  rAADC   : 0 \u2264 p.rAADC\n  rMAT    : 0 \u2264 p.rMAT\n  kout    : 0 \u2264 p.kout\n  rMAO    : 0 \u2264 p.rMAO\n  rRev    : 0 \u2264 p.rRev\n  rel     : 0 \u2264 p.rel\n  rDAT    : 0 \u2264 p.rDAT\n  krem    : 0 \u2264 p.krem\n  rCOMT   : 0 \u2264 p.rCOMT\n  rALDH   : 0 \u2264 p.rALDH\n  rCOMTd  : 0 \u2264 p.rCOMTd\n  kdoOut  : 0 \u2264 p.kdoOut\n  rMAOm   : 0 \u2264 p.rMAOm\n  kmtOut  : 0 \u2264 p.kmtOut\n  khva    : 0 \u2264 p.khva\n  rBh4    : 0 \u2264 p.rBh4\n  vLdopa  : 0 \u2264 p.vLdopa\n  kPoolOut : 0 \u2264 p.kPoolOut",
+  "private": false
+ },
+ {
+  "name": "State",
+  "kind": "structure",
+  "file": "Dopa/Model.lean",
+  "line": 148,
+  "doc": "Every compartment non-negative.",
+  "src": "/-- Every compartment non-negative. -/\nstructure State.Nonneg (s : State \u03b1) : Prop where\n  tyr : 0 \u2264 s.tyr\n  tyrpool : 0 \u2264 s.tyrpool\n  bh4 : 0 \u2264 s.bh4\n  bh2 : 0 \u2264 s.bh2\n  ldopa : 0 \u2264 s.ldopa\n  cda : 0 \u2264 s.cda\n  vda : 0 \u2264 s.vda\n  eda : 0 \u2264 s.eda\n  dopal : 0 \u2264 s.dopal\n  dopac : 0 \u2264 s.dopac\n  mt3 : 0 \u2264 s.mt3\n  hva : 0 \u2264 s.hva",
+  "private": false
+ },
+ {
+  "name": "dTyr",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 170,
+  "doc": "",
+  "src": "def dTyr     : \u03b1 := (p.vTyrIn + s.tyrpool * p.km1) - s.tyr * (p.k1 + p.rTH + p.kTyrCat)",
+  "private": false
+ },
+ {
+  "name": "dTyrpool",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 171,
+  "doc": "",
+  "src": "def dTyrpool : \u03b1 := (s.tyr * p.k1) - s.tyrpool * (p.km1 + p.kPoolOut)",
+  "private": false
+ },
+ {
+  "name": "dBh4",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 172,
+  "doc": "",
+  "src": "def dBh4     : \u03b1 := (s.bh2 * p.rDRR) - s.bh4 * p.rBh4",
+  "private": false
+ },
+ {
+  "name": "dBh2",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 173,
+  "doc": "",
+  "src": "def dBh2     : \u03b1 := (s.tyr * p.rTH) - s.bh2 * p.rDRR",
+  "private": false
+ },
+ {
+  "name": "dLdopa",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 174,
+  "doc": "",
+  "src": "def dLdopa   : \u03b1 := (s.tyr * p.rTH + p.vLdopa) - s.ldopa * p.rAADC",
+  "private": false
+ },
+ {
+  "name": "dCda",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 175,
+  "doc": "",
+  "src": "def dCda     : \u03b1 := (s.ldopa * p.rAADC + s.eda * p.rDAT + s.vda * p.kout)\n                      - s.cda * (p.rMAT + p.rMAO + p.rRev)",
+  "private": false
+ },
+ {
+  "name": "dVda",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 177,
+  "doc": "",
+  "src": "def dVda     : \u03b1 := (s.cda * p.rMAT) - s.vda * (p.kout + p.rel)",
+  "private": false
+ },
+ {
+  "name": "dEda",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 178,
+  "doc": "",
+  "src": "def dEda     : \u03b1 := (s.vda * p.rel + s.cda * p.rRev)\n                      - s.eda * (p.rDAT + p.krem + p.rCOMT)",
+  "private": false
+ },
+ {
+  "name": "dDopal",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 180,
+  "doc": "",
+  "src": "def dDopal   : \u03b1 := (s.cda * p.rMAO) - s.dopal * p.rALDH",
+  "private": false
+ },
+ {
+  "name": "dDopac",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 181,
+  "doc": "",
+  "src": "def dDopac   : \u03b1 := (s.dopal * p.rALDH) - s.dopac * (p.rCOMTd + p.kdoOut)",
+  "private": false
+ },
+ {
+  "name": "dMt3",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 182,
+  "doc": "",
+  "src": "def dMt3     : \u03b1 := (s.eda * p.rCOMT) - s.mt3 * (p.rMAOm + p.kmtOut)",
+  "private": false
+ },
+ {
+  "name": "dHva",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 183,
+  "doc": "",
+  "src": "def dHva     : \u03b1 := (s.dopac * p.rCOMTd + s.mt3 * p.rMAOm) - s.hva * p.khva",
+  "private": false
+ },
+ {
+  "name": "dCda_nonneg_on_face",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 191,
+  "doc": "",
+  "src": "theorem dCda_nonneg_on_face {p : Rates \u03b1} {s : State \u03b1}\n    (hp : p.Physical) (hs : s.Nonneg) (h0 : s.cda = 0) : 0 \u2264 dCda p s :=\n  quasipos\n    (add_nonneg (add_nonneg (mul_nonneg hs.ldopa hp.rAADC) (mul_nonneg hs.eda hp.rDAT))\n      (mul_nonneg hs.vda hp.kout))\n    (add_nonneg (add_nonneg hp.rMAT hp.rMAO) hp.rRev) h0",
+  "private": false
+ },
+ {
+  "name": "dVda_nonneg_on_face",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 198,
+  "doc": "",
+  "src": "theorem dVda_nonneg_on_face {p : Rates \u03b1} {s : State \u03b1}\n    (hp : p.Physical) (hs : s.Nonneg) (h0 : s.vda = 0) : 0 \u2264 dVda p s :=\n  quasipos (mul_nonneg hs.cda hp.rMAT) (add_nonneg hp.kout hp.rel) h0",
+  "private": false
+ },
+ {
+  "name": "dEda_nonneg_on_face",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 202,
+  "doc": "",
+  "src": "theorem dEda_nonneg_on_face {p : Rates \u03b1} {s : State \u03b1}\n    (hp : p.Physical) (hs : s.Nonneg) (h0 : s.eda = 0) : 0 \u2264 dEda p s :=\n  quasipos (add_nonneg (mul_nonneg hs.vda hp.rel) (mul_nonneg hs.cda hp.rRev))\n    (add_nonneg (add_nonneg hp.rDAT hp.krem) hp.rCOMT) h0",
+  "private": false
+ },
+ {
+  "name": "dDopal_nonneg_on_face",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 207,
+  "doc": "",
+  "src": "theorem dDopal_nonneg_on_face {p : Rates \u03b1} {s : State \u03b1}\n    (hp : p.Physical) (hs : s.Nonneg) (h0 : s.dopal = 0) : 0 \u2264 dDopal p s :=\n  quasipos (mul_nonneg hs.cda hp.rMAO) hp.rALDH h0",
+  "private": false
+ },
+ {
+  "name": "dDopac_nonneg_on_face",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 211,
+  "doc": "",
+  "src": "theorem dDopac_nonneg_on_face {p : Rates \u03b1} {s : State \u03b1}\n    (hp : p.Physical) (hs : s.Nonneg) (h0 : s.dopac = 0) : 0 \u2264 dDopac p s :=\n  quasipos (mul_nonneg hs.dopal hp.rALDH) (add_nonneg hp.rCOMTd hp.kdoOut) h0",
+  "private": false
+ },
+ {
+  "name": "dMt3_nonneg_on_face",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 215,
+  "doc": "",
+  "src": "theorem dMt3_nonneg_on_face {p : Rates \u03b1} {s : State \u03b1}\n    (hp : p.Physical) (hs : s.Nonneg) (h0 : s.mt3 = 0) : 0 \u2264 dMt3 p s :=\n  quasipos (mul_nonneg hs.eda hp.rCOMT) (add_nonneg hp.rMAOm hp.kmtOut) h0",
+  "private": false
+ },
+ {
+  "name": "dHva_nonneg_on_face",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 219,
+  "doc": "",
+  "src": "theorem dHva_nonneg_on_face {p : Rates \u03b1} {s : State \u03b1}\n    (hp : p.Physical) (hs : s.Nonneg) (h0 : s.hva = 0) : 0 \u2264 dHva p s :=\n  quasipos (add_nonneg (mul_nonneg hs.dopac hp.rCOMTd) (mul_nonneg hs.mt3 hp.rMAOm))\n    hp.khva h0",
+  "private": false
+ },
+ {
+  "name": "dTyr_nonneg_on_face",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 226,
+  "doc": "",
+  "src": "theorem dTyr_nonneg_on_face {p : Rates \u03b1} {s : State \u03b1}\n    (hp : p.Physical) (hs : s.Nonneg) (h0 : s.tyr = 0) : 0 \u2264 dTyr p s :=\n  quasipos (add_nonneg hp.vTyrIn (mul_nonneg hs.tyrpool hp.km1))\n    (add_nonneg (add_nonneg hp.k1 hp.rTH) hp.kTyrCat) h0",
+  "private": false
+ },
+ {
+  "name": "dTyrpool_nonneg_on_face",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 231,
+  "doc": "",
+  "src": "theorem dTyrpool_nonneg_on_face {p : Rates \u03b1} {s : State \u03b1}\n    (hp : p.Physical) (hs : s.Nonneg) (h0 : s.tyrpool = 0) : 0 \u2264 dTyrpool p s :=\n  quasipos (mul_nonneg hs.tyr hp.k1) (add_nonneg hp.km1 hp.kPoolOut) h0",
+  "private": false
+ },
+ {
+  "name": "dBh2_nonneg_on_face",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 235,
+  "doc": "",
+  "src": "theorem dBh2_nonneg_on_face {p : Rates \u03b1} {s : State \u03b1}\n    (hp : p.Physical) (hs : s.Nonneg) (h0 : s.bh2 = 0) : 0 \u2264 dBh2 p s :=\n  quasipos (mul_nonneg hs.tyr hp.rTH) hp.rDRR h0",
+  "private": false
+ },
+ {
+  "name": "dBh4_nonneg_on_face",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 239,
+  "doc": "",
+  "src": "theorem dBh4_nonneg_on_face {p : Rates \u03b1} {s : State \u03b1}\n    (hp : p.Physical) (hs : s.Nonneg) (h0 : s.bh4 = 0) : 0 \u2264 dBh4 p s :=\n  quasipos (mul_nonneg hs.bh2 hp.rDRR) hp.rBh4 h0",
+  "private": false
+ },
+ {
+  "name": "dLdopa_nonneg_on_face",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 243,
+  "doc": "",
+  "src": "theorem dLdopa_nonneg_on_face {p : Rates \u03b1} {s : State \u03b1}\n    (hp : p.Physical) (hs : s.Nonneg) (h0 : s.ldopa = 0) : 0 \u2264 dLdopa p s :=\n  quasipos (add_nonneg (mul_nonneg hs.tyr hp.rTH) hp.vLdopa) hp.rAADC h0",
+  "private": false
+ },
+ {
+  "name": "production",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 268,
+  "doc": "Sum of the production terms of the seven dopamine-pool compartments.",
+  "src": "/-- Sum of the production terms of the seven dopamine-pool compartments. -/\ndef production (p : Rates \u03b1) (s : State \u03b1) : \u03b1 :=\n  (s.ldopa * p.rAADC + s.eda * p.rDAT + s.vda * p.kout)\n  + (s.cda * p.rMAT)\n  + (s.vda * p.rel + s.cda * p.rRev)\n  + (s.cda * p.rMAO)\n  + (s.dopal * p.rALDH)\n  + (s.eda * p.rCOMT)\n  + (s.dopac * p.rCOMTd + s.mt3 * p.rMAOm)",
+  "private": false
+ },
+ {
+  "name": "consumption",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 278,
+  "doc": "Sum of the consumption terms of the same seven compartments.",
+  "src": "/-- Sum of the consumption terms of the same seven compartments. -/\ndef consumption (p : Rates \u03b1) (s : State \u03b1) : \u03b1 :=\n  s.cda * (p.rMAT + p.rMAO + p.rRev)\n  + s.vda * (p.kout + p.rel)\n  + s.eda * (p.rDAT + p.krem + p.rCOMT)\n  + s.dopal * p.rALDH\n  + s.dopac * (p.rCOMTd + p.kdoOut)\n  + s.mt3 * (p.rMAOm + p.kmtOut)\n  + s.hva * p.khva",
+  "private": false
+ },
+ {
+  "name": "poolInflux",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 288,
+  "doc": "Dopamine entering the pool: the AADC flux.",
+  "src": "/-- Dopamine entering the pool: the AADC flux. -/\ndef poolInflux (p : Rates \u03b1) (s : State \u03b1) : \u03b1 := s.ldopa * p.rAADC",
+  "private": false
+ },
+ {
+  "name": "poolEfflux",
+  "kind": "def",
+  "file": "Dopa/Model.lean",
+  "line": 292,
+  "doc": "Dopamine-derived material leaving the pool: uptake by glia and blood and\ndiffusion out of the cleft, plus export of DOPAC, 3-MT and HVA.",
+  "src": "/-- Dopamine-derived material leaving the pool: uptake by glia and blood and\ndiffusion out of the cleft, plus export of DOPAC, 3-MT and HVA. -/\ndef poolEfflux (p : Rates \u03b1) (s : State \u03b1) : \u03b1 :=\n  s.eda * p.krem + s.dopac * p.kdoOut + s.mt3 * p.kmtOut + s.hva * p.khva",
+  "private": false
+ },
+ {
+  "name": "pool_flux_balance",
+  "kind": "theorem",
+  "file": "Dopa/Model.lean",
+  "line": 297,
+  "doc": "**Flux balance of the dopamine pool.**  Production plus efflux equals\nconsumption plus influx: every internal flux cancels.",
+  "src": "/-- **Flux balance of the dopamine pool.**  Production plus efflux equals\nconsumption plus influx: every internal flux cancels. -/\ntheorem pool_flux_balance (p : Rates \u03b1) (s : State \u03b1) :\n    production p s + poolEfflux p s = consumption p s + poolInflux p s := by\n  unfold production consumption poolEfflux poolInflux\n  field_ring",
+  "private": false
+ },
+ {
+  "name": "gap_key",
+  "kind": "theorem",
+  "file": "Dopa/Steady.lean",
+  "line": 30,
+  "doc": "",
+  "src": "private theorem gap_key (x V k : \u03b1) : x * (V - k) + k * x = V * x := by\n  rw [sub_eq, left_distrib, mul_neg, mul_comm x k, add_assoc, neg_add, add_zero]\n  exact mul_comm x V",
+  "private": true
+ },
+ {
+  "name": "mm_eq_iff",
+  "kind": "theorem",
+  "file": "Dopa/Steady.lean",
+  "line": 35,
+  "doc": "Clearing the denominator in `V\u00b7x/(K+x) = k`.",
+  "src": "/-- Clearing the denominator in `V\u00b7x/(K+x) = k`. -/\ntheorem mm_eq_iff {V K k x : \u03b1} (hK : 0 < K) (hx : 0 \u2264 x) :\n    mm V K x = k \u2194 x * (V - k) = k * K := by\n  have hden : (0:\u03b1) < K + x := pos_add_of_nonneg hK hx\n  unfold mm\n  rw [div_eq_iff hden]\n  constructor\n  \u00b7 intro h\n    have h2 : x * (V - k) + k * x = k * K + k * x := by\n      rw [gap_key, h, left_distrib]\n    exact add_right_cancel h2\n  \u00b7 intro h\n    rw [\u2190 gap_key x V k, h, left_distrib]",
+  "private": false
+ },
+ {
+  "name": "ss",
+  "kind": "def",
+  "file": "Dopa/Steady.lean",
+  "line": 49,
+  "doc": "The steady state of `dx/dt = k - V\u00b7x/(K+x)`: the only non-negative root.",
+  "src": "/-- The steady state of `dx/dt = k - V\u00b7x/(K+x)`: the only non-negative root. -/\ndef ss (k K V : \u03b1) : \u03b1 := k * K / (V - k)",
+  "private": false
+ },
+ {
+  "name": "ss_pos",
+  "kind": "theorem",
+  "file": "Dopa/Steady.lean",
+  "line": 51,
+  "doc": "",
+  "src": "theorem ss_pos {k K V : \u03b1} (hk : 0 < k) (hK : 0 < K) (hkV : k < V) : 0 < ss k K V :=\n  div_pos (mul_pos hk hK) (sub_pos.mpr hkV)",
+  "private": false
+ },
+ {
+  "name": "ss_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Steady.lean",
+  "line": 54,
+  "doc": "",
+  "src": "theorem ss_nonneg {k K V : \u03b1} (hk : 0 \u2264 k) (hK : 0 < K) (hkV : k < V) : 0 \u2264 ss k K V :=\n  div_nonneg (mul_nonneg hk (le_of_lt hK)) (sub_pos.mpr hkV)",
+  "private": false
+ },
+ {
+  "name": "mm_ss",
+  "kind": "theorem",
+  "file": "Dopa/Steady.lean",
+  "line": 58,
+  "doc": "`ss` really is a steady state: the flux balances there.",
+  "src": "/-- `ss` really is a steady state: the flux balances there. -/\ntheorem mm_ss {k K V : \u03b1} (hk : 0 \u2264 k) (hK : 0 < K) (hkV : k < V) :\n    mm V K (ss k K V) = k := by\n  have hVk : (0:\u03b1) < V - k := sub_pos.mpr hkV\n  rw [mm_eq_iff hK (ss_nonneg hk hK hkV)]\n  unfold ss\n  exact div_mul_cancel hVk",
+  "private": false
+ },
+ {
+  "name": "mm_ss_unique",
+  "kind": "theorem",
+  "file": "Dopa/Steady.lean",
+  "line": 66,
+  "doc": "\u2026and it is the only one.",
+  "src": "/-- \u2026and it is the only one. -/\ntheorem mm_ss_unique {k K V x : \u03b1} (hK : 0 < K) (hx : 0 \u2264 x) (hkV : k < V)\n    (h : mm V K x = k) : x = ss k K V := by\n  have hVk : (0:\u03b1) < V - k := sub_pos.mpr hkV\n  have h1 := (mm_eq_iff hK hx).mp h\n  unfold ss\n  rw [eq_comm, div_eq_iff hVk]\n  exact h1.symm",
+  "private": false
+ },
+ {
+  "name": "no_ss_of_saturated",
+  "kind": "theorem",
+  "file": "Dopa/Steady.lean",
+  "line": 77,
+  "doc": "**No steady state once demand exceeds capacity.**  If the clearance `Vmax`\nis at or below the input rate `k`, the balance can never be met at any\nnon-negative concentration: the compartment rises without bound.",
+  "src": "/-- **No steady state once demand exceeds capacity.**  If the clearance `Vmax`\nis at or below the input rate `k`, the balance can never be met at any\nnon-negative concentration: the compartment rises without bound. -/\ntheorem no_ss_of_saturated {k K V x : \u03b1} (hV : 0 < V) (hK : 0 < K) (hx : 0 \u2264 x)\n    (h : V \u2264 k) : mm V K x < k :=\n  lt_of_lt_of_le (mm_lt_vmax hV hK hx) h",
+  "private": false
+ },
+ {
+  "name": "ss_strict_anti_vmax",
+  "kind": "theorem",
+  "file": "Dopa/Steady.lean",
+  "line": 85,
+  "doc": "**The steady state falls as clearance capacity rises.**  Raising DAT `Vmax`\nstrictly lowers the steady-state cleft concentration; blocking DAT (lowering\n`Vmax`) strictly raises it.  Both `Vmax` values must exceed the release rate,\nor there is no steady state to compare (`no_ss_of_saturated`).",
+  "src": "/-- **The steady state falls as clearance capacity rises.**  Raising DAT `Vmax`\nstrictly lowers the steady-state cleft concentration; blocking DAT (lowering\n`Vmax`) strictly raises it.  Both `Vmax` values must exceed the release rate,\nor there is no steady state to compare (`no_ss_of_saturated`). -/\ntheorem ss_strict_anti_vmax {k K V W : \u03b1} (hk : 0 < k) (hK : 0 < K)\n    (hkV : k < V) (hVW : V < W) : ss k K W < ss k K V := by\n  have hVk : (0:\u03b1) < V - k := sub_pos.mpr hkV\n  have hWk : (0:\u03b1) < W - k := sub_pos.mpr (lt_trans hkV hVW)\n  have hlt : V - k < W - k := by\n    rw [sub_eq, sub_eq]; exact add_lt_add_right (-k) hVW\n  unfold ss\n  rw [div_lt_div_iff hWk hVk]\n  exact mul_lt_mul_of_pos_left hlt (mul_pos hk hK)",
+  "private": false
+ },
+ {
+  "name": "fb",
+  "kind": "def",
+  "file": "Dopa/Steady.lean",
+  "line": 103,
+  "doc": "",
+  "src": "def fb (c K e : \u03b1) : \u03b1 := c * K / (K + e)",
+  "private": false
+ },
+ {
+  "name": "fb_pos",
+  "kind": "theorem",
+  "file": "Dopa/Steady.lean",
+  "line": 105,
+  "doc": "",
+  "src": "theorem fb_pos {c K e : \u03b1} (hc : 0 < c) (hK : 0 < K) (he : 0 \u2264 e) : 0 < fb c K e :=\n  div_pos (mul_pos hc hK) (pos_add_of_nonneg hK he)",
+  "private": false
+ },
+ {
+  "name": "fb_strict_anti",
+  "kind": "theorem",
+  "file": "Dopa/Steady.lean",
+  "line": 109,
+  "doc": "Feedback is inhibitory: more cleft dopamine, less allowed release.",
+  "src": "/-- Feedback is inhibitory: more cleft dopamine, less allowed release. -/\ntheorem fb_strict_anti {c K a b : \u03b1} (hc : 0 < c) (hK : 0 < K) (ha : 0 \u2264 a)\n    (hab : a < b) : fb c K b < fb c K a := by\n  have hA : (0:\u03b1) < K + a := pos_add_of_nonneg hK ha\n  have hB : (0:\u03b1) < K + b := pos_add_of_nonneg hK (le_of_lt (lt_of_le_of_lt ha hab))\n  unfold fb\n  rw [div_lt_div_iff hB hA]\n  exact mul_lt_mul_of_pos_left (add_lt_add_left K hab) (mul_pos hc hK)",
+  "private": false
+ },
+ {
+  "name": "fb_fixed_unique",
+  "kind": "theorem",
+  "file": "Dopa/Steady.lean",
+  "line": 122,
+  "doc": "**The feedback fixed point is unique**, for every positive `c` and `K`.\nThis needs no contraction hypothesis: a strictly decreasing map can cross the\ndiagonal at most once.  (Existence is a separate matter and is NOT proved\nhere; it needs completeness of the ordered field, which this development does\nnot assume.)",
+  "src": "/-- **The feedback fixed point is unique**, for every positive `c` and `K`.\nThis needs no contraction hypothesis: a strictly decreasing map can cross the\ndiagonal at most once.  (Existence is a separate matter and is NOT proved\nhere; it needs completeness of the ordered field, which this development does\nnot assume.) -/\ntheorem fb_fixed_unique {c K a b : \u03b1} (hc : 0 < c) (hK : 0 < K)\n    (ha : 0 \u2264 a) (hb : 0 \u2264 b) (hfa : fb c K a = a) (hfb : fb c K b = b) : a = b := by\n  rcases lt_trichotomy a b with h | h | h\n  \u00b7 exfalso\n    have : fb c K b < fb c K a := fb_strict_anti hc hK ha h\n    rw [hfa, hfb] at this\n    exact lt_irrefl a (lt_trans h this)\n  \u00b7 exact h\n  \u00b7 exfalso\n    have : fb c K a < fb c K b := fb_strict_anti hc hK hb h\n    rw [hfa, hfb] at this\n    exact lt_irrefl b (lt_trans h this)",
+  "private": false
+ },
+ {
+  "name": "fb_gap",
+  "kind": "theorem",
+  "file": "Dopa/Steady.lean",
+  "line": 138,
+  "doc": "**The exact gap.**  With denominators cleared, the drop in allowed release\nbetween `a` and `a + d` is exactly `c\u00b7K\u00b7d`.  Written additively so that no\ncancellation of signed terms is needed.",
+  "src": "/-- **The exact gap.**  With denominators cleared, the drop in allowed release\nbetween `a` and `a + d` is exactly `c\u00b7K\u00b7d`.  Written additively so that no\ncancellation of signed terms is needed. -/\ntheorem fb_gap {c K a d : \u03b1} (hK : 0 < K) (ha : 0 \u2264 a) (hd : 0 \u2264 d) :\n    fb c K a * ((K + a) * (K + a + d))\n      = fb c K (a + d) * ((K + a) * (K + a + d)) + c * K * d := by\n  have hA : (0:\u03b1) < K + a := pos_add_of_nonneg hK ha\n  have hB : (0:\u03b1) < K + (a + d) := pos_add_of_nonneg hK (add_nonneg ha hd)\n  have hBassoc : K + a + d = K + (a + d) := add_assoc K a d\n  have e1 : fb c K a * ((K + a) * (K + (a + d))) = c * K * (K + (a + d)) := by\n    unfold fb; rw [div_mul_den hA]\n  have e2 : fb c K (a + d) * ((K + a) * (K + (a + d))) = c * K * (K + a) := by\n    unfold fb; rw [mul_comm (K + a) (K + (a + d)), div_mul_den hB]\n  rw [hBassoc, e1, e2]\n  -- goal: c * K * (K + (a + d)) = c * K * (K + a) + c * K * d\n  field_ring",
+  "private": false
+ },
+ {
+  "name": "fb_lipschitz",
+  "kind": "theorem",
+  "file": "Dopa/Steady.lean",
+  "line": 156,
+  "doc": "**The contraction bound.**  The gap `c\u00b7K\u00b7d/((K+a)(K+a+d))` \u2014 which `fb_gap`\nshows is exactly the drop in allowed release over a step of size `d` \u2014 is at\nmost `(c/K)\u00b7d`.  So `fb` is Lipschitz with constant `c/K` on the non-negative\nhalf-line, and is a contraction whenever `c < K`.",
+  "src": "/-- **The contraction bound.**  The gap `c\u00b7K\u00b7d/((K+a)(K+a+d))` \u2014 which `fb_gap`\nshows is exactly the drop in allowed release over a step of size `d` \u2014 is at\nmost `(c/K)\u00b7d`.  So `fb` is Lipschitz with constant `c/K` on the non-negative\nhalf-line, and is a contraction whenever `c < K`. -/\ntheorem fb_lipschitz {c K a d : \u03b1} (hc : 0 \u2264 c) (hK : 0 < K) (ha : 0 \u2264 a)\n    (hd : 0 \u2264 d) :\n    c * K * d / ((K + a) * (K + a + d)) \u2264 c / K * d := by\n  have hA : (0:\u03b1) < K + a := pos_add_of_nonneg hK ha\n  have hB : (0:\u03b1) < K + a + d := pos_add_of_nonneg hA hd\n  have hAB : (0:\u03b1) < (K + a) * (K + a + d) := mul_pos hA hB\n  have hKA : K \u2264 K + a := le_add_of_nonneg ha\n  have hKB : K \u2264 K + a + d := le_trans hKA (le_add_of_nonneg hd)\n  have hsq : K * K \u2264 (K + a) * (K + a + d) :=\n    le_trans (mul_le_mul_of_nonneg_right hKA (le_of_lt hK))\n      (mul_le_mul_of_nonneg_left hKB (le_of_lt hA))\n  rw [div_mul_eq, div_le_div_iff hAB hK]\n  -- goal: c * K * d * K \u2264 c * d * ((K + a) * (K + a + d))\n  have hcd : (0:\u03b1) \u2264 c * d := mul_nonneg hc hd\n  have step : c * d * (K * K) \u2264 c * d * ((K + a) * (K + a + d)) :=\n    mul_le_mul_of_nonneg_left hsq hcd\n  have lhs : c * K * d * K = c * d * (K * K) := by field_ring\n  rw [lhs]\n  exact step",
+  "private": false
+ },
+ {
+  "name": "satFrac",
+  "kind": "def",
+  "file": "Dopa/Rates.lean",
+  "line": 40,
+  "doc": "Fraction of an enzyme or transporter saturated by substrate `S`.",
+  "src": "/-- Fraction of an enzyme or transporter saturated by substrate `S`. -/\ndef satFrac (K S : \u03b1) : \u03b1 := S / (K + S)",
+  "private": false
+ },
+ {
+  "name": "mmRate",
+  "kind": "def",
+  "file": "Dopa/Rates.lean",
+  "line": 43,
+  "doc": "Michaelis-Menten velocity divided by its own substrate.",
+  "src": "/-- Michaelis-Menten velocity divided by its own substrate. -/\ndef mmRate (V K S : \u03b1) : \u03b1 := V / (K + S)",
+  "private": false
+ },
+ {
+  "name": "siRate",
+  "kind": "def",
+  "file": "Dopa/Rates.lean",
+  "line": 46,
+  "doc": "Substrate-inhibition velocity divided by its own substrate.",
+  "src": "/-- Substrate-inhibition velocity divided by its own substrate. -/\ndef siRate (V K Ki S : \u03b1) : \u03b1 := V * Ki / (K * Ki + Ki * S + S * S)",
+  "private": false
+ },
+ {
+  "name": "satFrac_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Rates.lean",
+  "line": 48,
+  "doc": "",
+  "src": "theorem satFrac_nonneg {K S : \u03b1} (hK : 0 < K) (hS : 0 \u2264 S) : 0 \u2264 satFrac K S :=\n  div_nonneg hS (pos_add_of_nonneg hK hS)",
+  "private": false
+ },
+ {
+  "name": "satFrac_lt_one",
+  "kind": "theorem",
+  "file": "Dopa/Rates.lean",
+  "line": 51,
+  "doc": "",
+  "src": "theorem satFrac_lt_one {K S : \u03b1} (hK : 0 < K) (hS : 0 \u2264 S) : satFrac K S < one := by\n  have hden : (0:\u03b1) < K + S := pos_add_of_nonneg hK hS\n  unfold satFrac\n  rw [div_lt_iff hden, one_mul]\n  have h := add_lt_add_right S hK\n  rwa [zero_add] at h",
+  "private": false
+ },
+ {
+  "name": "mmRate_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Rates.lean",
+  "line": 58,
+  "doc": "",
+  "src": "theorem mmRate_nonneg {V K S : \u03b1} (hV : 0 \u2264 V) (hK : 0 < K) (hS : 0 \u2264 S) :\n    0 \u2264 mmRate V K S :=\n  div_nonneg hV (pos_add_of_nonneg hK hS)",
+  "private": false
+ },
+ {
+  "name": "siRate_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Rates.lean",
+  "line": 62,
+  "doc": "",
+  "src": "theorem siRate_nonneg {V K Ki S : \u03b1} (hV : 0 \u2264 V) (hK : 0 < K) (hKi : 0 < Ki)\n    (hS : 0 \u2264 S) : 0 \u2264 siRate V K Ki S :=\n  div_nonneg (mul_nonneg hV (le_of_lt hKi)) (siVel_den_pos' hK hKi hS)",
+  "private": false
+ },
+ {
+  "name": "mmRate_mul",
+  "kind": "theorem",
+  "file": "Dopa/Rates.lean",
+  "line": 67,
+  "doc": "Writing a Michaelis-Menten efflux as `S * rate` is exact.",
+  "src": "/-- Writing a Michaelis-Menten efflux as `S * rate` is exact. -/\ntheorem mmRate_mul (V K S : \u03b1) : mmRate V K S * S = mm V K S := by\n  unfold mmRate mm; rw [div_mul_eq]",
+  "private": false
+ },
+ {
+  "name": "siRate_mul",
+  "kind": "theorem",
+  "file": "Dopa/Rates.lean",
+  "line": 71,
+  "doc": "Writing a substrate-inhibition efflux as `S * rate` is exact.",
+  "src": "/-- Writing a substrate-inhibition efflux as `S * rate` is exact. -/\ntheorem siRate_mul (V K Ki S : \u03b1) : siRate V K Ki S * S = siVel V K Ki S := by\n  unfold siRate siVel; rw [div_mul_eq]",
+  "private": false
+ },
+ {
+  "name": "d2Factor",
+  "kind": "def",
+  "file": "Dopa/Rates.lean",
+  "line": 76,
+  "doc": "A receptor feedback factor: `fmin` at saturating ligand, `fmin + span` at\nzero ligand, with Hill coefficient `n`.",
+  "src": "/-- A receptor feedback factor: `fmin` at saturating ligand, `fmin + span` at\nzero ligand, with Hill coefficient `n`. -/\ndef d2Factor (fmin span EC e : \u03b1) (n : Nat) : \u03b1 := fmin + span * hillInhib EC e n",
+  "private": false
+ },
+ {
+  "name": "d2Factor_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Rates.lean",
+  "line": 78,
+  "doc": "",
+  "src": "theorem d2Factor_nonneg {fmin span EC e : \u03b1} (hmin : 0 \u2264 fmin) (hspan : 0 \u2264 span)\n    (hEC : 0 < EC) (he : 0 \u2264 e) (n : Nat) : 0 \u2264 d2Factor fmin span EC e n :=\n  add_nonneg hmin (mul_nonneg hspan (le_of_lt (hillInhib_pos' hEC he n)))",
+  "private": false
+ },
+ {
+  "name": "Params",
+  "kind": "structure",
+  "file": "Dopa/Rates.lean",
+  "line": 89,
+  "doc": "Effective parameters: drug effects are folded into the `vmax` fields\nbefore they reach this record (reserpine lowers `vmaxMAT`, cocaine and\nmethylphenidate lower `vmaxDAT`, selegiline lowers `vmaxMAOB`, entacapone\nlowers `vmaxCOMT`, AMPT lowers `vmaxTH`, neuron loss scales release and\nuptake together).  `fire` is the current firing rate.",
+  "src": "/-- Effective parameters: drug effects are folded into the `vmax` fields\nbefore they reach this record (reserpine lowers `vmaxMAT`, cocaine and\nmethylphenidate lower `vmaxDAT`, selegiline lowers `vmaxMAOB`, entacapone\nlowers `vmaxCOMT`, AMPT lowers `vmaxTH`, neuron loss scales release and\nuptake together).  `fire` is the current firing rate. -/\nstructure Params (\u03b1 : Type u) where\n  kTyr : \u03b1\n  kiTyrSub : \u03b1\n  kiCda : \u03b1\n  kBh4 : \u03b1\n  kBh2 : \u03b1\n  kAADC : \u03b1\n  kMAT : \u03b1\n  kDAT : \u03b1\n  kRev : \u03b1\n  vmaxRev : \u03b1\n  kMAOA : \u03b1\n  kMAOB : \u03b1\n  kALDH : \u03b1\n  kCOMT : \u03b1\n  kCOMTd : \u03b1\n  kMAOm : \u03b1\n  d2ec : \u03b1\n  d2relEC : \u03b1\n  vTyrIn : \u03b1\n  k1 : \u03b1\n  km1 : \u03b1\n  kTyrCat : \u03b1\n  vmaxTH : \u03b1\n  vmaxDRR : \u03b1\n  vmaxAADC : \u03b1\n  vmaxMAT : \u03b1\n  kout : \u03b1\n  vmaxDAT : \u03b1\n  vmaxMAOA : \u03b1\n  vmaxMAOB : \u03b1\n  vmaxALDH : \u03b1\n  vmaxCOMT : \u03b1\n  vmaxCOMTd : \u03b1\n  vmaxMAOm : \u03b1\n  krem : \u03b1\n  kdoOut : \u03b1\n  kmtOut : \u03b1\n  khva : \u03b1\n  fire : \u03b1\n  pRel : \u03b1\n  amph : \u03b1\n  amphV : \u03b1\n  vLdopa : \u03b1\n  kPoolOut : \u03b1\n  d2min : \u03b1\n  d2span : \u03b1\n  d2relMin : \u03b1\n  d2relSpan : \u03b1",
+  "private": false
+ },
+ {
+  "name": "Physical",
+  "kind": "structure",
+  "file": "Dopa/Rates.lean",
+  "line": 143,
+  "doc": "The physical region: Michaelis constants and EC50s strictly positive,\nevery capacity and rate constant non-negative.",
+  "src": "/-- The physical region: Michaelis constants and EC50s strictly positive,\nevery capacity and rate constant non-negative. -/\nstructure Physical (p : Params \u03b1) : Prop where\n  kTyr : 0 < p.kTyr\n  kiTyrSub : 0 < p.kiTyrSub\n  kiCda : 0 < p.kiCda\n  kBh4 : 0 < p.kBh4\n  kBh2 : 0 < p.kBh2\n  kAADC : 0 < p.kAADC\n  kMAT : 0 < p.kMAT\n  kDAT : 0 < p.kDAT\n  kRev : 0 < p.kRev\n  vmaxRev : 0 \u2264 p.vmaxRev\n  kMAOA : 0 < p.kMAOA\n  kMAOB : 0 < p.kMAOB\n  kALDH : 0 < p.kALDH\n  kCOMT : 0 < p.kCOMT\n  kCOMTd : 0 < p.kCOMTd\n  kMAOm : 0 < p.kMAOm\n  d2ec : 0 < p.d2ec\n  d2relEC : 0 < p.d2relEC\n  vTyrIn : 0 \u2264 p.vTyrIn\n  k1 : 0 \u2264 p.k1\n  km1 : 0 \u2264 p.km1\n  kTyrCat : 0 \u2264 p.kTyrCat\n  vmaxTH : 0 \u2264 p.vmaxTH\n  vmaxDRR : 0 \u2264 p.vmaxDRR\n  vmaxAADC : 0 \u2264 p.vmaxAADC\n  vmaxMAT : 0 \u2264 p.vmaxMAT\n  kout : 0 \u2264 p.kout\n  vmaxDAT : 0 \u2264 p.vmaxDAT\n  vmaxMAOA : 0 \u2264 p.vmaxMAOA\n  vmaxMAOB : 0 \u2264 p.vmaxMAOB\n  vmaxALDH : 0 \u2264 p.vmaxALDH\n  vmaxCOMT : 0 \u2264 p.vmaxCOMT\n  vmaxCOMTd : 0 \u2264 p.vmaxCOMTd\n  vmaxMAOm : 0 \u2264 p.vmaxMAOm\n  krem : 0 \u2264 p.krem\n  kdoOut : 0 \u2264 p.kdoOut\n  kmtOut : 0 \u2264 p.kmtOut\n  khva : 0 \u2264 p.khva\n  fire : 0 \u2264 p.fire\n  pRel : 0 \u2264 p.pRel\n  amph : 0 \u2264 p.amph\n  amphV : 0 \u2264 p.amphV\n  vLdopa : 0 \u2264 p.vLdopa\n  kPoolOut : 0 \u2264 p.kPoolOut\n  d2min : 0 \u2264 p.d2min\n  d2span : 0 \u2264 p.d2span\n  d2relMin : 0 \u2264 p.d2relMin\n  d2relSpan : 0 \u2264 p.d2relSpan",
+  "private": false
+ },
+ {
+  "name": "kTyrApp",
+  "kind": "def",
+  "file": "Dopa/Rates.lean",
+  "line": 203,
+  "doc": "Apparent Km of tyrosine hydroxylase for tyrosine, raised by cytosolic\ndopamine (competitive inhibition).",
+  "src": "/-- Apparent Km of tyrosine hydroxylase for tyrosine, raised by cytosolic\ndopamine (competitive inhibition). -/\ndef kTyrApp (p : Params \u03b1) (s : State \u03b1) : \u03b1 :=\n  p.kTyr * (one + s.cda / p.kiCda)",
+  "private": false
+ },
+ {
+  "name": "kTyrApp_pos",
+  "kind": "theorem",
+  "file": "Dopa/Rates.lean",
+  "line": 206,
+  "doc": "",
+  "src": "theorem kTyrApp_pos {p : Params \u03b1} {s : State \u03b1} (hp : p.Physical) (hs : s.Nonneg) :\n    0 < kTyrApp p s :=\n  mul_pos hp.kTyr (pos_add_of_nonneg zero_lt_one (div_nonneg hs.cda hp.kiCda))",
+  "private": false
+ },
+ {
+  "name": "d2TH",
+  "kind": "def",
+  "file": "Dopa/Rates.lean",
+  "line": 211,
+  "doc": "Autoreceptor factor on synthesis.",
+  "src": "/-- Autoreceptor factor on synthesis. -/\ndef d2TH (p : Params \u03b1) (s : State \u03b1) : \u03b1 :=\n  d2Factor p.d2min p.d2span p.d2ec s.eda 4",
+  "private": false
+ },
+ {
+  "name": "d2Rel",
+  "kind": "def",
+  "file": "Dopa/Rates.lean",
+  "line": 215,
+  "doc": "Autoreceptor factor on release probability.",
+  "src": "/-- Autoreceptor factor on release probability. -/\ndef d2Rel (p : Params \u03b1) (s : State \u03b1) : \u03b1 :=\n  d2Factor p.d2relMin p.d2relSpan p.d2relEC s.eda 1",
+  "private": false
+ },
+ {
+  "name": "thCore",
+  "kind": "def",
+  "file": "Dopa/Rates.lean",
+  "line": 219,
+  "doc": "Tyrosine hydroxylase, per \u00b5M tyrosine, without the BH4 factor.",
+  "src": "/-- Tyrosine hydroxylase, per \u00b5M tyrosine, without the BH4 factor. -/\ndef thCore (p : Params \u03b1) (s : State \u03b1) : \u03b1 :=\n  siRate p.vmaxTH (kTyrApp p s) p.kiTyrSub s.tyr * d2TH p s",
+  "private": false
+ },
+ {
+  "name": "thCore_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Rates.lean",
+  "line": 222,
+  "doc": "",
+  "src": "theorem thCore_nonneg {p : Params \u03b1} {s : State \u03b1} (hp : p.Physical) (hs : s.Nonneg) :\n    0 \u2264 thCore p s :=\n  mul_nonneg (siRate_nonneg hp.vmaxTH (kTyrApp_pos hp hs) hp.kiTyrSub hs.tyr)\n    (d2Factor_nonneg hp.d2min hp.d2span hp.d2ec hs.eda 4)",
+  "private": false
+ },
+ {
+  "name": "mkRates",
+  "kind": "def",
+  "file": "Dopa/Rates.lean",
+  "line": 228,
+  "doc": "The full rate vector of the model.",
+  "src": "/-- The full rate vector of the model. -/\ndef mkRates (p : Params \u03b1) (s : State \u03b1) : Rates \u03b1 where\n  vTyrIn  := p.vTyrIn\n  k1      := p.k1\n  km1     := p.km1\n  rTH     := thCore p s * satFrac p.kBh4 s.bh4\n  kTyrCat := p.kTyrCat\n  rDRR    := mmRate p.vmaxDRR p.kBh2 s.bh2\n  rAADC   := mmRate p.vmaxAADC p.kAADC s.ldopa\n  rMAT    := mmRate p.vmaxMAT p.kMAT s.cda\n  kout    := p.kout + p.amphV\n  rMAO    := mmRate p.vmaxMAOA p.kMAOA s.cda + mmRate p.vmaxMAOB p.kMAOB s.cda\n  rRev    := p.amph * mmRate p.vmaxRev p.kRev s.cda\n  rel     := p.fire * p.pRel * d2Rel p s\n  rDAT    := mmRate p.vmaxDAT p.kDAT s.eda\n  krem    := p.krem\n  rCOMT   := mmRate p.vmaxCOMT p.kCOMT s.eda\n  rALDH   := mmRate p.vmaxALDH p.kALDH s.dopal\n  rCOMTd  := mmRate p.vmaxCOMTd p.kCOMTd s.dopac\n  kdoOut  := p.kdoOut\n  rMAOm   := mmRate p.vmaxMAOm p.kMAOm s.mt3\n  kmtOut  := p.kmtOut\n  khva    := p.khva\n  rBh4    := s.tyr * thCore p s / (p.kBh4 + s.bh4)\n  vLdopa  := p.vLdopa\n  kPoolOut := p.kPoolOut",
+  "private": false
+ },
+ {
+  "name": "th_stoichiometry",
+  "kind": "theorem",
+  "file": "Dopa/Rates.lean",
+  "line": 258,
+  "doc": "**BH4 is consumed exactly as fast as L-DOPA is made.**  The model carries\ntwo separate expressions for the tyrosine hydroxylase flux, one as a drain on\ntyrosine and L-DOPA (`tyr * rTH`) and one as a drain on BH4 (`bh4 * rBh4`);\nthis says they are the same number, so the stoichiometry is not broken.",
+  "src": "/-- **BH4 is consumed exactly as fast as L-DOPA is made.**  The model carries\ntwo separate expressions for the tyrosine hydroxylase flux, one as a drain on\ntyrosine and L-DOPA (`tyr * rTH`) and one as a drain on BH4 (`bh4 * rBh4`);\nthis says they are the same number, so the stoichiometry is not broken. -/\ntheorem th_stoichiometry {p : Params \u03b1} {s : State \u03b1} (hp : p.Physical)\n    (hs : s.Nonneg) :\n    s.bh4 * (mkRates p s).rBh4 = s.tyr * (mkRates p s).rTH := by\n  have hden : (0:\u03b1) < p.kBh4 + s.bh4 := pos_add_of_nonneg hp.kBh4 hs.bh4\n  show s.bh4 * (s.tyr * thCore p s / (p.kBh4 + s.bh4))\n      = s.tyr * (thCore p s * satFrac p.kBh4 s.bh4)\n  unfold satFrac\n  rw [div_eq, div_eq]\n  field_ring",
+  "private": false
+ },
+ {
+  "name": "mkRates_physical",
+  "kind": "theorem",
+  "file": "Dopa/Rates.lean",
+  "line": 270,
+  "doc": "**Every rate law in the model is non-negative on the physical parameter\nregion.**  This is what the quasipositivity theorems of `Dopa.Model` need.",
+  "src": "/-- **Every rate law in the model is non-negative on the physical parameter\nregion.**  This is what the quasipositivity theorems of `Dopa.Model` need. -/\ntheorem mkRates_physical {p : Params \u03b1} {s : State \u03b1} (hp : p.Physical)\n    (hs : s.Nonneg) : (mkRates p s).Physical where\n  vTyrIn := hp.vTyrIn\n  k1 := hp.k1\n  km1 := hp.km1\n  rTH := mul_nonneg (thCore_nonneg hp hs) (satFrac_nonneg hp.kBh4 hs.bh4)\n  kTyrCat := hp.kTyrCat\n  rDRR := mmRate_nonneg hp.vmaxDRR hp.kBh2 hs.bh2\n  rAADC := mmRate_nonneg hp.vmaxAADC hp.kAADC hs.ldopa\n  rMAT := mmRate_nonneg hp.vmaxMAT hp.kMAT hs.cda\n  kout := add_nonneg hp.kout hp.amphV\n  rMAO := add_nonneg (mmRate_nonneg hp.vmaxMAOA hp.kMAOA hs.cda)\n      (mmRate_nonneg hp.vmaxMAOB hp.kMAOB hs.cda)\n  rRev := mul_nonneg hp.amph (mmRate_nonneg hp.vmaxRev hp.kRev hs.cda)\n  rel := mul_nonneg (mul_nonneg hp.fire hp.pRel)\n      (d2Factor_nonneg hp.d2relMin hp.d2relSpan hp.d2relEC hs.eda 1)\n  rDAT := mmRate_nonneg hp.vmaxDAT hp.kDAT hs.eda\n  krem := hp.krem\n  rCOMT := mmRate_nonneg hp.vmaxCOMT hp.kCOMT hs.eda\n  rALDH := mmRate_nonneg hp.vmaxALDH hp.kALDH hs.dopal\n  rCOMTd := mmRate_nonneg hp.vmaxCOMTd hp.kCOMTd hs.dopac\n  kdoOut := hp.kdoOut\n  rMAOm := mmRate_nonneg hp.vmaxMAOm hp.kMAOm hs.mt3\n  kmtOut := hp.kmtOut\n  khva := hp.khva\n  rBh4 := div_nonneg (mul_nonneg hs.tyr (thCore_nonneg hp hs))\n      (pos_add_of_nonneg hp.kBh4 hs.bh4)\n  vLdopa := hp.vLdopa\n  kPoolOut := hp.kPoolOut",
+  "private": false
+ },
+ {
+  "name": "step",
+  "kind": "def",
+  "file": "Dopa/Integrator.lean",
+  "line": 41,
+  "doc": "One exact step of `dx/dt = inflow - x\u00b7rate` over a time in which `inflow`\nand `rate` are held constant.  `decay` stands for `exp(-rate\u00b7dt)`.",
+  "src": "/-- One exact step of `dx/dt = inflow - x\u00b7rate` over a time in which `inflow`\nand `rate` are held constant.  `decay` stands for `exp(-rate\u00b7dt)`. -/\ndef step (inflow rate x decay : \u03b1) : \u03b1 :=\n  x * decay + inflow / rate * (one - decay)",
+  "private": false
+ },
+ {
+  "name": "step_nonneg",
+  "kind": "theorem",
+  "file": "Dopa/Integrator.lean",
+  "line": 50,
+  "doc": "**The exponential branch cannot produce a negative concentration.**  This\ncovers one of the two branches of the running code; a compartment whose rate is\nzero is updated by the other one, which is not covered here.  For any step\nsize, from any non-negative state, with any non-negative inflow and any\npositive rate.  The update is a convex combination of `x` and the local\nequilibrium `inflow/rate`, both non-negative.",
+  "src": "/-- **The exponential branch cannot produce a negative concentration.**  This\ncovers one of the two branches of the running code; a compartment whose rate is\nzero is updated by the other one, which is not covered here.  For any step\nsize, from any non-negative state, with any non-negative inflow and any\npositive rate.  The update is a convex combination of `x` and the local\nequilibrium `inflow/rate`, both non-negative. -/\ntheorem step_nonneg {inflow rate x decay : \u03b1} (hin : 0 \u2264 inflow) (hr : 0 < rate)\n    (hx : 0 \u2264 x) (h0 : 0 \u2264 decay) (h1 : decay \u2264 one) :\n    0 \u2264 step inflow rate x decay :=\n  add_nonneg (mul_nonneg hx h0)\n    (mul_nonneg (div_nonneg hin hr) (sub_nonneg.mpr h1))",
+  "private": false
+ },
+ {
+  "name": "add_sub_cancel'",
+  "kind": "theorem",
+  "file": "Dopa/Integrator.lean",
+  "line": 56,
+  "doc": "",
+  "src": "private theorem add_sub_cancel' (a b : \u03b1) : a + (b - a) = b := by\n  rw [sub_eq, add_comm b (-a), \u2190 add_assoc, add_neg, zero_add]",
+  "private": true
+ },
+ {
+  "name": "step_fixed",
+  "kind": "theorem",
+  "file": "Dopa/Integrator.lean",
+  "line": 65,
+  "doc": "**The exponential branch does not drift off a steady state.**  If the\ncompartment is already balanced, the step returns it unchanged \u2014 exactly, at any\nstep size, and with no dependence on `decay`.  This is not special to the\nexponential form: an Euler or Runge-Kutta step also leaves a balanced compartment\nalone, because its derivative there is zero.  As with `step_nonneg`, the\nzero-rate branch of the running code is not covered.",
+  "src": "/-- **The exponential branch does not drift off a steady state.**  If the\ncompartment is already balanced, the step returns it unchanged \u2014 exactly, at any\nstep size, and with no dependence on `decay`.  This is not special to the\nexponential form: an Euler or Runge-Kutta step also leaves a balanced compartment\nalone, because its derivative there is zero.  As with `step_nonneg`, the\nzero-rate branch of the running code is not covered. -/\ntheorem step_fixed {inflow rate x decay : \u03b1} (hr : 0 < rate)\n    (h : x * rate = inflow) : step inflow rate x decay = x := by\n  have hq : inflow / rate = x := (div_eq_iff hr).mpr h.symm\n  unfold step\n  rw [hq, \u2190 left_distrib, add_sub_cancel', mul_one]",
+  "private": false
+ },
+ {
+  "name": "sub_add_sub_self",
+  "kind": "theorem",
+  "file": "Dopa/Integrator.lean",
+  "line": 73,
+  "doc": "",
+  "src": "private theorem sub_add_sub_self (a b : \u03b1) : (a - b) + (b - a) = 0 := by\n  rw [sub_eq, sub_eq, add_assoc, \u2190 add_assoc (-b), neg_add, zero_add, add_neg]",
+  "private": true
+ },
+ {
+  "name": "pterin_conservation",
+  "kind": "theorem",
+  "file": "Dopa/Integrator.lean",
+  "line": 83,
+  "doc": "**Total pterin is conserved by the vector field.**  Tyrosine hydroxylase\nturns BH4 into BH2 and dihydropteridine reductase turns it back; nothing else\ntouches either, so the two derivatives sum to zero.  This is about the\nderivatives, not about `step`: the integrator updates the two compartments\nseparately and does not preserve their sum exactly.  It follows from\n`th_stoichiometry`: the model's two expressions for the TH flux, one as a drain\non BH4 and one as a source of L-DOPA, are the same number.",
+  "src": "/-- **Total pterin is conserved by the vector field.**  Tyrosine hydroxylase\nturns BH4 into BH2 and dihydropteridine reductase turns it back; nothing else\ntouches either, so the two derivatives sum to zero.  This is about the\nderivatives, not about `step`: the integrator updates the two compartments\nseparately and does not preserve their sum exactly.  It follows from\n`th_stoichiometry`: the model's two expressions for the TH flux, one as a drain\non BH4 and one as a source of L-DOPA, are the same number. -/\ntheorem pterin_conservation {p : Params \u03b1} {s : State \u03b1} (hp : p.Physical)\n    (hs : s.Nonneg) :\n    Model.dBh4 (mkRates p s) s + Model.dBh2 (mkRates p s) s = 0 := by\n  unfold Model.dBh4 Model.dBh2\n  rw [th_stoichiometry hp hs]\n  exact sub_add_sub_self _ _",
+  "private": false
+ }
+]

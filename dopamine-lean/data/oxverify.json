@@ -1,0 +1,156 @@
+[
+ {
+  "claim": "Diffusion lengths come out where the literature says they should",
+  "pass": true,
+  "result": "HO. 0.97 nm (tau 0.34 ns), H2O2 0.422 um (tau 0.495 ms), superoxide 118 nm",
+  "err": null,
+  "note": "ratio 434x. Travasso 2017 report a H2O2 length scale of \"a few tenths of a um\"; the usual figure for HO. is about 1 ns and a few nm."
+ },
+ {
+  "claim": "Essentially every hydroxyl radical reacts inside one grid voxel",
+  "pass": true,
+  "result": "99.9612% within 10 nm, 1 - 0.00e+0 within half a 0.2 um voxel",
+  "err": null,
+  "note": "This is why HO. is not a field here. Solving it on the micrometre grid would smear a 1 nm event over 200 nm and overstate its reach by 103x."
+ },
+ {
+  "claim": "With every source and sink switched off, the solver conserves H2O2 exactly",
+  "pass": true,
+  "result": "191 seeded voxels, sum 191.0000000000 -> 191.0000000000 after 4000 steps of 1.11e-5 s",
+  "err": 1.7856571369887334e-15,
+  "note": "Zero-flux at every impermeable boundary, so the only loss would be a coding error."
+ },
+ {
+  "claim": "The 2D solver reproduces the 1D closed-form decay",
+  "pass": true,
+  "result": "worst relative error 1.854% at x = 5.95 um, over a 6 um strip with L = 1.342 um",
+  "err": 0.01853550381155044,
+  "note": "H(x) = H0 cosh((Lx-x)/L)/cosh(Lx/L) with L = sqrt(D/k). Sampled: x=0 1 vs 1; x=1 0.474807 vs 0.474778; x=2 0.225803 vs 0.225762; x=3 0.108145 vs 0.108085; x=4 0.0533932 vs 0.0532862"
+ },
+ {
+  "claim": "The step bound is where the solver actually stops being stable",
+  "pass": true,
+  "result": "at dt = 1.111e-5 s: finite, peak 2.089e-5 uM. At 12x that step: 2626 non-finite voxels",
+  "err": null,
+  "note": "Bound is 0.4 x min(h^2/4D, 1/k, h/4P) = 1.111e-5 s. Explicit, so this is a real constraint and not a formality."
+ },
+ {
+  "claim": "Putting MAO on the mitochondria does not change how much H2O2 is made",
+  "pass": true,
+  "result": "whole-cell mean source 7.148200e-3 uM/s vs the kinetic model's MAO flux 7.148200e-3 uM/s; 116 shell voxels of 2626",
+  "err": 2.4389316098551958e-14,
+  "note": "The shell source is scaled by the volume ratio 22.6x, so the spatial model and the well-mixed model agree on the total."
+ },
+ {
+  "claim": "At steady state, H2O2 production equals H2O2 removal",
+  "pass": true,
+  "result": "in 1.89040e+1 uM/s (MAO + SOD), out 1.89040e+1 uM/s (Prx 96.89%, GPx 0.70%, catalase 0.021%, Fenton 0.0000%, membrane 2.39%)",
+  "err": 1.694717611006957e-11,
+  "note": "relaxed 1051 steps to t = 0.0117 s, dt = 1.11e-5 s. Mean cytosolic H2O2 3.49 pM, peak 20.89 pM."
+ },
+ {
+  "claim": "The H2O2 map does not depend on the grid spacing",
+  "pass": true,
+  "result": "h=0.4 um: mean 3.481 pM, peak 17.111 pM; h=0.2 um: mean 3.487 pM, peak 20.886 pM; h=0.1 um: mean 3.486 pM, peak 23.171 pM",
+  "err": 0.0014748319544782688,
+  "note": "The peak moves with the grid because the mitochondrial shell is one voxel thick by construction, so a finer grid concentrates the same flux into a thinner shell. The mean, which is the physical quantity, does not move."
+ },
+ {
+  "claim": "Solved on a nanometre grid, the hydroxyl profile dies inside 10 nm",
+  "pass": true,
+  "result": "L = 0.973 nm. Half the radicals have reacted by 1.64 nm, 90% by 3.79 nm, 99.9% by 8.98 nm",
+  "err": null,
+  "note": "phi(r) = (Q/4 pi D r) exp(-r/L), the exact 3D point-source solution on a 20 nm window, with the reacted fraction 1 - (1 + r/L) exp(-r/L). One voxel of the map is 200 nm across, so the whole of this profile sits inside a two-hundredth of one pixel."
+ },
+ {
+  "claim": "Turning the dopamine knobs moves the peroxide map in the right direction",
+  "pass": true,
+  "result": "rest mean 3.487 pM; MAO-B inhibition 2.733 pM (0.784x); L-DOPA 11.881 pM (3.407x)",
+  "err": null,
+  "note": "The oxidant layer reads fluxes.MAO and state.cda from the same twelve-compartment engine the rest of the page runs, so drug effects propagate without any new fitting."
+ },
+ {
+  "claim": "The spiny dendrite rasterises as one connected cell with every head on a neck",
+  "pass": true,
+  "result": "14 spines at 0.64/um, 1112 head voxels, 0 heads off the neck; flood fill reaches 74076 of 74076 intracellular voxels",
+  "err": null,
+  "note": "A 0.05 um grid puts 2.4 voxels across a 0.12 um neck, which is why the spine answer is taken on a separate fine grid, not this one."
+ },
+ {
+  "claim": "Ten times the dopamine outside gives exactly ten times the peroxide, everywhere",
+  "pass": true,
+  "result": "18505 voxels compared; mean H2O2 0.0261 pM at 0.04 uM outside and 0.2609 pM at 0.40 uM",
+  "err": 1.6989076812023995e-12,
+  "note": "PMAT's Km for dopamine is 406 uM (Duan & Wang 2010) against 0.04 uM outside, a ten-thousandth, so uptake-2 cannot saturate and the whole problem is linear. That is worth more than it looks: the uptake permeability is the least certain number in this layer, and linearity means it sets no shape and no ratio, only the absolute level."
+ },
+ {
+  "claim": "Every dopamine molecule taken up is accounted for",
+  "pass": true,
+  "result": "in 1.009818 uM/s, out 1.009818 uM/s (MAO 98.60%, back out through uptake-2 0.00%, autoxidation 1.40%)",
+  "err": 1.466638746499209e-13,
+  "note": "This is the receipt for the balance projection in solveDopamine, not for the sweeps. Dopamine diffuses 1.1e+7 times faster than it is removed on this grid, so Gauss-Seidel stalls on the one mode that sets the overall level and the field drifts several per cent off balance however long it sweeps. Total uptake equals total removal exactly, and that is a single number, so the solver imposes it in closed form instead of iterating toward it; the correction here was 0.1295%. The sweeps ran 10000 passes, ending with a per-sweep change of 5.265e-8. Cytosolic dopamine comes out 0.039478 uM, 98.69% of the 0.04 uM outside."
+ },
+ {
+  "claim": "Cytosolic dopamine is nearly uniform, so the spine heads are not dopamine hotspots",
+  "pass": true,
+  "result": "spread 0.441% of the mean across 17927 voxels (min 0.986513, max 0.990867 per uM outside); dopamine's own diffusion length 326 um, against which a 40 um cell should vary by of order 1.50%",
+  "err": null,
+  "note": "A spine head has the highest surface-to-volume ratio in the cell, so the obvious guess is that it takes dopamine up fastest and sits in a dopamine hotspot. It does take up fastest per unit volume, and it makes no difference: dopamine diffuses hundreds of micrometres before anything consumes it, so the head's extra intake is shared with the whole cell within milliseconds. The peroxide map is therefore set by where the mitochondria are, not by where the dopamine came in."
+ },
+ {
+  "claim": "A spine head is its own peroxide microdomain, and the solver says so without being told",
+  "pass": true,
+  "result": "head sits at 5.45% of the shaft (head 2.342e-5 uM, neck 1.640e-4 uM, shaft 4.301e-4 uM); the leaky-cable estimate for the same 2D slice gives 6.71% and for a 3D spine 2.27%",
+  "err": 0.18880655031713037,
+  "note": "The head makes no peroxide of its own, because no mitochondrion fits inside a 0.5 um head, so everything it sees has to come up a 0.12 um neck. Peroxide's diffusion length is 0.4223 um, so the neck is 1.18 length constants long and attenuates on its own before the head's removal gets a say. Treating the neck as a plain resistor, which is the obvious thing to do, gives 8.71% and is wrong for that reason. The cable estimate accounts for this geometry to within a quarter, and its ceilings are still wrong: it has no term for the head's own depth, which the next check shows is worth as much as the neck. Solved in 5797 sweeps to 9.977e-11 over 45206 voxels, 12 voxels across the neck."
+ },
+ {
+  "claim": "The head-to-shaft ratio does not depend on the grid",
+  "pass": true,
+  "result": "h=0.04 um: 5.80%; h=0.02 um: 5.53%; h=0.01 um: 5.45%",
+  "err": 0.05073610101925057,
+  "note": "At 0.01 um the neck is 12 voxels across. The whole-cell grid of 0.05 um puts 2.4 across it, which is why the spine answer is taken here and not there. The ratio is still drifting down a little as the grid shrinks, so read it as about 5%, not as 5.45%."
+ },
+ {
+  "claim": "The neck and the head's own depth isolate the head by about four times each, and they multiply",
+  "pass": true,
+  "result": "head at 5.18% of the shaft as measured; take the neck away and it is 25.96%, so the neck is worth 5.01x and the head's own depth 3.85x, against 19.3x in total. Shorten the head to 0.21 um with no neck and it reaches 50.1%",
+  "err": 0,
+  "note": "This is the answer to the question the section was built to ask, and it is not the one the neck-as-a-cable picture predicts. Peroxide's diffusion length is 0.4223 um. The neck is 0.5 um long, 1.18 length constants, and the head is 0.5 um deep, another 1.18. So the head is a dead end about as deep as peroxide travels, and it attenuates itself about as hard as the neck attenuates it. Either leg of the path alone would make it a microdomain. The practical consequence is that neck geometry is the wrong knob: widening the neck to 0.8 um, wider than the head it feeds, only lifts the head from 5.4% to 10.3%, and with the measured neck in place no head depth at all gets it past about 19%. The head stops being a microdomain only if the neck goes AND the head is shallower than 0.21 um, which is not a striatal spine any more."
+ },
+ {
+  "claim": "Marching the dopamine equation in time does not move the solved field",
+  "pass": true,
+  "result": "4,000 explicit steps at dt 1.111e-5 s (t = 0.044444 s) move the solved field by at most 0.03724%",
+  "err": 0.00037235899507804366,
+  "note": "The page solves dopamine directly instead of marching it, because dopamine equilibrates about a million steps more slowly than peroxide does at a step size peroxide's diffusion sets. This check is the receipt: the directly solved field is a fixed point of the same explicit equation."
+ },
+ {
+  "claim": "D1 and D2 neurons differ, but by only a few per cent in anything this section can see",
+  "pass": true,
+  "result": "cytosolic dopamine D1 0.039530 uM vs D2 0.039493 uM (0.09% apart); mean H2O2 D1 0.0261 pM vs D2 0.0262 pM (0.35%); 14 vs 14 spines in section",
+  "err": null,
+  "note": "Gagnon 2017 measured soma diameter 14.3 vs 15.0 um and spine density 6.4 vs 6.6 per 10 um, a 5% and a 3% difference, and those are the only two of their numbers a cross-section can use. Their big finding, total dendritic length 1.48 vs 1.08 mm, is 37% and is a whole-cell property: a single cross-section cannot represent it at all. So the switch is here and it barely moves the maps, which is the honest answer rather than a reason to leave it out."
+ },
+ {
+  "claim": "Solving the steady state and marching to it give the same answer",
+  "pass": true,
+  "result": "mean H2O2 3.4874 pM marched, 3.4572 pM solved, over 2626 voxels; the direct solve took 181 sweeps to 8.819e-14",
+  "err": 0.02439392850334806,
+  "note": "Two different numerical methods on two different formulations of the same problem. The direct solve holds glutathione at its resting level instead of depleting it, which drops the GPx feedback, and GPx carries 0.7% of the removal here, so that is the size of disagreement to expect. The direct solve is what makes a 10 nm grid affordable, and this is the receipt for trusting it there."
+ },
+ {
+  "claim": "The head is big enough to resolve and the neck is not, so the microdomain is visible in principle",
+  "pass": true,
+  "result": "PSF FWHM 182 nm against a head 500 nm across and a neck 120 nm across; head and shaft centres sit 1.15 um apart, 6.3 PSF widths",
+  "err": null,
+  "note": "So the geometry is on the right side of the diffraction limit: a head is wider than the blur and sits several blur widths off the shaft, while the neck that makes it a microdomain is not resolvable at all. The contrast is 18-fold and in the direction a microscope reads most easily, a dark spot beside a bright one. None of which makes it imageable: this page's resting peroxide is a millionfold below the photon floor, and the head is 18 times dimmer again. The spine is the thing to point a microscope at, and it is not the thing a microscope can currently see."
+ },
+ {
+  "claim": "Holding cytosolic dopamine well-mixed costs a tenth of a per cent, so the page does",
+  "pass": true,
+  "result": "against a field swept 8,000 times, holding dopamine uniform is off by 0.229% at the worst voxel and 0.166% on average; the peroxide map built on it differs by 0.228% at its worst voxel. The swept solve took 2349 ms and the uniform one 2 ms on this grid, and the page rebuilds on every slider move.",
+  "err": 0.002292856063679164,
+  "note": "This is the one place the page trades accuracy for speed, so it is measured rather than asserted. The trade is cheap because dopamine's diffusion length is 326 um against a 40 um cell: nothing in the cell consumes dopamine fast enough to hold a gradient, so the solved field is uniform to 0.18% of its own mean and the sweeps are refining a variation that is already smaller than the width of the colour scale. The uptake permeability that sets the level is itself known only to a factor of three. What the sweeps cannot be skipped for is the level, which is a single number fixed by total uptake equalling total removal, and that is imposed in closed form rather than iterated toward."
+ }
+]
