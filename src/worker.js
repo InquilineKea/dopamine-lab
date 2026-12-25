@@ -1,5 +1,5 @@
 import {simulate,defaults,buffers,spikeWindow as window4,train} from './model.js';
-const spikeWindow=(p,v,e)=>{const w=window4(p,v,e),t=train(p.firing,p.drive);w.train={onset:Array.from(t.onset),spikes:Array.from(t.spikes),start:t.start,period:t.period};return w;};
+const spikeWindow=(p,v,e)=>{const w=window4(p,v,e),t=train(p.firing,p.drive);const plain=t=>({onset:Array.from(t.onset),spikes:Array.from(t.spikes),start:t.start,period:t.period});w.train=plain(t);w.rest=plain(train());return w;};
 let referenceCache=new Map();
 const referenceParams=(p)=>({duration:p.duration,recovery:p.recovery,oxidation:p.oxidation,adduction:p.adduction,diffusion:p.diffusion,neuron:p.neuron});
 const reference=(p)=>{const key=JSON.stringify(referenceParams(p));if(!referenceCache.has(key)){const run=simulate(referenceParams(p));run.electro=spikeWindow(run.params,run.series[0].v,run.series[0].e);referenceCache.set(key,run);}return referenceCache.get(key);};
