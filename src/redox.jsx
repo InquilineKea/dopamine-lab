@@ -1,11 +1,11 @@
 import React,{useState} from 'react';
 import {Button} from '@devin/ds-kit';
-import {LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer,ReferenceLine} from 'recharts';
+import {LineChart,Line,Legend,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer,ReferenceLine} from 'recharts';
 import {R,redoxEvidence,phaseFactors,peroxideKernel} from './redox.js';
-const fmt=x=>Number.isFinite(x)?x.toLocaleString('en-US',{maximumSignificantDigits:4}):'—';
+const fmt=x=>!Number.isFinite(x)?'—':x!==0&&Math.abs(x)<1e-3?x.toExponential(2):x.toLocaleString('en-US',{maximumSignificantDigits:4});
 const save=(name,body,type='application/json')=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([body],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
 function Plot({rows,keys,ylabel,x='hour',xlabel='Hours'}){
- return <div style={{height:260,minWidth:0}} role="img" aria-label={ylabel}><ResponsiveContainer width="100%" height="100%"><LineChart data={rows} margin={{top:12,right:18,bottom:20,left:12}}><CartesianGrid stroke="var(--border)" strokeDasharray="3 3"/><XAxis dataKey={x} type="number" domain={['dataMin','dataMax']} label={{value:xlabel,position:'insideBottom',offset:-12}} tick={{fontSize:11}}/><YAxis tickFormatter={fmt} width={65} tick={{fontSize:11}}/><Tooltip formatter={fmt}/>{keys.map(([k,l,c])=><Line key={k} dataKey={k} name={l} stroke={c} dot={false} isAnimationActive={false} strokeWidth={2}/>)}</LineChart></ResponsiveContainer></div>;
+ return <div style={{height:260,minWidth:0}} role="img" aria-label={ylabel}><ResponsiveContainer width="100%" height="100%"><LineChart data={rows} margin={{top:12,right:18,bottom:20,left:12}}><CartesianGrid stroke="var(--border)" strokeDasharray="3 3"/><XAxis dataKey={x} type="number" domain={['dataMin','dataMax']} label={{value:xlabel,position:'insideBottom',offset:-12}} tick={{fontSize:11}}/><YAxis tickFormatter={fmt} width={65} tick={{fontSize:11}}/><Tooltip formatter={fmt} allowEscapeViewBox={{x:false,y:false}}/><Legend verticalAlign="top" height={24} wrapperStyle={{fontSize:11}}/>{keys.map(([k,l,c])=><Line key={k} dataKey={k} name={l} stroke={c} dot={false} isAnimationActive={false} strokeWidth={2}/>)}</LineChart></ResponsiveContainer></div>;
 }
 const accent='var(--accent)',warn='var(--warning)',muted='var(--text-muted)';
 export function RedoxTab({run,p,slowResult,onRun,busy,stale}){
@@ -36,7 +36,7 @@ export function RedoxTab({run,p,slowResult,onRun,busy,stale}){
  {!r?<p className="empty">Run to compare adaptive defenses with an otherwise matched NRF2-off control.</p>:<div className={!fresh?'stale':''}>
  {!fresh&&<p role="status" className="warning">Previous slow result shown. Run again for the current controls.</p>}
  <p>Completed: {r.cfg.hours} hours · {r.cfg.schedule} · step {r.dt} s. All below are model outputs, not measured damage.</p>
- <Plot rows={data} ylabel="Bouton retained damage equivalents" keys={[["b","Selected adaptation",accent],["control","NRF2 off",warn]]}/>
+ <h3>Bouton retained damage (µM damage equivalents)</h3><Plot rows={data} ylabel="Bouton retained damage equivalents" keys={[["b","Selected adaptation",accent],["control","NRF2 off",warn]]}/>
  <div className="two-columns"><div><h3>Peroxide (µM)</h3><Plot rows={data} ylabel="Bouton hydrogen peroxide" keys={[["h","Selected adaptation",accent],["controlH","NRF2 off",warn]]}/></div><div><h3>Functional fractions</h3><Plot rows={data} ylabel="Mitochondria and adaptive defense fractions" keys={[["mito","Mitochondrial function",accent],["defense","Delayed defense expression",warn],["atp","ATP",muted]]}/></div></div>
  <h3>α-Synuclein pools (µM monomer equivalents)</h3><Plot rows={data} ylabel="Alpha synuclein pools" keys={[["synMon","Soluble",muted],["synDrop","Condensed",accent],["synOlig","Oligomers",warn],["synFibril","Fibrillar","#e5484d"]]}/>
  <table><thead><tr><th>Final quantity</th><th>Selected adaptation</th><th>NRF2 off</th></tr></thead><tbody>{[['b','Bouton retained damage (µM eq.)'],['ironSoma','Unbound somatic iron (µM)'],['pigmentSoma','New somatic pigment (µM eq.)'],['mito','Mitochondrial fraction'],['defense','Induced defense fraction']].map(([k,l])=><tr key={k}><td>{l}</td><td>{fmt(r.final[k])}</td><td>{fmt(ref.final[k])}</td></tr>)}</tbody></table>

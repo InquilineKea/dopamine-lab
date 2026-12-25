@@ -27,112 +27,112 @@ TAP version 13
 # Subtest: finite-volume tree diffusion conserves total amount and nonnegativity
 ok 1 - finite-volume tree diffusion conserves total amount and nonnegativity
   ---
-  duration_ms: 17.541857
+  duration_ms: 13.105661
   ...
 # Subtest: uniform concentration and exact local backward-Euler reaction
 ok 2 - uniform concentration and exact local backward-Euler reaction
   ---
-  duration_ms: 1.852448
+  duration_ms: 1.84748
   ...
 # Subtest: baseline exactly reproduces the matched default run
 ok 3 - baseline exactly reproduces the matched default run
   ---
-  duration_ms: 16422.746337
+  duration_ms: 15940.108919
   ...
 # Subtest: high dopamine and low VMAT increase damage under reference assumptions
 ok 4 - high dopamine and low VMAT increase damage under reference assumptions
   ---
-  duration_ms: 17783.17579
+  duration_ms: 16670.46588
   ...
 # Subtest: route-specific defenses have expected directional effects
 ok 5 - route-specific defenses have expected directional effects
   ---
-  duration_ms: 30975.714361
+  duration_ms: 30867.978983
   ...
 # Subtest: all modeled states stay finite and nonnegative under severe perturbation
 ok 6 - all modeled states stay finite and nonnegative under severe perturbation
   ---
-  duration_ms: 6329.148054
+  duration_ms: 5144.941401
   ...
 # Subtest: temporal refinement changes endpoint burden by less than 2%
 ok 7 - temporal refinement changes endpoint burden by less than 2%
   ---
-  duration_ms: 28213.542061
+  duration_ms: 21907.45459
   ...
 # Subtest: spatial refinement preserves geometry and converges endpoint bouton burden
 ok 8 - spatial refinement preserves geometry and converges endpoint bouton burden
   ---
-  duration_ms: 24585.336735
+  duration_ms: 18621.29994
   ...
 # Subtest: damage route accounting closes and turnover is a sink
 ok 9 - damage route accounting closes and turnover is a sink
   ---
-  duration_ms: 6961.610809
+  duration_ms: 4665.88153
   ...
 # Subtest: analytic reach responds to diffusion and detoxification
 ok 10 - analytic reach responds to diffusion and detoxification
   ---
-  duration_ms: 0.807932
+  duration_ms: 0.566133
   ...
 # Subtest: dopamine neuron model pacemakes, bursts and enters depolarization block
 ok 11 - dopamine neuron model pacemakes, bursts and enters depolarization block
   ---
-  duration_ms: 3260.240436
+  duration_ms: 1944.158134
   ...
 # Subtest: medium spiny neuron model is silent at rest and fires with drive
 ok 12 - medium spiny neuron model is silent at rest and fires with drive
   ---
-  duration_ms: 136.021917
+  duration_ms: 80.006274
   ...
 # Subtest: tonic firing gives nanomolar striatal dopamine and release balances reuptake
 ok 13 - tonic firing gives nanomolar striatal dopamine and release balances reuptake
   ---
-  duration_ms: 22816.804088
+  duration_ms: 16212.885061
   ...
 # Subtest: quantal kernel conserves molecules without uptake and uses D* = D/λ²
 ok 14 - quantal kernel conserves molecules without uptake and uses D* = D/λ²
   ---
-  duration_ms: 586.470172
+  duration_ms: 347.212313
   ...
 # Subtest: silenced mode ignores the stored injected current
 ok 15 - silenced mode ignores the stored injected current
   ---
-  duration_ms: 2799.434133
+  duration_ms: 1920.970762
   ...
 # Subtest: onset spikes of depolarization block are not replayed
 ok 16 - onset spikes of depolarization block are not replayed
   ---
-  duration_ms: 765.936486
+  duration_ms: 689.129132
   ...
 # Subtest: repeating the settled spike pattern adds no interval that the membrane model does not produce
 ok 17 - repeating the settled spike pattern adds no interval that the membrane model does not produce
   ---
-  duration_ms: 767.47744
+  duration_ms: 675.374909
   ...
 # Subtest: spine signaling: dopamine timing sets the sign of plasticity in D1 and D2 neurons
 ok 18 - spine signaling: dopamine timing sets the sign of plasticity in D1 and D2 neurons
   ---
-  duration_ms: 2612.397954
+  duration_ms: 2067.952013
   ...
 # Subtest: spine geometry: measured necks and heads change the calcium transient and the plasticity outcome
 ok 19 - spine geometry: measured necks and heads change the calcium transient and the plasticity outcome
   ---
-  duration_ms: 883.910344
+  duration_ms: 703.980422
   ...
 # Subtest: quinone fate reproduces the da-detox-qc network at pH 7.4 and follows pH
 ok 20 - quinone fate reproduces the da-detox-qc network at pH 7.4 and follows pH
   ---
-  duration_ms: 25472.519745
+  duration_ms: 20708.450713
   ...
 # Subtest: multi-compartment SNc neuron: geometry, pacemaking, propagation, bursts, silencing and coupling to release
 ok 21 - multi-compartment SNc neuron: geometry, pacemaking, propagation, bursts, silencing and coupling to release
   ---
-  duration_ms: 33173.972588
+  duration_ms: 27353.808478
   ...
 # Subtest: extended redox mechanisms: off is identical, binding, partition, conservation, slow solver and adaptation
 ok 22 - extended redox mechanisms: off is identical, binding, partition, conservation, slow solver and adaptation
   ---
-  duration_ms: 8559.690143
+  duration_ms: 8049.888769
   ...
 1..22
 # tests 22
@@ -142,4 +142,4 @@ ok 22 - extended redox mechanisms: off is identical, binding, partition, conserv
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 233257.526777
+# duration_ms 194690.124617

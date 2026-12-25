@@ -61,7 +61,7 @@ function initialParams(){
  if([0,120,300,600].includes(q.recovery))out.recovery=q.recovery;
  if(['all','soma','boutons'].includes(q.source))out.source=q.source;
  if(['tonic','burst','silent'].includes(q.firing))out.firing=q.firing;if(neurons.includes(q.neuron))out.neuron=q.neuron;if(['one','multi'].includes(q.membrane))out.membrane=q.membrane;
- if(q.feedback===1)out.feedback=1;return out;
+ if(q.feedback===1)out.feedback=1;if(q.extended===1)out.extended=1;if(q.condensate===0)out.condensate=0;return out;
  }catch{return {...defaults,vmat:.5,firing:'burst'};}
 }
 function download(name,content,type='application/json'){const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
@@ -141,7 +141,7 @@ function App(){
  const ratio=run?run.final.b/base.final.b:0;
  const local=run?.frames[frame];
  const dataField=['g','atp','nad'].includes(field)?field:field;
- function exportRun(){download('dopamine-experiment.json',JSON.stringify({version:'1.0',warning:'Illustrative uncalibrated model. Not a medication-risk prediction.',params:run.params,dt:run.dt,geometry:run.geom.nodes,series:run.series,referenceSeries:base.series,fluxes:run.flux,slowExperiment:slowResult,counterfactuals:cf,sensitivity},null,2));}
+ function exportRun(){download('dopamine-experiment.json',JSON.stringify({version:'1.0',warning:'Illustrative uncalibrated model. Not a medication-risk prediction.',params:run.params,dt:run.dt,geometry:run.geom.nodes,series:run.series,referenceSeries:base.series,fluxes:run.flux,slowExperiment:slowResult&&slowResult.input===JSON.stringify(run.params)?slowResult:null,counterfactuals:cf,sensitivity},null,2));}
  function exportCSV(){const keys=Object.keys(run.series[0]);download('dopamine-timecourse.csv',keys.join(',')+'\n'+run.series.map(r=>keys.map(k=>r[k]).join(',')).join('\n'),'text/csv');}
  async function share(){const u=location.origin+location.pathname+'#'+encodeURIComponent(JSON.stringify(p));try{await navigator.clipboard.writeText(u);setNotice('Scenario link copied');}catch{location.hash=encodeURIComponent(JSON.stringify(p));setNotice('Scenario saved in address bar');}setTimeout(()=>setNotice(''),3500);}
  return <TooltipProvider><div className="app"><header className="topbar"><div className="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M8 14h7l6-8m-6 8 6 8M7 14 3 5m4 9-4 9" fill="none" stroke="currentColor" strokeWidth="1.5"/><circle cx="8" cy="14" r="4" fill="currentColor"/><circle cx="21" cy="6" r="2" fill="currentColor"/><circle cx="21" cy="22" r="2" fill="currentColor"/></svg><div><strong>Dopamine lab</strong><span>Spatial redox workbench</span></div></div><div className="header-right"><span className="tag">Research sandbox · v1.0</span><Button variant="ghost" size="sm" onClick={share}>Copy scenario link</Button><Button size="sm" variant="secondary" disabled={!run||busy||stale} onClick={exportRun}>Export run</Button></div></header>
