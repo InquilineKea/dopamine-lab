@@ -4,6 +4,7 @@ import {simulateMSN,msnModel,daModel} from './electro.js';
 import morph from './morphologies.js';
 const num=(x)=>!Number.isFinite(x)?'—':x===0?'0':Math.abs(x)<.001?x.toExponential(2):x.toLocaleString('en-US',{maximumFractionDigits:3});
 const SITE=602.2/K.rho; // molecules per µM in the tissue share of one release site
+const pct=x=>{const r=(100*x).toFixed(0);return `${r==='-100'&&x>-1?(100*x).toFixed(1):r}%`;};
 function Trace({rows,keys,height=150,unit,label,floor,minSpan=0}){
  const W=760,H=height,L=52,B=22,T=10,xs=rows.map(r=>r.t),x0=xs[0],x1=xs[xs.length-1];let lo=Infinity,hi=-Infinity;
  for(const r of rows)for(const [k] of keys){const v=r[k];if(v<lo)lo=v;if(v>hi)hi=v;}
@@ -13,7 +14,7 @@ function Trace({rows,keys,height=150,unit,label,floor,minSpan=0}){
   <line x1={L} y1={H-B} x2={W-8} y2={H-B} stroke="var(--border)"/><line x1={L} y1={T} x2={L} y2={H-B} stroke="var(--border)"/>
   {keys.map(([k,color,dash])=><polyline key={k} fill="none" stroke={color} strokeWidth="1.3" strokeDasharray={dash} points={rows.map(r=>`${X(r.t).toFixed(1)},${Y(r[k]).toFixed(1)}`).join(' ')}/>)}
   <text x={L-6} y={T+8} textAnchor="end">{num(hi)}</text><text x={L-6} y={H-B} textAnchor="end">{num(lo)}</text><text x={8} y={H/2} transform={`rotate(-90 8 ${H/2})`} textAnchor="middle">{unit}</text>
-  {[0,.25,.5,.75,1].map(f=><text key={f} x={X(x0+f*(x1-x0))} y={H-6} textAnchor="middle">{(x0+f*(x1-x0)).toFixed(1)} s</text>)}
+  {[0,.25,.5,.75,1].map(f=><text key={f} x={X(x0+f*(x1-x0))} y={H-6} textAnchor={f===1?"end":"middle"}>{(x0+f*(x1-x0)).toFixed(1)} s</text>)}
  </svg>;
 }
 function Cycle({c,label}){
@@ -59,7 +60,7 @@ export function FiringTab({run,base,p}){
   <p className="caption inset">Top: membrane potential (L-type Ca²⁺, SK, A-type and delayed-rectifier K⁺, fast Na⁺, Na⁺/K⁺ pump, Na⁺ and Ca²⁺ balance). Bottom: well-mixed striatal extracellular dopamine, integrated in 1 ms steps and plotted every 5 ms, solid for the experiment and dashed for the reference; each spike adds P<sub>r</sub>·N₀·ρ/α = {num(1000*K.fRel*K.vref/K.alphaStr)} nM at the reference store, cleared by DAT (V<sub>max</sub> {K.vmaxStr} µM/s, K<sub>m</sub> {K.kmStr} µM). Injected current {p.firing==='silent'?-.2:p.drive} µA/cm² is a density on this compartment, not a whole-cell pA value.</p></section>
  <section className="panel"><div className="panel-heading"><div><h2>Dopamine flux through each step of the cycle</h2><p>Mean over the challenge in terminal boutons · µM/s and molecules/s per release site</p></div><div className="toggle"><button className={shown==='run'?'on':''} onClick={()=>setShown('run')}>Experiment</button><button className={shown==='base'?'on':''} onClick={()=>setShown('base')}>Reference</button></div></div>
   <Cycle c={c} label={shown}/>
-  <div className="table-scroll inset"><table><thead><tr><th>Step</th><th>Experiment µM/s</th><th>Reference µM/s</th><th>Experiment molecules/s</th><th>Change</th></tr></thead><tbody>{rows.map(([k,l])=><tr key={k}><td>{l}</td><td>{num(run.flux.cycle[k])}</td><td>{num(base.flux.cycle[k])}</td><td>{num(run.flux.cycle[k]*SITE)}</td><td>{base.flux.cycle[k]>0?`${(100*(run.flux.cycle[k]/base.flux.cycle[k]-1)).toFixed(0)}%`:'—'}</td></tr>)}</tbody></table></div>
+  <div className="table-scroll inset"><table><thead><tr><th>Step</th><th>Experiment µM/s</th><th>Reference µM/s</th><th>Experiment molecules/s</th><th>Change</th></tr></thead><tbody>{rows.map(([k,l])=><tr key={k}><td>{l}</td><td>{num(run.flux.cycle[k])}</td><td>{num(base.flux.cycle[k])}</td><td>{num(run.flux.cycle[k]*SITE)}</td><td>{base.flux.cycle[k]>0?pct(run.flux.cycle[k]/base.flux.cycle[k]-1):'—'}</td></tr>)}</tbody></table></div>
   <p className="caption inset">Terminal concentrations follow Best et al. (2009): amount per tissue share of one release site, 1/ρ = {(1/K.rho).toFixed(1)} µm³, so 1 µM = {num(SITE)} molecules. Synthesis ({num(27.3)} µM/h) and MAO (10 /h) are Best's steady-state values; release and reuptake use Dreyer et al. (2010) and Rice &amp; Cragg (2008). Vesicle leak and VMAT2 uptake nearly cancel, so their difference, not either number, is the net loading.</p></section>
  <section className="panel"><div className="panel-heading"><div><h2>How far does one released quantum spread?</h2><p>Rice &amp; Cragg (2008) point-source solution · D = {K.Dfree} µm²/s at 37 °C · Q = {K.q.toLocaleString()} molecules</p></div></div>
   <div className="table-scroll inset"><table><thead><tr><th>Distance</th><th>Striatum peak</th><th>Time to peak</th><th>Striatum peak, no DAT</th><th>SNc peak</th></tr></thead><tbody>{[.5,1,2,5,10].map(r=>{const a=peak(r,'str',p.dat),n=peak(r,'str',0),s=peak(r,'snc',p.dat);return <tr key={r}><td>{r} µm</td><td>{num(a[0])} µM</td><td>{num(1000*a[1])} ms</td><td>{num(n[0])} µM</td><td>{num(s[0])} µM</td></tr>;})}</tbody></table></div>
