@@ -38,7 +38,7 @@ export function nigraGeometry(){
 // the distal axon compartment crosses −5 mV; soma holds the somatic crossings.
 export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000,d2:d2gain=1}={}){
  const G=nigraGeometry(),n=G.n,S=G.sections,F=()=>new Float64Array(n);
- const v=F().fill(-63),m=F(),h=F(),k=F(),a=F(),b=F(),l=F(),hc=F(),ca=F().fill(.12),g=F(),rhs=F(),last=F().fill(-1e4),cap=F(),link=F(),par=new Int32Array(n),ax=new Uint8Array(n);
+ const v=F().fill(-63),m=F(),h=F(),k=F(),a=F(),b=F(),l=F(),hc=F(),ca=F().fill(.12),g=F(),rhs=F(),last=F().fill(-1e4),gn=F(),gl=F(),cap=F(),link=F(),par=new Int32Array(n),ax=new Uint8Array(n);
  const i0=idx(-63);for(let i=0;i<n;i++){m[i]=T.m[i0];h[i]=T.h[i0];k[i]=T.k[i0];a[i]=T.a[i0];b[i]=T.b[i0];l[i]=T.l[i0];hc[i]=T.hcn[i0];cap[i]=S[i].cap;link[i]=S[i].link;par[i]=S[i].parent;ax[i]=S[i].branch>=58?1:0;}
  const spikes=[],soma=[],trace=[],steps=Math.round((duration+warmup)/DT),recEvery=record?Math.max(1,Math.round(record/DT)):0;
  let localDA=0,d2=0,naCharge=0;
@@ -52,12 +52,12 @@ export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000
    const k2=k[i]*k[i];
    if(ax[i]){
     const na=90*m[i]*m[i]*m[i]*h[i],gK=38*k2*k2;
-    if(count)naCharge+=c*na*(55-vi)*DT;
+    gn[i]=c*na;
     g[i]=c*(1/DT+.034+na+gK)+link[i];rhs[i]=c*(vi/DT-.034*67+55*na-90*gK);
    }else{
     a[i]+=(T.a[x]-a[i])*.1175;b[i]+=(T.b[x]-b[i])*T.bRate[x];l[i]+=(T.l[x]-l[i])*.0645;hc[i]+=(T.hcn[x]-hc[i])*.00067;
     const na=28*m[i]*m[i]*m[i]*h[i],c3=ca[i]*ca[i]*ca[i],gK=18*k2*k2+1.1*a[i]*a[i]*a[i]*b[i]+.14*c3/(.015625+c3)+girk,gca=.045*l[i]*l[i],ih=.025*hc[i];
-    if(count)naCharge+=c*(na*(55-vi)-leakNa*vi)*DT;
+    gn[i]=c*na;gl[i]=c*leakNa;
     ca[i]+=DT*(gca*(115-vi)*.019-ca[i]/95);
     g[i]=c*(1/DT+.034+na+gK+gca+ih+leakNa)+link[i];rhs[i]=c*(vi/DT-.034*67+55*na-90*gK+115*gca-35*ih);
    }
@@ -68,6 +68,8 @@ export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000
   for(let i=0;i<n;i++){
    const nv=(rhs[i]+(i?link[i]*v[par[i]]:0))/g[i];
    if(nv>=-5&&v[i]<-5&&now-last[i]>2&&(i===0||i===G.axon)){last[i]=now;if(i===0){localDA+=1;if(count)soma.push(t/1000);}else if(count)spikes.push(t/1000);}
+   // Na⁺ entry at the voltage the implicit step solved for, so it matches the current the cable equation used.
+   if(count)naCharge+=(gn[i]*(55-nv)-gl[i]*nv)*DT;
    v[i]=nv;
   }
   if(count&&recEvery&&j%recEvery===0)trace.push({t:t/1000,v:v[0],va:v[G.axon],vd:v[G.distal],ca:1000*ca[0]});
