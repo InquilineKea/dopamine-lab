@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {geometry,solveTree,workspace,simulate,defaults,reach,fields} from './model.js';
+import {geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow} from './model.js';
+import {simulateDA,simulateMSN} from './electro.js';
 const relative=(a,b)=>Math.abs(a-b)/Math.max(Math.abs(b),1e-12);
 test('finite-volume tree diffusion conserves total amount and nonnegativity',()=>{
  const g=geometry(),w=workspace(g.n),c=new Float64Array(g.n),zero=new Float64Array(g.n),out=new Float64Array(g.n);c[g.n-1]=100;
@@ -16,9 +17,9 @@ test('baseline exactly reproduces the matched default run',()=>{
  const a=simulate({}, {frames:false}),b=simulate(defaults,{frames:false});assert.deepEqual(a.series,b.series);assert.ok(a.final.b>0);
 });
 test('high dopamine and low VMAT increase damage under reference assumptions',()=>{
- const a=simulate({}, {frames:false}),more=simulate({load:3},{frames:false}),low=simulate({vmat:.2},{frames:false});
+ const a=simulate({}, {frames:false}),more=simulate({load:10},{frames:false}),low=simulate({vmat:.2},{frames:false});
  assert.ok(more.final.b>a.final.b);assert.ok(low.final.b>a.final.b);
- console.log('Endpoint burden: baseline / synthesis 3x / VMAT .2x',a.final.b,more.final.b,low.final.b);
+ console.log('Endpoint burden: baseline / synthesis 10x / VMAT .2x',a.final.b,more.final.b,low.final.b);
 });
 test('route-specific defenses have expected directional effects',()=>{
  const p={load:3,vmat:.3},a=simulate(p,{frames:false});
@@ -48,4 +49,26 @@ test('damage route accounting closes and turnover is a sink',()=>{
 });
 test('analytic reach responds to diffusion and detoxification',()=>{
  const a=reach(),b=reach({...defaults,diffusion:4}),c=reach({...defaults,nqo:0});assert.ok(Math.abs(b[0].L/a[0].L-2)<1e-10);assert.ok(c[1].L>a[1].L);
+});
+test('dopamine neuron model pacemakes, bursts and enters depolarization block',()=>{
+ const tonic=simulateDA({duration:10000,warmup:10000}),burst=simulateDA({duration:10000,warmup:10000,protocol:t=>(t%2000)<300?1e-3:0}),block=simulateDA({duration:10000,warmup:10000,protocol:()=>4e-3}),half=simulateDA({duration:10000,warmup:10000,dt:.01});
+ const inBurst=burst.spikes.filter(x=>(x*1000%2000)<300).length/1.5;
+ console.log('DA neuron Hz: pacemaker / within bursts / 4 µA/cm² / pacemaker at dt/2',tonic.rate,inBurst,block.rate,half.rate);
+ assert.ok(tonic.rate>=1&&tonic.rate<=5);assert.ok(inBurst>10&&inBurst<30);assert.ok(block.rate<1);assert.ok(Math.abs(half.rate-tonic.rate)<=.2);
+});
+test('medium spiny neuron model is silent at rest and fires with drive',()=>{
+ const rest=simulateMSN({duration:1000,drive:0}),driven=simulateMSN({duration:1000,drive:2});
+ assert.equal(rest.rate,0);assert.ok(driven.rate>5&&driven.rate<80);assert.ok(Math.max(...driven.trace.slice(0,5000).map(x=>x.v))>20);
+});
+test('tonic firing gives nanomolar striatal dopamine and release balances reuptake',()=>{
+ const r=simulate({}, {frames:false}),c=r.flux.cycle;console.log('Tonic striatal ECS µM, D1, D2 occupancy',r.final.e,r.final.d1,r.final.d2,'cycle µM/s',c);
+ assert.ok(r.final.e>.005&&r.final.e<.05);assert.ok(relative(c.dat+c.ecsLoss,c.release)<.02);assert.ok(r.final.d2>r.final.d1);
+ const quiet=simulate({firing:'silent'},{frames:false}),burst=simulate({firing:'burst'},{frames:false});
+ assert.ok(quiet.series[40].e<r.series[40].e/10);assert.ok(burst.flux.cycle.release>c.release);
+});
+test('quantal kernel conserves molecules without uptake and uses D* = D/λ²',()=>{
+ assert.ok(Math.abs(K.Dfree/K.lambdaStr**2-322)<1);
+ let total=0;const dr=.05,t=.002;for(let r=dr/2;r<60;r+=dr)total+=quantal(r,t,'str',0)*Math.exp(K.kNs*t)*4*Math.PI*r*r*dr;
+ assert.ok(relative(total*602.2*K.alphaStr,K.q)<1e-3);
+ const w=spikeWindow({...defaults,firing:'burst'});assert.ok(w.ecs.reduce((m,x)=>Math.max(m,x.e),0)>w.ecs[0].e);assert.ok(train().rate>0);
 });

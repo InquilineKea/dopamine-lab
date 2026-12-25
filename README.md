@@ -24,37 +24,50 @@ npm run build
 npm run preview -- --port 4173
 ```
 
-Tests: `npm test` (about one minute). No backend, accounts, analytics, or remote data fetching.
+Tests: `npm test` (about two minutes). No backend, accounts, analytics, or remote data fetching.
 
 ## What is implemented
 
-- 505 finite volumes on a branched cable plus lumped soma, 13 evolving fields.
-- Conservative implicit graph diffusion; local VMAT, DAT, vesicle leakage/release.
-- DAQ/aminochrome, DOPAL and peroxide damage pathways; three retained damage pools.
-- GSH, NQO1, GST, ALDH, ascorbate, peroxidases, ATP/NADPH and turnover controls.
-- Independent buffer knockouts/doublings/restoration; paired rate-sensitivity scenarios.
-- Source placement, challenge/recovery, spatial inspection, playback and CSV/JSON export.
-- Equations, all kinetic assumptions, model lineage, citations and intervention mapping in the app.
+- Reconstructed mouse SNc dopamine neurons (six, Henny et al. 2012 via NeuroMorpho.org and [neuron-explorer](https://github.com/InquilineKea/neuron-explorer)) as the diffusion domain, plus a schematic striatal terminal sample. About 1,000 finite volumes for the default cell, 13 evolving fields.
+- Action potentials from the Kuznetsova et al. (2010) dopamine neuron conductances (ModelDB 127507) in one compartment: pacemaker, burst and silenced patterns, injected current. Spikes trigger quantal release.
+- Published transport constants: dopamine D = 763 µm²/s at 37 °C; extracellular D* = D/λ² (322 µm²/s striatum, 306 µm²/s SNc); DAT Vmax 4.1 µM/s, Km 0.21 µM; release probability 6%, 3,000 molecules per release, 0.104 sites/µm³ (Rice & Cragg 2008; Dreyer et al. 2010). Cytosolic diffusion = free-solution value × 0.27 (Kao et al. 1993).
+- Flux through each step of the dopamine cycle (synthesis, VMAT2, leak, release, DAT, MAO, autoxidation, loss) in µM/s and molecules/s per release site; synthesis and MAO from Best et al. (2009) steady state.
+- Spike-resolved extracellular dopamine at 1 ms, the Rice & Cragg quantal point-source solution, and D1/D2 occupancy.
+- Postsynaptic medium spiny neurons: three reconstructed D2-type striatal MSNs with the McCarthy et al. (2011) membrane model. Readout only.
+- DAQ/aminochrome, DOPAL and peroxide damage pathways; three retained damage pools; GSH, NQO1, GST, ALDH, ascorbate, peroxidases, ATP/NADPH and turnover controls.
+- Buffer knockouts/doublings/restoration; paired rate-sensitivity scenarios; spatial inspection, playback, CSV/JSON export.
+- Equations, kinetic assumptions, citations and intervention mapping in the app.
 
 ## Scientific scope
 
-This is **not a validated whole-cell model or human medication-risk predictor**. Most effective redox and damage rate constants are illustrative. The software does not use the forum's proposed adducts-per-dose or lifespan forecasts. No medication dose or supplement efficacy is inferred.
+This is **not a validated whole-cell model or human medication-risk predictor**. Diffusion, release, reuptake and membrane parameters are published values; the redox and damage rate constants are illustrative. No medication dose or supplement efficacy is inferred, and the forum's adducts-per-dose or lifespan forecasts are not used.
 
-Best et al. (2009) provides selected VMAT/DAT kinetics; these are placed in a new illustrative spatial geometry and are not a reproduction of that model. Büchel et al. (2013), BioModels MODEL1302200000, and Muddapu & Chakravarthy (2021), ModelDB 265591, provide whole-cell modeling context. The full SBML/MATLAB models are linked in the application but are not ported. The detailed electrical, calcium, metabolic, glial and alpha-synuclein networks are omitted.
+Known approximations:
 
-All scenarios begin from the same pre-equilibrated reference, with new damage pools at zero. The GSH reserve is rescaled at t=0. Only dopamine synthesis and leakage multipliers stop after the challenge; VMAT/defense perturbations persist during recovery. A six-hour protein-turnover half-life has little effect over ten minutes.
+- The dopamine neuron membrane model is a one-compartment reduction of a three-compartment model. An isolated soma with the published somatic A-current density is silent, so the published proximal-dendrite A-current parameters are used. Voltage does not propagate along the morphology; every spike is assumed to reach every release site.
+- The reconstructions stop in the midbrain. The striatal terminal sample is schematic and is not connected to the soma by diffusion.
+- Extracellular dopamine is one well-mixed pool per region at the 0.25 s chemistry step; millisecond transients are computed separately with the vesicular store held fixed.
+- Terminal concentrations follow Best et al.: amounts per tissue share of one release site. The same numbers are used as local cytosolic concentrations for the oxidation chemistry.
+- Somatodendritic release uses one tenth of the terminal release fraction (assumed). Quinone, aminochrome and DOPAL diffusion are set equal to dopamine; GSH and H2O2 coefficients are estimates that were not checked against primary sources.
+- No D2 autoreceptor feedback on firing or synthesis, no reverse DAT transport, and dopamine does not alter the MSN.
+- With Best's synthesis rate, total dopamine turns over in hours, so a tenfold synthesis increase changes a five-minute run far less than a VMAT2 reduction does.
 
-Quinone submicron hotspots are not resolved by the 2 µm grid. The reach table is an analytic infinite-cable approximation using assumed uniform low-concentration rates, not molecule survival probabilities or measured brain diffusion distances.
+Büchel et al. (2013), BioModels MODEL1302200000, and Muddapu & Chakravarthy (2021), ModelDB 265591, provide whole-cell modeling context and are linked in the app but not ported.
+
+All scenarios begin from the same reference after 600 s of pacemaker pre-equilibration, with damage pools at zero. Synthesis, leakage, firing pattern and injected current return to reference after the challenge; other changes persist.
 
 ## Numerics
 
-Backward Euler finite-volume tree solver, 0.25 s steps, lagged nonlinear sinks, sequential transfers. Stiff fast-species reaction sinks are solved jointly with diffusion. No post-hoc nonnegative clipping. Diffusion conserves volume-weighted amount at branches and sealed ends. Source/sink biology is intentionally open-system.
+Chemistry: backward Euler finite-volume tree solver, 0.25 s steps, lagged nonlinear sinks, sequential transfers, no nonnegative clipping. Extracellular pools: backward Euler with the saturable DAT term solved exactly. Membrane models: exponential Euler for gates, forward Euler for voltage, 0.02 ms (dopamine neuron) and 0.01 ms (MSN); one 20 s spike window is repeated.
 
-Ten tests cover conservation, uniform concentrations, positivity at severe perturbations, deterministic reference, expected directional responses, route accounting and endpoint convergence. Observed endpoint discrepancies: 0.67% after temporal refinement (0.25 → 0.125 s, combined stress); 0.0053% after spatial refinement (2 → 1 µm, bouton source). These are numerical checks, not biological validation.
+Fourteen tests (`npm test`, about two minutes; output in `test-results.txt`) cover conservation, uniform states, positivity, reference reproducibility, pathway directions, route accounting, time and space convergence, pacemaking/bursting/depolarization block, MSN firing, tonic extracellular dopamine with release balanced by reuptake, and molecule conservation of the quantal kernel. These are numerical checks, not biological validation.
 
 ## Structure
 
-- `src/model.js`: geometry, equations, solver, metrics, analytic reach.
+- `src/model.js`: morphology import, equations, solver, spike trains, metrics, analytic reach and quantal kernel.
+- `src/electro.js`: dopamine neuron and medium spiny neuron membrane models.
+- `src/morphologies.js`: reduced SWC reconstructions.
+- `src/panels.jsx`: firing, flux-cycle, spillover and MSN views.
 - `src/worker.js`: simulation, matched reference, buffer experiments and sensitivity.
 - `src/main.jsx`: workbench and documentation.
 - `src/sources.js`: citations, parameters and intervention mapping.
