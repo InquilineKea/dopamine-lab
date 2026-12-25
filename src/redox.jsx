@@ -11,7 +11,7 @@ const accent='var(--accent)',warn='var(--warning)',muted='var(--text-muted)';
 export function RedoxTab({run,p,slowResult,onRun,busy,stale}){
  const [cfg,setCfg]=useState({hours:24,schedule:'constant'}),[time,setTime]=useState(2.2);
  const r=slowResult?.run,ref=slowResult?.control;
- const fresh=r&&JSON.stringify(r.cfg)===JSON.stringify(cfg)&&slowResult.input===JSON.stringify(p);
+ const fresh=r&&JSON.stringify(r.cfg)===JSON.stringify(cfg)&&slowResult.input===JSON.stringify(p)&&!stale&&!busy;
  const f=phaseFactors(run.final.synDrop,p),hk=1.5*p.prx+.4*p.gpx*p.gsh+.1*p.cat+.001*p.iron*p.adduction;
  const radial=Array.from({length:61},(_,i)=>({r:i*5,ecs:peroxideKernel(i*5,time),cyto:peroxideKernel(i*5,time,R.hCyto*p.diffusion*p.hDiff,hk)}));
  const data=r?.series.map((a,i)=>({...a,control:ref.series[i]?.b,controlH:ref.series[i]?.h}));
@@ -38,7 +38,7 @@ export function RedoxTab({run,p,slowResult,onRun,busy,stale}){
  <p>Completed: {r.cfg.hours} hours · {r.cfg.schedule} · step {r.dt} s. All below are model outputs, not measured damage.</p>
  <Plot rows={data} ylabel="Bouton retained damage equivalents" keys={[["b","Selected adaptation",accent],["control","NRF2 off",warn]]}/>
  <div className="two-columns"><div><h3>Peroxide (µM)</h3><Plot rows={data} ylabel="Bouton hydrogen peroxide" keys={[["h","Selected adaptation",accent],["controlH","NRF2 off",warn]]}/></div><div><h3>Functional fractions</h3><Plot rows={data} ylabel="Mitochondria and adaptive defense fractions" keys={[["mito","Mitochondrial function",accent],["defense","Delayed defense expression",warn],["atp","ATP",muted]]}/></div></div>
- <h3>α-Synuclein pools (µM monomer equivalents)</h3><Plot rows={data} ylabel="Alpha synuclein pools" keys={[["synMon","Soluble",muted],["synDrop","Condensed",accent],["synOlig","Oligomers",warn],["synFibril","Fibrillar","var(--danger)"]]}/>
+ <h3>α-Synuclein pools (µM monomer equivalents)</h3><Plot rows={data} ylabel="Alpha synuclein pools" keys={[["synMon","Soluble",muted],["synDrop","Condensed",accent],["synOlig","Oligomers",warn],["synFibril","Fibrillar","#e5484d"]]}/>
  <table><thead><tr><th>Final quantity</th><th>Selected adaptation</th><th>NRF2 off</th></tr></thead><tbody>{[['b','Bouton retained damage (µM eq.)'],['ironSoma','Unbound somatic iron (µM)'],['pigmentSoma','New somatic pigment (µM eq.)'],['mito','Mitochondrial fraction'],['defense','Induced defense fraction']].map(([k,l])=><tr key={k}><td>{l}</td><td>{fmt(r.final[k])}</td><td>{fmt(ref.final[k])}</td></tr>)}</tbody></table>
  <div className="counter-controls"><Button disabled={!fresh} onClick={()=>save('dopamine-slow-experiment.json',JSON.stringify(slowResult,null,2))}>Export slow experiment</Button><Button disabled={!fresh} onClick={()=>{const keys=Object.keys(data[0]);save('dopamine-slow-timecourse.csv',keys.join(',')+'\n'+data.map(row=>keys.map(k=>row[k]).join(',')).join('\n'),'text/csv');}}>Export slow CSV</Button></div>
  </div>}
