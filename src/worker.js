@@ -1,12 +1,16 @@
-import {simulate,defaults,buffers,spikeWindow as window4,train} from './model.js';
+import {simulateSlow,simulate,defaults,buffers,spikeWindow as window4,train} from './model.js';
 const spikeWindow=(p,v,e)=>{const w=window4(p,v,e),t=train(p.firing,p.drive,p.membrane);const plain=t=>({onset:Array.from(t.onset),spikes:Array.from(t.spikes),start:t.start,period:t.period});w.train=plain(t);w.rest=plain(train('tonic',0,p.membrane));return w;};
 let referenceCache=new Map();
-const referenceParams=(p)=>({duration:p.duration,recovery:p.recovery,oxidation:p.oxidation,adduction:p.adduction,diffusion:p.diffusion,neuron:p.neuron,membrane:p.membrane});
+const referenceParams=(p)=>({duration:p.duration,recovery:p.recovery,oxidation:p.oxidation,adduction:p.adduction,diffusion:p.diffusion,neuron:p.neuron,membrane:p.membrane,extended:p.extended,hDiff:p.hDiff});
 const reference=(p)=>{const key=JSON.stringify(referenceParams(p));if(!referenceCache.has(key)){const run=simulate(referenceParams(p));run.electro=spikeWindow(run.params,run.series[0].v,run.series[0].e);referenceCache.set(key,run);}return referenceCache.get(key);};
-onmessage=({data:{id,type,params,mode}})=>{
+onmessage=({data:{id,type,params,mode,slow}})=>{
  try{
   const p={...defaults,...params};
-  if(type==='run'){
+  if(type==='slow'){
+   postMessage({id,type:'progress',text:'Solving reduced hours-to-days model and NRF2-off control…'});
+   const run=simulateSlow(p,slow),control=simulateSlow({...p,nrf2:0},slow);
+   postMessage({id,type:'slowResult',run,control,input:JSON.stringify(p)});
+  }else if(type==='run'){
    postMessage({id,type:'progress',text:'Integrating membrane models and the reference reaction–diffusion system…'});const base=reference(p);
    postMessage({id,type:'progress',text:'Solving your experiment…'});const run=simulate(p);run.electro=spikeWindow(p,run.series[0].v,run.series[0].e);
    postMessage({id,type:'result',run,base});
