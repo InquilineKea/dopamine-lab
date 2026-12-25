@@ -15,7 +15,7 @@ const sections=[
  ['Dopamine handling',[
   ['load','Dopamine synthesis',0,20,.5,'Multiplies Best et al. synthesis (27.3 µM/h) during the challenge. Not a clamped concentration or medication dose.'],
   ['release','Release probability',0,3,.05,'Multiplies the 6% per-spike release probability of each site (Dreyer et al. 2010).'],
-  ['drive','Injected current',-.5,2.5,.05,'Current density on the dopamine neuron compartment during the challenge, µA/cm². Firing rises to about 7 Hz at 1.8, then stops in depolarization block from about 2.'],
+  ['drive','Injected current',-.5,2.5,.05,'Current density on the dopamine neuron compartment during the challenge, µA/cm². Firing rises to about 7 Hz at 1.8, then stops in depolarization block from about 2. Disabled in Silenced mode, which holds −0.2 µA/cm².'],
   ['vmat','VMAT2 capacity',0,3,.01,'Persistent vesicular uptake capacity. A lower value leaves more dopamine in the cytosol.'],
   ['leak','Vesicular leakage',1,8,.1,'Vesicle-to-cytosol leakage during the challenge. Independent of VMAT2 uptake.'],
   ['dat','DAT reuptake',0,3,.05,'Forward transport only. Amphetamine-induced reverse transport is not included.'],
@@ -51,7 +51,7 @@ function initialParams(){
  }catch{return {...defaults,vmat:.5,firing:'burst'};}
 }
 function download(name,content,type='application/json'){const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
-function Slider({item,p,onChange}){const [k,label,min,max,step,help]=item;return <label className="control"><span><span title={help}>{label}</span><output>{p[k].toFixed(step<.1?2:1)}{k==='drive'?' µA/cm²':'×'}</output></span><input aria-label={label} title={help} type="range" min={min} max={max} step={step} value={p[k]} onChange={e=>onChange(k,+e.target.value)}/><small>{help}</small></label>}
+function Slider({item,p,onChange}){const [k,label,min,max,step,help]=item;return <label className="control"><span><span title={help}>{label}</span><output>{p[k].toFixed(step<.1?2:1)}{k==='drive'?' µA/cm²':'×'}</output></span><input aria-label={label} title={help} type="range" disabled={k==='drive'&&p.firing==='silent'} min={min} max={max} step={step} value={p[k]} onChange={e=>onChange(k,+e.target.value)}/><small>{help}</small></label>}
 const mapColors=Array.from({length:9},(_,i)=>`var(--map-${i})`);
 function NeuronMap({run,base,frame,field,selected,setSelected,reference}){
  const svg=useRef(null),[hover,setHover]=useState(null);const showing=reference?base:run;

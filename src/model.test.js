@@ -76,3 +76,7 @@ test('quantal kernel conserves molecules without uptake and uses D* = D/λ²',()
  const w=spikeWindow({...defaults,firing:'burst'});assert.ok(w.ecs.reduce((m,x)=>Math.max(m,x.e),0)>w.ecs[0].e);assert.ok(train().rate>0);
  const still=spikeWindow({...defaults,release:0,dat:0},K.vref,.08);assert.ok(Math.abs(still.ecs[0].e-.08)<1e-3);assert.ok(still.ecs.at(-1).e>.077&&still.ecs.at(-1).e<.08);
 });
+
+test('silenced mode ignores the stored injected current',()=>{
+ for(const drive of [-.5,0,.5,2.5]){const quiet=train('silent',drive);assert.equal(quiet.rate,0);}
+});

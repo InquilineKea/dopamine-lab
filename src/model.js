@@ -46,7 +46,7 @@ export function geometry(dx=2,name='MYUX119') {
 }
 // Spike trains from the membrane model; one 20 s window after settling is repeated (the forcing has a 2 s period).
 const trains=new Map(),PERIOD=20;
-export function protocol(mode,drive){const base=drive*1e-3;return mode==='burst'?t=>base+((t%2000)<300?1e-3:0):mode==='silent'?()=>base-.2e-3:()=>base;}
+export function protocol(mode,drive){const base=drive*1e-3;return mode==='burst'?t=>base+((t%2000)<300?1e-3:0):mode==='silent'?()=>-.2e-3:()=>base;}
 export function train(mode='tonic',drive=0){
  const key=mode+':'+drive;
  if(!trains.has(key)){const r=simulateDA({duration:PERIOD*1000,warmup:10000,protocol:protocol(mode,drive)});trains.set(key,{spikes:Float64Array.from(r.spikes),rate:r.rate,atp:r.atp});}
