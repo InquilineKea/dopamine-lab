@@ -75,3 +75,9 @@ Fourteen tests (`npm test`, about two minutes; output in `test-results.txt`) cov
 - `vendor/devin-ds-kit.tgz`: bundled UI kit dependency.
 
 Model output uses µM equivalents for protein damage; it does not quantify specific damaged proteins, axon loss, human neurons, or clinical risk. Source code is supplied for inspection and extension.
+
+## Signaling and plasticity
+
+The **Signaling & plasticity** tab adds a reduced model of one corticostriatal spine on a D1 or D2 medium spiny neuron (`src/signaling.js`). Dopamine from the selected firing pattern and Ca²⁺ from cortical input converge on AC1/AC5, cAMP, PKA, DARPP-32 (Thr34 and Thr75), PP1, calcineurin and CaMKII, which set GluA1 phosphorylation and a synaptic weight (LTP or LTD). D2 neurons also have an endocannabinoid branch (mGluR5, Gq, 2-AG, CB1). The tab draws the protein interaction network, lists every interaction with its site and source, and computes the dopamine timing window.
+
+Topology and the constants for AC1 latency, PKA, DARPP-32, PP1 and CaMKII follow Urakubo et al. (2020); the Thr75 loop and the AMPA receptor readout follow Nakano et al. (2010). Receptor gain, cAMP turnover, trafficking rates, the LTP threshold and the endocannabinoid branch are assumptions chosen to give the reported signs of plasticity. The weights are model outputs, not measured EPSC or spine-volume changes, and this spine does not feed back on the MSN membrane model or the damage chemistry.
