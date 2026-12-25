@@ -1,12 +1,13 @@
-# Endpoint burden: baseline / synthesis 10x / VMAT .2x 0.04096426976056364 0.05711274723508525 0.27329653963693706
-# Time refinement relative difference 0.0005694341884417913
-# Space refinement relative difference 0.000001873611336596776
+# Endpoint burden: baseline / synthesis 10x / VMAT .2x 0.0647311092014968 0.09038469174476152 0.44416808518102724
+# Time refinement relative difference 0.000587412571434229
+# Space refinement relative difference 0.0000027287940958671312
 # DA neuron Hz: pacemaker / within bursts / 4 µA/cm² / pacemaker at dt/2 2.2 16 0.2 2.2
 # DA neuron Hz at 1.5 and 2.0 µA/cm², silenced minimum mV 6.6 0.2 -76.99713122736051
-# Tonic striatal ECS µM, D1, D2 occupancy 0.025489434984429394 0.02485587282994916 0.718226001501929 cycle µM/s {
-# Mean release µM/s tonic / burst, peak ECS µM tonic / burst 0.08139666723772118 0.07166082945866378 0.16119382559331485 0.4466410298851624
+# Tonic striatal ECS µM, D1, D2 occupancy 0.02570705728544481 0.02506276729096422 0.7199433176456052 cycle µM/s {
+# Mean release µM/s tonic / burst, peak ECS µM tonic / burst 0.08177488525211371 0.07199184701476317 0.16119382559331485 0.4466410298851624
 # Synaptic weight after pairing: D1 burst / tonic / silent, D2 tonic / silent, D1 burst before pairing 1.8750982753029108 0.7846108202127505 0.726340570468002 0.6213925161982122 1.9061702512817644 0.7552113772294973
 # D1 burst pairing weight in the mouse spine with the smallest, median and largest Ca²⁺ dose 0.9976776465057284 1.9017774069788864 1.981322574428242 peak Ca²⁺ µM 0.3196440449379413 2.0556196484792943 18.086447813993217
+# Quinone adducts after 5 min: pH 7.4 / pH 5.6 / no GSH and no ascorbate 0.0506616254758328 0.0030990797066545992 0.8664928294207253
 ok 1 - finite-volume tree diffusion conserves total amount and nonnegativity
 ok 2 - uniform concentration and exact local backward-Euler reaction
 ok 3 - baseline exactly reproduces the matched default run
@@ -26,6 +27,7 @@ ok 16 - onset spikes of depolarization block are not replayed
 ok 17 - repeating the settled spike pattern adds no interval that the membrane model does not produce
 ok 18 - spine signaling: dopamine timing sets the sign of plasticity in D1 and D2 neurons
 ok 19 - spine geometry: measured necks and heads change the calcium transient and the plasticity outcome
-# tests 19
-# pass 19
+ok 20 - quinone fate reproduces the da-detox-qc network at pH 7.4 and follows pH
+# tests 20
+# pass 20
 # fail 0

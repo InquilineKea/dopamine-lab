@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
 import {spines} from './spines.js';
-import {spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow} from './model.js';
+import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
 const relative=(a,b)=>Math.abs(a-b)/Math.max(Math.abs(b),1e-12);
 test('finite-volume tree diffusion conserves total amount and nonnegativity',()=>{
@@ -130,4 +130,19 @@ test('spine geometry: measured necks and heads change the calcium transient and 
  assert.ok(lo.peak.ca<mid.peak.ca&&mid.peak.ca<hi.peak.ca);assert.equal(lo.outcome,'No lasting change');assert.equal(mid.outcome,'LTP');assert.equal(hi.outcome,'LTP');
  assert.equal(signaling({type:'d1',input:'pair',train:train('tonic',0),rest:train(),p:defaults,record:1,spine:at(.5)}).outcome,'LTD');
  assert.equal(spineRef.decay,[...spines.microns.map(r=>r[6])].sort((a,b)=>a-b)[262]);
+});
+test('quinone fate reproduces the da-detox-qc network at pH 7.4 and follows pH',()=>{
+ // Branching at pH 7.4 with 2 mM GSH from results/network.json of da-detox-qc: GSH 0.664724, Cys 0.024927, protein Cys 0.03281, protein Lys 0.000558, ascorbate 0.276968, t½ 5.758e-5 s.
+ const k=quinoneRates(7.4),r={gsh:k.gsh*2000,cys:k.cys*Q.pool.cys,protCys:k.protCys*Q.pool.protCys,protLys:k.protLys*Q.pool.protLys,asc:k.asc*Q.pool.asc,cyc:k.cyc},t=Object.values(r).reduce((a,b)=>a+b,0);
+ for(const [n,x] of Object.entries({gsh:.664724,cys:.024927,protCys:.03281,protLys:.000558,asc:.276968}))assert.ok(Math.abs(r[n]/t-x)<2e-6,n);
+ assert.ok(relative(Math.log(2)/t,5.758173564055233e-5)<1e-3);assert.ok(Math.abs(k.cyc-.15)<1e-12&&Math.abs(k.cys-6)<1e-12);
+ // Acid slows thiol capture, adduction and cyclization far more than ascorbate reduction.
+ const acid=quinoneSinks({...defaults,ph:5.6},2000),ref=quinoneSinks(defaults,2000);
+ assert.ok(acid.qp<.1*ref.qp&&acid.qg<.1*ref.qg&&acid.qc<.02*ref.qc&&acid.qa>.9*ref.qa);
+ // Every oxidized dopamine is accounted for by one of the five quinone routes.
+ const run=simulate({load:3,vmat:.3},{frames:false}),f=run.flux;assert.ok(relative(f.qGSH+f.qCys+f.qAscorbate+f.qAdduct+f.cyclization,f.oxidation)<1e-3);
+ assert.ok(relative(f.qAdduct/f.oxidation,.033368)<.02);
+ const a=simulate({ph:5.6},{frames:false}),b=simulate({},{frames:false}),none=simulate({gsh:0,asc:0},{frames:false});
+ console.log('Quinone adducts after 5 min: pH 7.4 / pH 5.6 / no GSH and no ascorbate',b.final.bq,a.final.bq,none.final.bq);
+ assert.ok(a.final.bq<.2*b.final.bq);assert.ok(none.final.bq>5*b.final.bq);
 });
