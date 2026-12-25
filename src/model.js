@@ -219,7 +219,7 @@ export function spikeWindow(p,v=K.vref,e0=.017,seconds=4){
 export function simulateSlow(params={},cfg={},options={}){
  const hours=cfg.hours??24,dt=options.dt??5;
  if(![1,6,24,72].includes(hours)||!Number.isFinite(dt)||dt<=0||dt>10)throw Error('Unsupported slow-run duration or step');
- const total=hours*3600,geom=slowGeometry(),p={...defaults,...params,extended:1,duration:total,recovery:0};
+ const total=hours*3600,geom=slowGeometry(),p={...defaults,...params,extended:1,duration:total,recovery:0,source:'neuron'};
  const s=initialState(geom,.25),w=workspace(geom.n),series=[];
  initRedox(s,p,geom);s.g.forEach((_,i)=>s.g[i]*=p.gsh);
  const schedule=cfg.schedule||'constant',baseLoad=p.load;
