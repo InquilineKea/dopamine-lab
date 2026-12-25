@@ -109,4 +109,7 @@ test('spine signaling: dopamine timing sets the sign of plasticity in D1 and D2 
  assert.ok(min(d1b,'pp1')<.2&&min(d1s,'pp1')>.8);assert.ok(last(d1b,'ckp')>5*last(d1s,'ckp'));
  for(const r of [d1b,d2s,d1s])for(const x of r.rows)for(const k of ['ca','camp','pka','p34','pp1','ck','ckp','s831','s845','w'])assert.ok(Number.isFinite(x[k])&&x[k]>=0);
  assert.ok(d1b.peak.p34<=S.d32&&d1b.peak.act<=1);assert.ok(interactions.every(e=>e.length===5));
+ // Challenge settings do not act before the challenge: silenced firing with reuptake off still starts from pacemaker dopamine.
+ const off=signaling({type:'d1',input:'pair',train:train('silent',0),rest:train(),p:{...defaults,firing:'silent',dat:0},record:1});
+ assert.ok(off.rows[0].da<.2);assert.equal(off.outcome,'LTD');
 });

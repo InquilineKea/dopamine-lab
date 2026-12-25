@@ -2,7 +2,7 @@
 // which set AMPA receptor phosphorylation and synaptic weight. Topology and the constants marked "published" follow
 // Urakubo et al. (2020, S1 Appendix); the DARPP-32 Thr75 loop follows Nakano et al. (2010); the rest is a reduction of ours.
 // Units: µM, s. Fractions are dimensionless.
-import {K,spikesBetween} from './model.js';
+import {K,spikesBetween,defaults} from './model.js';
 export const S={
  // published (Urakubo 2020 Tables A, D-G)
  d32:50,pp1:2,ck:40,kAC:4,ecPKA:2,kT34:5,kmT34:2.4,kT34dp:.5,kmT34dp:1.6,kdD32:.005,kT286dp:10,kmT286dp:10,kdCKCaM:.2,caPair:2,caSpike:.4,
@@ -45,10 +45,13 @@ const freePP1=p34=>{const b=S.pp1-p34-S.kdD32;return (b+Math.sqrt(b*b+4*S.kdD32*
 // train: spike train of the challenge firing pattern, used from 0 to p.duration; rest: pacemaker train, used before and after, as in the spatial model.
 // p: experiment parameters; v, e0: vesicular store and extracellular dopamine before the challenge.
 export function signaling({type='d1',input='pair',delay=.6,duration=130,train,rest:pace=train,p,v=K.vref,e0=.017,record=.05,settle=true}){
- const dt=.001,ev=events(input,delay,duration),vm=K.vmaxStr*p.dat,jump=K.fRel*p.release*v/K.alphaStr,rows=[];
+ const dt=.001,ev=events(input,delay,duration),rows=[];
+ // Before the challenge the spine sees reference reuptake and release, as the spatial model's pre-equilibration does.
+ const uptake=t=>K.vmaxStr*(t<0?defaults:p).dat,jump=t=>K.fRel*(t<0?defaults:p).release*v/K.alphaStr;
  let s={e:e0,ca:S.caRest,glu:0,s1:0,s2:0,camp:0,c:0,p34:0,f75:S.kCdk5/(S.kCdk5+S.kPP2A),p:0,s831:0,s845:0,w:1,wpre:1,r1:e0/(e0+K.d1),r2:e0/(e0+K.d2)},rest=null,ie=0;
- const step=(t,live)=>{
-  const tr=t>=0&&t<p.duration?train:pace;if(tr)s.e+=jump*spikesBetween(tr,t,t+dt);
+ const step=(j,live)=>{
+  // Step edges are j·dt and (j+1)·dt so that consecutive steps share an edge and each spike is counted once.
+  const t=j*dt,vm=uptake(t),tr=t>=0&&t<p.duration?train:pace;if(tr)s.e+=jump(t)*spikesBetween(tr,t,(j+1)*dt);
   if(live){while(ie<ev.length&&ev[ie][0]<t+dt){s.ca+=ev[ie][1];s.glu+=ev[ie][2];ie++;}}
   s.e=Math.max(0,s.e-dt*(vm*s.e/(K.kmStr+s.e)+K.kNs*s.e));s.ca+=dt*(S.caRest-s.ca)/S.tauCa;s.glu-=dt*s.glu/S.tauGlu;
   const x=hill(s.ca,S.kCaM,S.nCaM),cam=S.camPool*x,d1=s.e/(s.e+K.d1),d2=s.e/(s.e+K.d2);
@@ -70,9 +73,9 @@ export function signaling({type='d1',input='pair',delay=.6,duration=130,train,re
  };
  // Settle under pacemaker firing without cortical input. The largest LTP and LTD drives that firing alone produces are the resting drives,
  // so only excursions beyond them change the weight.
- if(settle){const m={ltp:0,ltd:0};for(let j=-300000;j<0;j++){const o=step(j*dt,false);if(j>=-60000){m.ltp=Math.max(m.ltp,o.ltp);m.ltd=Math.max(m.ltd,o.ltd);}}rest=m;}else rest={ltp:0,ltd:0};
+ if(settle){const m={ltp:0,ltd:0};for(let j=-300000;j<0;j++){const o=step(j,false);if(j>=-60000){m.ltp=Math.max(m.ltp,o.ltp);m.ltd=Math.max(m.ltd,o.ltd);}}rest=m;}else rest={ltp:0,ltd:0};
  const every=Math.round(record/dt),n=Math.round(duration/dt),peak={ca:0,camp:0,pka:0,p34:0,act:0,ecb:0,e:0};
- for(let j=0;j<n;j++){const t=j*dt,o=step(t,true);
+ for(let j=0;j<n;j++){const t=j*dt,o=step(j,true);
   peak.ca=Math.max(peak.ca,s.ca);peak.camp=Math.max(peak.camp,s.camp);peak.pka=Math.max(peak.pka,o.pka);peak.p34=Math.max(peak.p34,s.p34);peak.act=Math.max(peak.act,o.act);peak.ecb=Math.max(peak.ecb,o.ecb);peak.e=Math.max(peak.e,s.e);
   if(j%every===0)rows.push({t:+t.toFixed(3),da:s.e,ca:s.ca,camp:s.camp,pka:o.pka,p34:s.p34,pp1:o.pp1,p75:s.f75,ck:o.act,ckp:s.p,s831:s.s831,s845:s.s845,ecb:o.ecb,post:s.w,pre:s.wpre,w:s.w*s.wpre,d1:o.d1,d2:o.d2,ac1:o.ac1,pp2b:o.pp2b,cam:o.x});}
  const w=s.w*s.wpre;
