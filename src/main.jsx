@@ -53,7 +53,7 @@ function initialParams(){
  }catch{return {...defaults,vmat:.5,firing:'burst'};}
 }
 function download(name,content,type='application/json'){const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
-function Slider({item,p,onChange}){const [k,label,min,max,step,help]=item;return <label className="control"><span><span title={help}>{label}</span><output>{k==='drive'&&p.firing==='silent'?'−0.20 µA/cm² held':p[k].toFixed(step<.1?2:1)+(k==='drive'?' µA/cm²':'×')}</output></span><input aria-label={label} title={help} type="range" disabled={k==='drive'&&p.firing==='silent'} min={min} max={max} step={step} value={p[k]} onChange={e=>onChange(k,+e.target.value)}/><small>{help}</small></label>}
+function Slider({item,p,onChange}){const [k,label,min,max,step,help]=item;return <label className="control"><span><span title={help}>{label}</span><output>{k==='drive'&&p.firing==='silent'?'−0.20 µA/cm² held':p[k].toFixed(step<.1?2:1)+(k==='drive'?' µA/cm²':k==='ph'?'':'×')}</output></span><input aria-label={label} title={help} type="range" disabled={k==='drive'&&p.firing==='silent'} min={min} max={max} step={step} value={p[k]} onChange={e=>onChange(k,+e.target.value)}/><small>{help}</small></label>}
 const mapColors=Array.from({length:9},(_,i)=>`var(--map-${i})`);
 function NeuronMap({run,base,frame,field,selected,setSelected,reference}){
  const svg=useRef(null),[hover,setHover]=useState(null);const showing=reference?base:run;
