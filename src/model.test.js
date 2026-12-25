@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow} from './model.js';
+import {spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
 const relative=(a,b)=>Math.abs(a-b)/Math.max(Math.abs(b),1e-12);
 test('finite-volume tree diffusion conserves total amount and nonnegativity',()=>{
@@ -54,7 +54,10 @@ test('dopamine neuron model pacemakes, bursts and enters depolarization block',(
  const tonic=simulateDA({duration:10000,warmup:10000}),burst=simulateDA({duration:10000,warmup:10000,protocol:t=>(t%2000)<300?1e-3:0}),block=simulateDA({duration:10000,warmup:10000,protocol:()=>4e-3}),half=simulateDA({duration:10000,warmup:10000,dt:.01});
  const inBurst=burst.spikes.filter(x=>(x*1000%2000)<300).length/1.5;
  console.log('DA neuron Hz: pacemaker / within bursts / 4 µA/cm² / pacemaker at dt/2',tonic.rate,inBurst,block.rate,half.rate);
- assert.ok(tonic.rate>=1&&tonic.rate<=5);assert.ok(inBurst>10&&inBurst<30);assert.ok(block.rate<1);assert.ok(Math.abs(half.rate-tonic.rate)<=.2);
+ assert.ok(tonic.rate>=1&&tonic.rate<=5);
+ const high=simulateDA({duration:10000,warmup:10000,protocol:()=>1.5e-3}),two=simulateDA({duration:10000,warmup:10000,protocol:()=>2e-3}),quiet=simulateDA({duration:4000,warmup:10000,protocol:()=>-.2e-3,record:1});
+ console.log('DA neuron Hz at 1.5 and 2.0 µA/cm², silenced minimum mV',high.rate,two.rate,quiet.trace.reduce((m,x)=>Math.min(m,x.v),0));
+ assert.ok(high.rate>5);assert.ok(two.rate<1);assert.equal(quiet.rate,0);assert.ok(quiet.trace.every(x=>x.v>-90));assert.ok(inBurst>10&&inBurst<30);assert.ok(block.rate<1);assert.ok(Math.abs(half.rate-tonic.rate)<=.2);
 });
 test('medium spiny neuron model is silent at rest and fires with drive',()=>{
  const rest=simulateMSN({duration:1000,drive:0}),driven=simulateMSN({duration:1000,drive:2});
@@ -64,11 +67,30 @@ test('tonic firing gives nanomolar striatal dopamine and release balances reupta
  const r=simulate({}, {frames:false}),c=r.flux.cycle;console.log('Tonic striatal ECS µM, D1, D2 occupancy',r.final.e,r.final.d1,r.final.d2,'cycle µM/s',c);
  assert.ok(r.final.e>.005&&r.final.e<.05);assert.ok(relative(c.dat+c.ecsLoss,c.release)<.02);assert.ok(r.final.d2>r.final.d1);
  const quiet=simulate({firing:'silent'},{frames:false}),burst=simulate({firing:'burst'},{frames:false});
- assert.ok(quiet.series[40].e<r.series[40].e/10);assert.ok(burst.flux.cycle.release>c.release);
+ assert.ok(quiet.series[40].e<r.series[40].e/10);
+ // Settled bursts are followed by long pauses: mean release is not higher than pacemaking, but the peaks are.
+ const peak=w=>w.ecs.reduce((m,x)=>Math.max(m,x.e),0),pb=peak(spikeWindow({...defaults,firing:'burst'})),pt=peak(spikeWindow(defaults));
+ console.log('Mean release µM/s tonic / burst, peak ECS µM tonic / burst',c.release,burst.flux.cycle.release,pt,pb);assert.ok(pb>2*pt);assert.ok(burst.flux.cycle.release>0);
 });
 test('quantal kernel conserves molecules without uptake and uses D* = D/λ²',()=>{
  assert.ok(Math.abs(K.Dfree/K.lambdaStr**2-322)<1);
  let total=0;const dr=.05,t=.002;for(let r=dr/2;r<60;r+=dr)total+=quantal(r,t,'str',0)*Math.exp(K.kNs*t)*4*Math.PI*r*r*dr;
  assert.ok(relative(total*602.2*K.alphaStr,K.q)<1e-3);
  const w=spikeWindow({...defaults,firing:'burst'});assert.ok(w.ecs.reduce((m,x)=>Math.max(m,x.e),0)>w.ecs[0].e);assert.ok(train().rate>0);
+ const still=spikeWindow({...defaults,release:0,dat:0},K.vref,.08);assert.ok(Math.abs(still.ecs[0].e-.08)<1e-3);assert.ok(still.ecs.at(-1).e>.077&&still.ecs.at(-1).e<.08);
+});
+
+test('silenced mode ignores the stored injected current',()=>{
+ for(const drive of [-.5,0,.5,2.5]){const quiet=train('silent',drive);assert.equal(quiet.rate,0);}
+});
+test('onset spikes of depolarization block are not replayed',()=>{
+ const blocked=train('tonic',2.5),tonic=train();
+ assert.ok(spikesBetween(blocked,0,20)>0);assert.equal(spikesBetween(blocked,20,300),0);assert.equal(blocked.rate,0);
+ assert.ok(Math.abs(spikesBetween(tonic,0,300)/300-tonic.rate)<.05);assert.ok(Math.abs(spikesBetween(tonic,-300,0)/300-tonic.rate)<.05);
+ assert.equal(spikesBetween(tonic,-7,13),spikesBetween(tonic,-7,0)+spikesBetween(tonic,0,13));
+});
+test('repeating the settled spike pattern adds no interval that the membrane model does not produce',()=>{
+ for(const drive of [0,1.5]){const tr=train('tonic',drive),own=[...tr.spikes,tr.period+tr.spikes[0]].slice(1).map((x,i)=>x-tr.spikes[i]),times=[];
+  for(let t=tr.start-.0005;t<300;t+=.001)if(spikesBetween(tr,t,t+.001))times.push(t);
+  const gaps=times.slice(1).map((x,i)=>x-times[i]);assert.ok(Math.max(...gaps)<Math.max(...own)+.01);assert.ok(Math.min(...gaps)>Math.min(...own)-.01);}
 });

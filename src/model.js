@@ -44,15 +44,20 @@ export function geometry(dx=2,name='MYUX119') {
  nodes.forEach((a,i)=>{parent[i]=a.parent;volume[i]=a.volume;conduct[i]=i===real?0:a.area/a.len;zone[i]=a.zone;up[i]=a.zone===0?a.density:a.region==='bouton'?1:0;rel[i]=a.zone===0?.1*a.density:up[i];zoneVol[a.zone]+=up[i]*a.volume;});
  return {nodes,n,parent,volume,conduct,zone,up,rel,zoneVol,dx,real,scale,cell:{name:cell.name,region:cell.region,species:cell.species,strain:cell.strain,method:cell.method,dendLen:cell.dendLen,axonLen:cell.axonLen,somaR:cell.somaR},totalVolume:volume.reduce((a,b)=>a+b,0)};
 }
-// Spike trains from the membrane model; one 20 s window after settling is repeated (the forcing has a 2 s period).
+// Spike trains from the membrane model. Spikes before the repeated window are used once. With steady current the repeated window is a whole number of
+// cycles of the settled firing pattern (the pacemaker fires doublets), so no interval is cut at the seam; bursts repeat 20 s of the 2 s forcing.
 const trains=new Map(),PERIOD=20;
-export function protocol(mode,drive){const base=drive*1e-3;return mode==='burst'?t=>base+((t%2000)<300?1e-3:0):mode==='silent'?()=>base-1e-3:()=>base;}
+export function protocol(mode,drive){const base=drive*1e-3;return mode==='burst'?t=>base+((t%2000)<300?1e-3:0):mode==='silent'?()=>-.2e-3:()=>base;}
 export function train(mode='tonic',drive=0){
  const key=mode+':'+drive;
- if(!trains.has(key)){const r=simulateDA({duration:PERIOD*1000,warmup:10000,protocol:protocol(mode,drive)});trains.set(key,{spikes:Float64Array.from(r.spikes),rate:r.rate,atp:r.atp});}
+ if(!trains.has(key)){const r=simulateDA({duration:2*PERIOD*1000,warmup:10000,protocol:protocol(mode,drive)}),s=r.spikes,i0=s.findIndex(x=>x>=PERIOD);let start=PERIOD,period=PERIOD,n=i0<0?0:s.length-i0;
+  if(mode!=='burst'&&n>2){const d=j=>s[j]-s[j-1],last=s.length-1;let m=0;for(let c=1;c<=8&&!m&&2*c<n;c++){let ok=true;for(let j=last;j>last-c;j--)if(Math.abs(d(j)-d(j-c))>.005)ok=false;if(ok)m=c;}
+   if(m){n=Math.floor((n-1)/m)*m;start=s[i0];period=s[i0+n]-start;}}
+  const steady=i0<0?[]:s.slice(i0,i0+n).map(x=>x-start);trains.set(key,{onset:Float64Array.from(s.filter(x=>x<start)),spikes:Float64Array.from(steady),start,period,rate:steady.length/period,atp:r.atp});}
  return trains.get(key);
 }
-function cumulative(tr,t){const k=Math.floor(t/PERIOD),x=t-k*PERIOD,a=tr.spikes;let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<x)lo=m+1;else hi=m;}return k*a.length+lo;}
+const below=(a,x)=>{let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<x)lo=m+1;else hi=m;}return lo;};
+function cumulative(tr,t){if(t>=0&&t<tr.start)return below(tr.onset,t);const x=t<0?t:t-tr.start,k=Math.floor(x/tr.period),n=tr.spikes.length,rest=below(tr.spikes,x-k*tr.period);return (t<0?0:tr.onset.length)+k*n+rest;}
 export const spikesBetween=(tr,t0,t1)=>cumulative(tr,t1)-cumulative(tr,t0);
 // Backward Euler on a finite-volume tree; symmetric edge conductances conserve amount.
 export function solveTree(geom,old,source,sink,diff,dt,out,work) {
@@ -167,8 +172,8 @@ export function reach(p=defaults){const g=p.gsh,D=K.Dfree*K.cyto*p.diffusion,Dh=
 // Rice & Cragg (2008) Eq. 1: concentration after one quantum released at a point into tissue with volume fraction alpha and tortuosity lambda.
 export function quantal(r,t,region='str',dat=1,q=K.q){const str=region==='str',alpha=str?K.alphaStr:K.alphaSnc,lam=str?K.lambdaStr:K.lambdaSnc,D=K.Dfree/(lam*lam),k=(str?K.vmaxStr/K.kmStr:K.kSnc)*dat+K.kNs;return q/602.2/(alpha*Math.pow(4*Math.PI*D*t,1.5))*Math.exp(-r*r/(4*D*t)-k*t);}
 // Spike-resolved view: membrane potential and the striatal extracellular pool at 1 ms, vesicular store held at v.
-export function spikeWindow(p,v=K.vref,seconds=4){
- const da=simulateDA({duration:seconds*1000,warmup:10000,protocol:protocol(p.firing,p.drive),record:.5}),rows=[];let e=.017,k=0;const dt=.001,vm=K.vmaxStr*p.dat;
+export function spikeWindow(p,v=K.vref,e0=.017,seconds=4){
+ const da=simulateDA({duration:seconds*1000,warmup:10000,protocol:protocol(p.firing,p.drive),record:.5}),rows=[];let e=e0,k=0;const dt=.001,vm=K.vmaxStr*p.dat;
  for(let j=0;j<seconds/dt;j++){const t=j*dt;while(k<da.spikes.length&&da.spikes[k]<t+dt){e+=K.fRel*p.release*v/K.alphaStr;k++;}e-=dt*(vm*e/(K.kmStr+e)+K.kNs*e);if(j%5===0)rows.push({t:+t.toFixed(3),e,d1:e/(e+K.d1),d2:e/(e+K.d2)});}
  return {voltage:da.trace,ecs:rows,spikes:da.spikes,rate:da.rate,atp:da.atp};
 }

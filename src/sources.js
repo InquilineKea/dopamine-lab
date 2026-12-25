@@ -23,7 +23,7 @@ export const parameters=[
  ['Uptake, SNc','0.12 s⁻¹ × DAT × e; cytosol gains 0.30 × uptake','Rice & Cragg 2008 Table 1; α = 0.30'],
  ['Release per spike','0.06 × 3000 molecules × v/60.7 µM per site = 0.051% of terminal content','Dreyer 2010; scaling with store filling assumed; somatodendritic sites use 0.1 × density × this, assumed'],
  ['Non-DAT extracellular loss','0.007 s⁻¹ × e','Rice & Cragg 2008 Table 1'],
- ['Action potentials','Kuznetsova 2010 conductances, one compartment; pacemaker 2.2 Hz','Published kinetics; reduction to one compartment is ours'],
+ ['Action potentials','Kuznetsova 2010 conductances, one compartment; pacemaker about 2.2 Hz, in doublets','Published kinetics; reduction to one compartment is ours'],
  ['Dopamine synthesis','0.00758 µM/s (27.3 µM/h) × density × load × 1.53/(1+c/5)','Best 2009 steady-state flux; feedback form illustrative'],
  ['MAO / dopamine oxidation','0.00278 s⁻¹ (10 /h) × MAO / 0.001 s⁻¹ × iron × oxidation','MAO from Best 2009 steady state; oxidation rate illustrative'],
  ['DAQ cyclization','0.15 s⁻¹','Literature chemical anchor; pH dependence not modeled'],
