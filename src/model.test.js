@@ -74,4 +74,5 @@ test('quantal kernel conserves molecules without uptake and uses D* = D/λ²',()
  let total=0;const dr=.05,t=.002;for(let r=dr/2;r<60;r+=dr)total+=quantal(r,t,'str',0)*Math.exp(K.kNs*t)*4*Math.PI*r*r*dr;
  assert.ok(relative(total*602.2*K.alphaStr,K.q)<1e-3);
  const w=spikeWindow({...defaults,firing:'burst'});assert.ok(w.ecs.reduce((m,x)=>Math.max(m,x.e),0)>w.ecs[0].e);assert.ok(train().rate>0);
+ const still=spikeWindow({...defaults,release:0,dat:0},K.vref,.08);assert.ok(Math.abs(still.ecs[0].e-.08)<1e-3);assert.ok(still.ecs.at(-1).e>.077&&still.ecs.at(-1).e<.08);
 });
