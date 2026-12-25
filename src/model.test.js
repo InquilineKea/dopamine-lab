@@ -164,3 +164,25 @@ test('multi-compartment SNc neuron: geometry, pacemaking, propagation, bursts, s
  const a=simulate({membrane:'multi'},{frames:false}),b=simulate({},{frames:false});assert.ok(a.final.e>b.final.e);assert.ok(relative(a.firing.rate,tonic.rate)<1e-12);
  const w=spikeWindow({...defaults,membrane:'multi'});assert.ok(w.lag!==null&&Math.abs(w.lag)<5);assert.equal(spikeWindow(defaults).lag,undefined);
 });
+test('extended redox mechanisms: off is identical, binding, partition, conservation, slow solver and adaptation',async()=>{
+ const {freeIron,partitionFactor,phaseFactors,enzymeExtent,peroxideKernel,R,redoxDefaults}=await import('./redox.js'),{simulateSlow}=await import('./model.js');
+ const base=simulate({}, {frames:false});assert.ok(relative(base.final.b,0.0647311)<1e-5);assert.equal(redoxDefaults.extended,0);
+ // finite binding-site equilibrium: mass action holds, more sites bind more iron, no sites leaves all iron free
+ const f=freeIron(1,5),bound=1-f;assert.ok(relative(f*(5-bound)/bound,R.ironKd)<1e-9);assert.equal(freeIron(1,0),1);assert.ok(freeIron(1,10)<f&&freeIron(5,5)>f);assert.ok(freeIron(1e-9,1e6)>=0);
+ assert.equal(partitionFactor(0,10,5),1);assert.equal(partitionFactor(.1,1,5),1);assert.ok(partitionFactor(.05,10,5)>1&&partitionFactor(.05,10,.2)<1);
+ assert.equal(phaseFactors(100,{condensate:0,partition:10}).protein,1);
+ assert.ok(enzymeExtent(2,.01,5,1e6)<=.01&&enzymeExtent(2,.01,0,1)===0);
+ // unit impulse integrates to exp(-kt)
+ let m=0;for(let r=.5;r<2000;r+=1)m+=4*Math.PI*r*r*peroxideKernel(r,1);assert.ok(relative(m,Math.exp(-Math.log(2)/R.hHalfLife))<1e-3);
+ const hard=simulate({extended:1,load:6,vmat:0,leak:8,gsh:0,regen:0,prx:0,gpx:0,cat:0,energy:0,iron:5,enzyme:5,syn:5,crowding:5,partition:30,mitoROS:5,mitophagy:0,nm:0,duration:60,recovery:0});
+ for(const frame of hard.frames)for(const [key,a] of Object.entries(frame))for(const x of a)assert.ok(Number.isFinite(x)&&x>=0,`${key}: ${x}`);
+ const last=hard.frames.at(-1);for(let i=0;i<hard.geom.n;i+=37)assert.ok(relative(last.synMon[i]+last.synDrop[i]+last.synOlig[i]+last.synFibril[i],R.synPool*5)<1e-5);
+ assert.ok(simulate({extended:1,enzyme:5,duration:60,recovery:0},{frames:false}).flux.enzymeOx>0);
+ const stress={load:3,vmat:.3,syn:2,crowding:2},on=simulateSlow({...stress,nrf2:1},{hours:6}),off=simulateSlow({...stress,nrf2:0},{hours:6}),half=simulateSlow({...stress,nrf2:1},{hours:6},{dt:2.5});
+ assert.equal(off.final.defense,0);assert.ok(on.final.defense>0&&on.final.h<off.final.h&&on.final.bh<off.final.bh);assert.ok(on.final.mito<1&&on.final.synDrop>0&&on.final.synOlig>0);
+ assert.ok(relative(on.final.b,half.final.b)<.02);
+ const nm0=simulateSlow({nm:0},{hours:1}),nm2=simulateSlow({nm:2},{hours:1});assert.ok(nm2.final.ironSoma<nm0.final.ironSoma&&nm2.final.soma<nm0.final.soma);
+ assert.throws(()=>simulateSlow({}, {hours:500}));assert.throws(()=>simulateSlow({}, {hours:24,schedule:'x'}));
+ const pre=simulateSlow(stress,{hours:24,schedule:'precondition'}),pulse=simulateSlow(stress,{hours:24,schedule:'pulse'});
+ console.log('Slow 6 h damage NRF2 on/off',on.final.b,off.final.b,'24 h precondition/pulse',pre.final.b,pulse.final.b,'dt error',relative(on.final.b,half.final.b));
+});

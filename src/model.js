@@ -1,10 +1,12 @@
 import morph from './morphologies.js';
+import {R,redoxDefaults,redoxFields,freeIron,phaseFactors,enzymeExtent,initRedox,slowStep,slowGeometry} from './redox.js';
 import {simulateDA} from './electro.js';
 import {simulateNigra} from './nigra.js';
 // Membrane model that produces the spikes: 'one' = one-compartment Kuznetsova reduction, 'multi' = 150-compartment reconstructed SNc neuron (nigra.js).
 const membrane=k=>k==='multi'?simulateNigra:simulateDA;
-export const defaults = {load:1, release:1, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
+export const defaults = {...redoxDefaults,load:1, release:1, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
 export const fields = {
+ ...redoxFields,
  c:{label:'Cytosolic dopamine',unit:'µM',diff:206}, v:{label:'Vesicular dopamine',unit:'µM equivalent',diff:0},
  e:{label:'Extracellular dopamine',unit:'µM',diff:0}, q:{label:'Dopamine-o-quinone',unit:'µM',diff:206},
  a:{label:'Aminochrome',unit:'µM',diff:206}, l:{label:'DOPAL',unit:'µM',diff:206},
@@ -86,11 +88,11 @@ export function solveTree(geom,old,source,sink,diff,dt,out,work) {
  out[0]=r[0]/d[0];for(let i=1;i<n;i++)out[i]=(r[i]+w[i]*out[parent[i]])/d[i];
 }
 const blank=(n)=>new Float64Array(n);
-export function newState(geom){const s={};for(const k of Object.keys(fields))s[k]=blank(geom.n);s.ez=new Float64Array([.02,.017]);s.em=new Float64Array(2);for(let i=0;i<geom.n;i++){const a=geom.nodes[i];s.c[i]=2.65;s.v[i]=a.region==='bouton'?77:83*a.density;s.e[i]=s.ez[a.zone];}s.g.fill(2000);s.atp.fill(1);s.nad.fill(1);return s;}
-export function workspace(n){const w={d:blank(n),r:blank(n),w:blank(n),src:blank(n),sink:blank(n),out:blank(n)};for(const k of ['rel','vm','ma','ox','qg','qy','qa','qp','qc','an','ag','ap','ar','al','lp','hp','hg','hc','hd','synth','eff','dat','release','leak'])w[k]=blank(n);return w;}
+export function newState(geom){const s={};for(const k of Object.keys(fields))s[k]=blank(geom.n);s.ez=new Float64Array([.02,.017]);s.em=new Float64Array(2);for(let i=0;i<geom.n;i++){const a=geom.nodes[i];s.c[i]=2.65;s.v[i]=a.region==='bouton'?77:83*a.density;s.e[i]=s.ez[a.zone];}s.g.fill(2000);s.atp.fill(1);s.nad.fill(1);s.mito.fill(1);return s;}
+export function workspace(n){const w={d:blank(n),r:blank(n),w:blank(n),src:blank(n),sink:blank(n),out:blank(n)};for(const k of ['rel','vm','ma','ox','qg','qy','qa','qp','qc','an','ag','ap','ar','al','lp','hp','hg','hc','hd','synth','eff','dat','release','leak','enzyme','gain','fe','phaseG','phaseP'])w[k]=blank(n);return w;}
 const cycleKeys=['synthesis','vmat','leak','release','dat','mao','oxidation','ecsLoss'];
-const sumsKeys=['synthesis','vmat','mao','oxidation','qGSH','qCys','qAscorbate','qAdduct','cyclization','aNQO1','aGST','aAdduct','aSequester','aldh','lAdduct','peroxiredoxin','gpx','catalase','hDamage','turnover'];
-export function step(geom,s,p,dt,t,w,flux=null){
+const sumsKeys=['synthesis','vmat','mao','oxidation','qGSH','qCys','qAscorbate','qAdduct','cyclization','aNQO1','aGST','aAdduct','aSequester','aldh','lAdduct','peroxiredoxin','gpx','catalase','hDamage','turnover','enzymeOx','mitoPeroxide'];
+export function step(geom,s,p,dt,t,w,flux=null,averaged=false){
  w.kq=quinoneRates(p.ph);
  const {n,nodes,volume,zone,up,zoneVol}=geom, {src,sink,out}=w;
  const active=t>=0 && t<p.duration;
@@ -99,8 +101,17 @@ export function step(geom,s,p,dt,t,w,flux=null){
  function add(key,x,i){if(flux)flux[key]+=x*dt*volume[i]/geom.totalVolume;}
  function cyc(key,x,i){if(flux&&active&&nodes[i].region==='bouton')flux.cycle[key]+=x*dt*volume[i]/zoneVol[1]/p.duration;}
  // Action potentials: every somatic spike reaches all release sites; each site releases the expected quantal amount.
- const spikes=spikesBetween(active?train(p.firing,p.drive,p.membrane):train('tonic',0,p.membrane),t,t+dt),frac=K.fRel*p.release*spikes,released=[0,0];
+ const tr=active?train(p.firing,p.drive,p.membrane):train('tonic',0,p.membrane);
+ const spikes=averaged?tr.rate*dt:spikesBetween(tr,t,t+dt),frac=K.fRel*p.release*spikes,released=[0,0];
  for(let i=0;i<n;i++){
+  if(p.extended){
+   const sites=nodes[i].region==='soma'?R.ironSites*p.nm+R.ironPerPigment*s.pigment[i]:0;
+   w.fe[i]=s.freeFe[i]=freeIron(R.ironPool*p.iron,sites);
+   w.gain[i]=1+R.defenseGain*p.nrf2*s.defense[i];
+   const phase=phaseFactors(s.synDrop[i],p);w.phaseG[i]=phase.gsh;w.phaseP[i]=phase.protein;
+   const extent=enzymeExtent(s.c[i],s.h[i],p.enzyme,dt);s.c[i]-=extent;s.h[i]-=extent;w.enzyme[i]=extent/dt;
+   add('enzymeOx',w.enzyme[i],i);cyc('oxidation',w.enzyme[i],i);
+  }else{w.fe[i]=p.iron;w.gain[i]=1;w.phaseG[i]=w.phaseP[i]=1;w.enzyme[i]=0;}
   const le=.011111111*(1+(p.leak-1)*stress(nodes[i])),re=frac*geom.rel[i];
   s.v[i]/=1+dt*le+re;w.leak[i]=le*s.v[i];w.rel[i]=re*s.v[i]/dt;released[zone[i]]+=w.rel[i]*volume[i];
  }
@@ -112,9 +123,9 @@ export function step(geom,s,p,dt,t,w,flux=null){
   const den=nodes[i].density, target=stress(nodes[i]),at=s.atp[i],z=zone[i];
   s.e[i]=s.ez[z];w.dat[i]=alpha[z]*uptake[z]*up[i];
   const feed=1/(1+p.feedback*s.b[i]/10);
-  w.vm[i]=1.967222*p.vmat*den*at*feed/(3+s.c[i]);
+  w.vm[i]=1.967222*p.vmat*den*at*feed/(3+s.c[i])/(p.extended?1+s.synOlig[i]/20:1);
   w.ma[i]=.0027778*p.mao;
-  w.ox[i]=.001*p.oxidation*p.iron;
+  w.ox[i]=.001*p.oxidation*w.fe[i];
   w.synth[i]=.0075833*den*(1+(p.load-1)*target)*1.53/(1+s.c[i]/5);
   src[i]=w.synth[i]+w.leak[i]+w.dat[i];sink[i]=w.vm[i]+w.ma[i]+w.ox[i];
   cyc('leak',w.leak[i],i);cyc('release',w.rel[i],i);cyc('dat',w.dat[i],i);cyc('ecsLoss',alpha[z]*K.kNs*s.ez[z],i);cyc('synthesis',w.synth[i],i);
@@ -123,32 +134,34 @@ export function step(geom,s,p,dt,t,w,flux=null){
  for(let i=0;i<n;i++){
   for(const k of ['vm','ma','ox'])w[k][i]*=s.c[i];
   s.v[i]+=dt*w.vm[i];add('synthesis',w.synth[i],i);add('vmat',w.vm[i],i);add('mao',w.ma[i],i);add('oxidation',w.ox[i],i);cyc('vmat',w.vm[i],i);cyc('mao',w.ma[i],i);cyc('oxidation',w.ox[i],i);
-  const k=quinoneSinks(p,s.g[i],w.kq);w.qg[i]=k.qg;w.qy[i]=k.qy;w.qa[i]=k.qa;w.qp[i]=k.qp;w.qc[i]=k.qc;
-  src[i]=w.ox[i];sink[i]=k.qg+k.qy+k.qa+k.qp+k.qc;
+  const k=quinoneSinks(p,s.g[i],w.kq);k.qg*=w.phaseG[i];k.qp*=w.phaseP[i];w.qg[i]=k.qg;w.qy[i]=k.qy;w.qa[i]=k.qa;w.qp[i]=k.qp;w.qc[i]=k.qc;
+  src[i]=w.ox[i]+w.enzyme[i];sink[i]=k.qg+k.qy+k.qa+k.qp+k.qc;
  }
  solve('q',fields.q.diff);
  for(let i=0;i<n;i++){
   for(const k of ['qg','qy','qa','qp','qc'])w[k][i]*=s.q[i];
   s.c[i]+=dt*w.qa[i];
   add('qGSH',w.qg[i],i);add('qCys',w.qy[i],i);add('qAscorbate',w.qa[i],i);add('qAdduct',w.qp[i],i);add('cyclization',w.qc[i],i);
-  w.an[i]=.2*p.nqo*s.nad[i]/(1+s.a[i]);w.ag[i]=.05*p.gst*s.g[i]/2000;w.ap[i]=.02*p.adduction;w.ar[i]=.001;
+  w.an[i]=.2*p.nqo*w.gain[i]*s.nad[i]/(1+s.a[i]);w.ag[i]=.05*p.gst*w.gain[i]*s.g[i]/2000;w.ap[i]=.02*p.adduction;w.ar[i]=.001;
   src[i]=w.qc[i];sink[i]=w.an[i]+w.ag[i]+w.ap[i]+w.ar[i];
  }
  solve('a',fields.a.diff);
  for(let i=0;i<n;i++){
   for(const k of ['an','ag','ap','ar'])w[k][i]*=s.a[i];
   add('aNQO1',w.an[i],i);add('aGST',w.ag[i],i);add('aAdduct',w.ap[i],i);add('aSequester',w.ar[i],i);
+  if(p.extended&&nodes[i].region==='soma')s.pigment[i]+=dt*w.ar[i];
   w.al[i]=.4*p.aldh/(1+s.l[i]/10);w.lp[i]=.001*p.adduction;
   src[i]=w.ma[i];sink[i]=w.al[i]+w.lp[i];
  }
  solve('l',fields.l.diff);
  for(let i=0;i<n;i++){
   w.al[i]*=s.l[i];w.lp[i]*=s.l[i];add('aldh',w.al[i],i);add('lAdduct',w.lp[i],i);
-  w.hp[i]=1.5*p.prx*s.nad[i];w.hg[i]=.4*p.gpx*s.g[i]/2000;w.hc[i]=.1*p.cat;w.hd[i]=.001*p.iron*p.adduction;
-  src[i]=w.ma[i]+w.ox[i]+.05*s.a[i]+.002*(1+4*(1-s.atp[i]));
+  w.hp[i]=1.5*p.prx*w.gain[i]*s.nad[i];w.hg[i]=.4*p.gpx*w.gain[i]*s.g[i]/2000;w.hc[i]=.1*p.cat;w.hd[i]=R.fenton*w.fe[i]*p.adduction;
+  const mito=p.extended?R.mitoROS*p.mitoROS*(1+9*(1-s.mito[i])):.002*(1+4*(1-s.atp[i]));
+  add('mitoPeroxide',mito,i);src[i]=w.ma[i]+w.ox[i]+.05*s.a[i]+mito;
   sink[i]=w.hp[i]+w.hg[i]+w.hc[i]+w.hd[i];
  }
- solve('h',fields.h.diff);
+ solve('h',fields.h.diff*p.hDiff);
  for(let i=0;i<n;i++){
   for(const k of ['hp','hg','hc','hd'])w[k][i]*=s.h[i];
   add('peroxiredoxin',w.hp[i],i);add('gpx',w.hg[i],i);add('catalase',w.hc[i],i);add('hDamage',w.hd[i],i);
@@ -157,16 +170,17 @@ export function step(geom,s,p,dt,t,w,flux=null){
   s.bl[i]=(s.bl[i]+dt*w.lp[i])/(1+dt*turn);
   s.bh[i]=(s.bh[i]+dt*w.hd[i])/(1+dt*turn);
   s.b[i]=s.bq[i]+s.bl[i]+s.bh[i];add('turnover',turn*s.b[i],i);
-  src[i]=.01*p.regen*s.nad[i]*2000*p.gsh;
-  sink[i]=.01*p.regen*s.nad[i]+(w.qg[i]+w.ag[i]+2*w.hg[i])/Math.max(s.g[i],1e-12);
-  const supply=.02*p.energy;
-  s.atp[i]=(s.atp[i]+dt*supply)/(1+dt*(supply+.0002*(w.vm[i]+w.synth[i])+p.feedback*.005*s.b[i]));
+  src[i]=.01*p.regen*w.gain[i]*s.nad[i]*2000*p.gsh;
+  sink[i]=.01*p.regen*w.gain[i]*s.nad[i]+(w.qg[i]+w.ag[i]+2*w.hg[i])/Math.max(s.g[i],1e-12);
+  const supply=.02*p.energy*(p.extended?s.mito[i]:1);
+  s.atp[i]=(s.atp[i]+dt*supply)/(1+dt*(supply+(p.extended?.002*(1-s.mito[i]):0)+.0002*(w.vm[i]+w.synth[i])+p.feedback*.005*s.b[i]));
   s.nad[i]=(s.nad[i]+dt*.02*p.regen)/(1+dt*(.02*p.regen+.0002*(w.an[i]+w.hg[i]+w.hp[i])));
  }
  solve('g',fields.g.diff);
+ if(p.extended)for(let i=0;i<n;i++)slowStep(s,i,p,dt);
 }
 function mean(geom,s,key,region=null){let a=0,b=0;for(let i=0;i<geom.n;i++)if(!region||geom.nodes[i].region===region){a+=s[key][i]*geom.volume[i];b+=geom.volume[i];}return b?a/b:0;}
-export function metrics(geom,s,t){const m={t};for(const k of ['c','v','e','q','a','l','h','g','b','bq','bl','bh','atp','nad'])m[k]=mean(geom,s,k,'bouton');m.esnc=s.ez[0];if(s.em[1]){m.e=s.em[0]/s.em[1];s.em.fill(0);}m.d1=m.e/(m.e+K.d1);m.d2=m.e/(m.e+K.d2);m.whole=mean(geom,s,'b');m.soma=mean(geom,s,'b','soma');m.axon=mean(geom,s,'b','axon');m.dendrite=mean(geom,s,'b','dendrite');return m;}
+export function metrics(geom,s,t){const m={t};for(const k of Object.keys(fields))m[k]=mean(geom,s,k,'bouton');m.esnc=s.ez[0];if(s.em[1]){m.e=s.em[0]/s.em[1];s.em.fill(0);}m.d1=m.e/(m.e+K.d1);m.d2=m.e/(m.e+K.d2);m.whole=mean(geom,s,'b');m.soma=mean(geom,s,'b','soma');m.axon=mean(geom,s,'b','axon');m.dendrite=mean(geom,s,'b','dendrite');return m;}
 const initialCache=new Map();
 export function initialState(geom,dt=.25){
  const key=geom.cell.name+':'+geom.dx+':'+dt;
@@ -178,6 +192,7 @@ export function simulate(params={},options={}){
  const s=options.initial?Object.fromEntries(Object.entries(options.initial).map(([k,v])=>[k,v.slice()])):initialState(geom,dt),w=workspace(geom.n);
  // All scenarios start at a common reference. GSH pool interventions act at t=0.
  for(let i=0;i<geom.n;i++)s.g[i]*=p.gsh;
+ if(p.extended)initRedox(s,p,geom);
  const flux={...Object.fromEntries(sumsKeys.map(k=>[k,0])),cycle:Object.fromEntries(cycleKeys.map(k=>[k,0]))},series=[],frames=[],total=p.duration+p.recovery;
  const every=Math.max(1,Math.round(total/100/dt)),steps=Math.round(total/dt);
  for(let j=0;j<=steps;j++){
@@ -187,7 +202,7 @@ export function simulate(params={},options={}){
  const tr=train(p.firing,p.drive,p.membrane),base=train('tonic',0,p.membrane);
  return {params:p,series,frames,flux,final:series.at(-1),geom,dt,firing:{rate:tr.rate,atp:tr.atp,tonic:base.rate}};
 }
-export function reach(p=defaults){const g=p.gsh,D=K.Dfree*K.cyto*p.diffusion,Dh=fields.h.diff*p.diffusion;return [{name:'Dopamine-o-quinone',D,k:Object.values(quinoneSinks(p,2000*g)).reduce((a,b)=>a+b,0)},{name:'Aminochrome',D,k:.2*p.nqo+.05*p.gst*g+.02*p.adduction+.001},{name:'DOPAL',D,k:.4*p.aldh+.001*p.adduction},{name:'Hydrogen peroxide',D:Dh,k:1.5*p.prx+.4*p.gpx*g+.1*p.cat+.001*p.iron*p.adduction}].map(x=>({...x,L:Math.sqrt(x.D/x.k),tau:1/x.k}));}
+export function reach(p=defaults){const g=p.gsh,D=K.Dfree*K.cyto*p.diffusion,Dh=fields.h.diff*p.diffusion*p.hDiff;return [{name:'Dopamine-o-quinone',D,k:Object.values(quinoneSinks(p,2000*g)).reduce((a,b)=>a+b,0)},{name:'Aminochrome',D,k:.2*p.nqo+.05*p.gst*g+.02*p.adduction+.001},{name:'DOPAL',D,k:.4*p.aldh+.001*p.adduction},{name:'Hydrogen peroxide',D:Dh,k:1.5*p.prx+.4*p.gpx*g+.1*p.cat+.001*p.iron*p.adduction}].map(x=>({...x,L:Math.sqrt(x.D/x.k),tau:1/x.k}));}
 // Rice & Cragg (2008) Eq. 1: concentration after one quantum released at a point into tissue with volume fraction alpha and tortuosity lambda.
 export function quantal(r,t,region='str',dat=1,q=K.q){const str=region==='str',alpha=str?K.alphaStr:K.alphaSnc,lam=str?K.lambdaStr:K.lambdaSnc,D=K.Dfree/(lam*lam),k=(str?K.vmaxStr/K.kmStr:K.kSnc)*dat+K.kNs;return q/602.2/(alpha*Math.pow(4*Math.PI*D*t,1.5))*Math.exp(-r*r/(4*D*t)-k*t);}
 // Spike-resolved view: membrane potential and the striatal extracellular pool at 1 ms, vesicular store held at v.
@@ -197,4 +212,28 @@ export function spikeWindow(p,v=K.vref,e0=.017,seconds=4){
  // lag: time from the first somatic spike to the next distal-axon spike (ms), multi-compartment model only.
  const lag=da.soma?(da.soma.length&&da.spikes.some(x=>x>=da.soma[0]-.002)?1000*(da.spikes.find(x=>x>=da.soma[0]-.002)-da.soma[0]):null):undefined;
  return {voltage:da.trace,ecs:rows,spikes:da.spikes,rate:da.rate,atp:da.atp,lag};
+}
+
+// Hours-to-days solver: same reaction engine, three illustrative regional volumes, mean firing.
+// It is intentionally separate from the reconstructed, spike-resolved minute-scale PDE.
+export function simulateSlow(params={},cfg={},options={}){
+ const hours=cfg.hours??24,dt=options.dt??5;
+ if(![1,6,24,72].includes(hours)||!Number.isFinite(dt)||dt<=0||dt>10)throw Error('Unsupported slow-run duration or step');
+ const total=hours*3600,geom=slowGeometry(),p={...defaults,...params,extended:1,duration:total,recovery:0,source:'neuron'};
+ const s=initialState(geom,.25),w=workspace(geom.n),series=[];
+ initRedox(s,p,geom);s.g.forEach((_,i)=>s.g[i]*=p.gsh);
+ const schedule=cfg.schedule||'constant',baseLoad=p.load;
+ if(!['constant','pulse','precondition'].includes(schedule))throw Error('Unknown slow-run schedule');
+ const every=Math.max(dt,total/240);let next=0;
+ for(let t=0;t<=total;){
+  if(t>=next-1e-8||t===total){const m=metrics(geom,s,t);m.hour=t/3600;m.pigmentSoma=s.pigment[0];m.ironSoma=s.freeFe[0];series.push(m);next+=every;}
+  if(t===total)break;
+  // Only synthesis is pulsed: all other controls persist. Conditioning is 2× during hour 0–1;
+  // the same test pulse (6–7 h) is present with or without conditioning.
+  const h=t/3600;
+  const load=schedule==='constant'?baseLoad:h>=6&&h<7?baseLoad:schedule==='precondition'&&h<1?2:1;
+  const end=schedule==='constant'?total:Math.min(...[3600,21600,25200,total].filter(x=>x>t+1e-8));
+  const stepDt=Math.min(dt,total-t,end-t);step(geom,s,{...p,load},stepDt,t,w,null,true);t=Math.min(total,t+stepDt);
+ }
+ return {params:p,cfg:{hours,schedule},series,final:series.at(-1),dt,method:'Three regional volumes; mean firing; uncalibrated kinetics'};
 }

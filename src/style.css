@@ -12,3 +12,4 @@
 
 .sig-controls{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.sig-controls select{width:100%}.network{min-width:620px}.net-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:10px}.net-legend span:before{content:'';display:inline-block;width:14px;border-top:2px solid var(--c);margin-right:5px;vertical-align:middle}
 .trace-label{margin-bottom:-4px;color:var(--text)}
+.redox-network{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:8px;margin:16px 0}.redox-network>div{border:1px solid var(--border);padding:10px;border-radius:var(--radius);font-size:12px}.panel .readout{padding:12px 0}.panel .inset>table{width:100%;margin:12px 0}.panel .counter-controls{flex-wrap:wrap}.panel .inset .two-columns>*{min-width:0}
