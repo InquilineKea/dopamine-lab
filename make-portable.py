@@ -18,6 +18,6 @@ with zipfile.ZipFile(root/'dopamine-lab-source.zip','w',zipfile.ZIP_DEFLATED) as
  for folder in ['src','vendor']:
   for p in (root/folder).rglob('*'):
    if p.is_file(): z.write(p,'dopamine-lab/'+str(p.relative_to(root)))
- for name in ['package.json','package-lock.json','index.html','README.md','test-results.txt','make-portable.py','.gitignore']:
+ for name in ['package.json','package-lock.json','index.html','README.md','test-results.txt','make-portable.py','make-spines.py','.gitignore']:
   z.write(root/name,'dopamine-lab/'+name)
 print('Portable HTML:',len(html),'characters. Source archive:',(root/'dopamine-lab-source.zip').stat().st_size,'bytes')

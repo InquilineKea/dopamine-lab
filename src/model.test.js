@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {signaling,interactions,S} from './signaling.js';
+import {signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
+import {spines} from './spines.js';
 import {spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
 const relative=(a,b)=>Math.abs(a-b)/Math.max(Math.abs(b),1e-12);
@@ -112,4 +113,21 @@ test('spine signaling: dopamine timing sets the sign of plasticity in D1 and D2 
  // Challenge settings do not act before the challenge: silenced firing with reuptake off still starts from pacemaker dopamine.
  const off=signaling({type:'d1',input:'pair',train:train('silent',0),rest:train(),p:{...defaults,firing:'silent',dat:0},record:1});
  assert.ok(off.rows[0].da<.2);assert.equal(off.outcome,'LTD');
+});
+test('spine geometry: measured necks and heads change the calcium transient and the plasticity outcome',()=>{
+ for(const k of ['microns','h01']){const set=spineSet(k);assert.ok(set.length>400);
+  for(const s of set)for(const key of ['L','dMean','dMin','dHead','vol','decay','escape','tau','gain','rNeck'])assert.ok(Number.isFinite(s[key])&&s[key]>0);
+  for(const s of set){assert.ok(s.dMin<=s.dMean&&s.escape<1&&s.tort>=1);assert.ok(Math.abs(s.vol-Math.PI*Math.pow(s.dHead/1000,3)/6)<1e-12);}
+  for(let i=1;i<set.length;i++)assert.ok(set[i].gain*set[i].tau>=set[i-1].gain*set[i-1].tau);}
+ // The reference spine reproduces the well-mixed pool exactly.
+ const run=(o={})=>signaling({type:'d1',input:'pair',train:train('burst',0),rest:train(),p:{...defaults,firing:'burst'},record:1,...o});
+ const pool=run(),ref=run({spine:{tau:S.tauCa,gain:1}});assert.equal(ref.weight,pool.weight);assert.equal(ref.peak.ca,pool.peak.ca);
+ // With entry proportional to head volume only the decay time differs between spines.
+ assert.ok(spineSet('microns',0).every(s=>s.gain===1));assert.ok(Math.abs(spineOf(spines.microns[0],1/3).gain**3-spineOf(spines.microns[0],1).gain)<1e-9);
+ // A larger Ca²⁺ dose gives a higher peak; the median mouse spine keeps dopamine-gated LTP, the largest heads see too little Ca²⁺ to change, the smallest potentiate.
+ const set=spineSet('microns'),at=q=>set[Math.round(q*(set.length-1))],lo=run({spine:at(0)}),mid=run({spine:at(.5)}),hi=run({spine:at(1)});
+ console.log('D1 burst pairing weight in the mouse spine with the smallest, median and largest Ca²⁺ dose',lo.weight,mid.weight,hi.weight,'peak Ca²⁺ µM',lo.peak.ca,mid.peak.ca,hi.peak.ca);
+ assert.ok(lo.peak.ca<mid.peak.ca&&mid.peak.ca<hi.peak.ca);assert.equal(lo.outcome,'No lasting change');assert.equal(mid.outcome,'LTP');assert.equal(hi.outcome,'LTP');
+ assert.equal(signaling({type:'d1',input:'pair',train:train('tonic',0),rest:train(),p:defaults,record:1,spine:at(.5)}).outcome,'LTD');
+ assert.equal(spineRef.decay,[...spines.microns.map(r=>r[6])].sort((a,b)=>a-b)[262]);
 });
