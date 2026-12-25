@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow} from './model.js';
+import {spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
 const relative=(a,b)=>Math.abs(a-b)/Math.max(Math.abs(b),1e-12);
 test('finite-volume tree diffusion conserves total amount and nonnegativity',()=>{
@@ -67,7 +67,10 @@ test('tonic firing gives nanomolar striatal dopamine and release balances reupta
  const r=simulate({}, {frames:false}),c=r.flux.cycle;console.log('Tonic striatal ECS µM, D1, D2 occupancy',r.final.e,r.final.d1,r.final.d2,'cycle µM/s',c);
  assert.ok(r.final.e>.005&&r.final.e<.05);assert.ok(relative(c.dat+c.ecsLoss,c.release)<.02);assert.ok(r.final.d2>r.final.d1);
  const quiet=simulate({firing:'silent'},{frames:false}),burst=simulate({firing:'burst'},{frames:false});
- assert.ok(quiet.series[40].e<r.series[40].e/10);assert.ok(burst.flux.cycle.release>c.release);
+ assert.ok(quiet.series[40].e<r.series[40].e/10);
+ // Settled bursts are followed by long pauses: mean release is not higher than pacemaking, but the peaks are.
+ const peak=w=>w.ecs.reduce((m,x)=>Math.max(m,x.e),0),pb=peak(spikeWindow({...defaults,firing:'burst'})),pt=peak(spikeWindow(defaults));
+ console.log('Mean release µM/s tonic / burst, peak ECS µM tonic / burst',c.release,burst.flux.cycle.release,pt,pb);assert.ok(pb>2*pt);assert.ok(burst.flux.cycle.release>0);
 });
 test('quantal kernel conserves molecules without uptake and uses D* = D/λ²',()=>{
  assert.ok(Math.abs(K.Dfree/K.lambdaStr**2-322)<1);
@@ -79,4 +82,10 @@ test('quantal kernel conserves molecules without uptake and uses D* = D/λ²',()
 
 test('silenced mode ignores the stored injected current',()=>{
  for(const drive of [-.5,0,.5,2.5]){const quiet=train('silent',drive);assert.equal(quiet.rate,0);}
+});
+test('onset spikes of depolarization block are not replayed',()=>{
+ const blocked=train('tonic',2.5),tonic=train();
+ assert.ok(spikesBetween(blocked,0,20)>0);assert.equal(spikesBetween(blocked,20,300),0);assert.equal(blocked.rate,0);
+ assert.ok(Math.abs(spikesBetween(tonic,0,300)/300-tonic.rate)<.05);assert.ok(Math.abs(spikesBetween(tonic,-300,0)/300-tonic.rate)<.05);
+ assert.equal(spikesBetween(tonic,-7,13),spikesBetween(tonic,-7,0)+spikesBetween(tonic,0,13));
 });

@@ -1,9 +1,10 @@
-# Endpoint burden: baseline / synthesis 10x / VMAT .2x 0.041052207749233814 0.05723183975252412 0.2734502164383652
-# Time refinement relative difference 0.0005679060220724062
-# Space refinement relative difference 0.0000018660186308138964
+# Endpoint burden: baseline / synthesis 10x / VMAT .2x 0.0408671438343562 0.056971210531763045 0.27313111332068485
+# Time refinement relative difference 0.0005704005803445198
+# Space refinement relative difference 0.0000018664536984988973
 # DA neuron Hz: pacemaker / within bursts / 4 µA/cm² / pacemaker at dt/2 2.2 16 0.2 2.2
 # DA neuron Hz at 1.5 and 2.0 µA/cm², silenced minimum mV 6.6 0.2 -76.99713122736051
-# Tonic striatal ECS µM, D1, D2 occupancy 0.025596651151888805 0.024957814676110905 0.7190746972986141 cycle µM/s {
+# Tonic striatal ECS µM, D1, D2 occupancy 0.022621907489333876 0.022121477472425287 0.6934575330008026 cycle µM/s {
+# Mean release µM/s tonic / burst, peak ECS µM tonic / burst 0.07969013276792322 0.07168742645155617 0.16119382559331485 0.4466410298851624
 ok 1 - finite-volume tree diffusion conserves total amount and nonnegativity
 ok 2 - uniform concentration and exact local backward-Euler reaction
 ok 3 - baseline exactly reproduces the matched default run
@@ -20,6 +21,8 @@ ok 11 - dopamine neuron model pacemakes, bursts and enters depolarization block
 ok 12 - medium spiny neuron model is silent at rest and fires with drive
 ok 13 - tonic firing gives nanomolar striatal dopamine and release balances reuptake
 ok 14 - quantal kernel conserves molecules without uptake and uses D* = D/λ²
-# tests 14
-# pass 14
+ok 15 - silenced mode ignores the stored injected current
+ok 16 - onset spikes of depolarization block are not replayed
+# tests 16
+# pass 16
 # fail 0

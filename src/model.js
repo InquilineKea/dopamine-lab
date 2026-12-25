@@ -44,15 +44,16 @@ export function geometry(dx=2,name='MYUX119') {
  nodes.forEach((a,i)=>{parent[i]=a.parent;volume[i]=a.volume;conduct[i]=i===real?0:a.area/a.len;zone[i]=a.zone;up[i]=a.zone===0?a.density:a.region==='bouton'?1:0;rel[i]=a.zone===0?.1*a.density:up[i];zoneVol[a.zone]+=up[i]*a.volume;});
  return {nodes,n,parent,volume,conduct,zone,up,rel,zoneVol,dx,real,scale,cell:{name:cell.name,region:cell.region,species:cell.species,strain:cell.strain,method:cell.method,dendLen:cell.dendLen,axonLen:cell.axonLen,somaR:cell.somaR},totalVolume:volume.reduce((a,b)=>a+b,0)};
 }
-// Spike trains from the membrane model; one 20 s window after settling is repeated (the forcing has a 2 s period).
+// Spike trains from the membrane model. The first 20 s after the current starts are used once; the next 20 s are repeated (the forcing has a 2 s period).
 const trains=new Map(),PERIOD=20;
 export function protocol(mode,drive){const base=drive*1e-3;return mode==='burst'?t=>base+((t%2000)<300?1e-3:0):mode==='silent'?()=>-.2e-3:()=>base;}
 export function train(mode='tonic',drive=0){
  const key=mode+':'+drive;
- if(!trains.has(key)){const r=simulateDA({duration:PERIOD*1000,warmup:10000,protocol:protocol(mode,drive)});trains.set(key,{spikes:Float64Array.from(r.spikes),rate:r.rate,atp:r.atp});}
+ if(!trains.has(key)){const r=simulateDA({duration:2*PERIOD*1000,warmup:10000,protocol:protocol(mode,drive)}),steady=r.spikes.filter(x=>x>=PERIOD).map(x=>x-PERIOD);trains.set(key,{onset:Float64Array.from(r.spikes.filter(x=>x<PERIOD)),spikes:Float64Array.from(steady),rate:steady.length/PERIOD,atp:r.atp});}
  return trains.get(key);
 }
-function cumulative(tr,t){const k=Math.floor(t/PERIOD),x=t-k*PERIOD,a=tr.spikes;let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<x)lo=m+1;else hi=m;}return k*a.length+lo;}
+const below=(a,x)=>{let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<x)lo=m+1;else hi=m;}return lo;};
+function cumulative(tr,t){if(t>=0&&t<PERIOD)return below(tr.onset,t);const k=Math.floor(t/PERIOD),n=tr.spikes.length,rest=below(tr.spikes,t-k*PERIOD);return t<0?k*n+rest:tr.onset.length+(k-1)*n+rest;}
 export const spikesBetween=(tr,t0,t1)=>cumulative(tr,t1)-cumulative(tr,t0);
 // Backward Euler on a finite-volume tree; symmetric edge conductances conserve amount.
 export function solveTree(geom,old,source,sink,diff,dt,out,work) {
