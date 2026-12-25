@@ -89,3 +89,8 @@ test('onset spikes of depolarization block are not replayed',()=>{
  assert.ok(Math.abs(spikesBetween(tonic,0,300)/300-tonic.rate)<.05);assert.ok(Math.abs(spikesBetween(tonic,-300,0)/300-tonic.rate)<.05);
  assert.equal(spikesBetween(tonic,-7,13),spikesBetween(tonic,-7,0)+spikesBetween(tonic,0,13));
 });
+test('repeating the settled spike pattern adds no interval that the membrane model does not produce',()=>{
+ for(const drive of [0,1.5]){const tr=train('tonic',drive),own=[...tr.spikes,tr.period+tr.spikes[0]].slice(1).map((x,i)=>x-tr.spikes[i]),times=[];
+  for(let t=tr.start-.0005;t<300;t+=.001)if(spikesBetween(tr,t,t+.001))times.push(t);
+  const gaps=times.slice(1).map((x,i)=>x-times[i]);assert.ok(Math.max(...gaps)<Math.max(...own)+.01);assert.ok(Math.min(...gaps)>Math.min(...own)-.01);}
+});
