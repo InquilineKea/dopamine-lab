@@ -5,7 +5,7 @@ import morph from './morphologies.js';
 const num=(x)=>!Number.isFinite(x)?'—':x===0?'0':Math.abs(x)<.001?x.toExponential(2):x.toLocaleString('en-US',{maximumFractionDigits:3});
 const SITE=602.2/K.rho; // molecules per µM in the tissue share of one release site
 const pct=x=>{const r=(100*x).toFixed(0);return `${r==='-100'&&x>-1?(100*x).toFixed(1):r}%`;};
-export function Trace({rows,keys,height=150,unit,label,floor,minSpan=0}){
+export function Trace({rows,keys,height=150,unit,label,floor,minSpan=0,xfmt=v=>v.toFixed(1)+' s'}){
  const W=760,H=height,L=52,B=22,T=10,xs=rows.map(r=>r.t),x0=xs[0],x1=xs[xs.length-1];let lo=Infinity,hi=-Infinity;
  for(const r of rows)for(const [k] of keys){const v=r[k];if(v<lo)lo=v;if(v>hi)hi=v;}
  if(floor!==undefined)lo=Math.min(lo,floor);if(hi-lo<minSpan){const mid=(hi+lo)/2;lo=mid-minSpan/2;hi=mid+minSpan/2;if(floor!==undefined&&lo<floor){hi+=floor-lo;lo=floor;}}if(hi-lo<1e-12)hi=lo+1;
@@ -14,7 +14,7 @@ export function Trace({rows,keys,height=150,unit,label,floor,minSpan=0}){
   <line x1={L} y1={H-B} x2={W-8} y2={H-B} stroke="var(--border)"/><line x1={L} y1={T} x2={L} y2={H-B} stroke="var(--border)"/>
   {keys.map(([k,color,dash])=><polyline key={k} fill="none" stroke={color} strokeWidth="1.3" strokeDasharray={dash} points={rows.map(r=>`${X(r.t).toFixed(1)},${Y(r[k]).toFixed(1)}`).join(' ')}/>)}
   <text x={L-6} y={T+8} textAnchor="end">{num(hi)}</text><text x={L-6} y={H-B} textAnchor="end">{num(lo)}</text><text x={8} y={H/2} transform={`rotate(-90 8 ${H/2})`} textAnchor="middle">{unit}</text>
-  {[0,.25,.5,.75,1].map(f=><text key={f} x={X(x0+f*(x1-x0))} y={H-6} textAnchor={f===1?"end":"middle"}>{(x0+f*(x1-x0)).toFixed(1)} s</text>)}
+  {[0,.25,.5,.75,1].map(f=><text key={f} x={X(x0+f*(x1-x0))} y={H-6} textAnchor={f===1?"end":"middle"}>{xfmt(x0+f*(x1-x0))}</text>)}
  </svg>;
 }
 function Cycle({c,label}){

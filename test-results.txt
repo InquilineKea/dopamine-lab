@@ -6,15 +6,14 @@
 # Tonic striatal ECS µM, D1, D2 occupancy 0.025489434984429394 0.02485587282994916 0.718226001501929 cycle µM/s {
 # Mean release µM/s tonic / burst, peak ECS µM tonic / burst 0.08139666723772118 0.07166082945866378 0.16119382559331485 0.4466410298851624
 # Synaptic weight after pairing: D1 burst / tonic / silent, D2 tonic / silent, D1 burst before pairing 1.8750982753029108 0.7846108202127505 0.726340570468002 0.6213925161982122 1.9061702512817644 0.7552113772294973
+# D1 burst pairing weight in the mouse spine with the smallest, median and largest Ca²⁺ dose 0.9976776465057284 1.9017774069788864 1.981322574428242 peak Ca²⁺ µM 0.3196440449379413 2.0556196484792943 18.086447813993217
 ok 1 - finite-volume tree diffusion conserves total amount and nonnegativity
 ok 2 - uniform concentration and exact local backward-Euler reaction
 ok 3 - baseline exactly reproduces the matched default run
 ok 4 - high dopamine and low VMAT increase damage under reference assumptions
 ok 5 - route-specific defenses have expected directional effects
 ok 6 - all modeled states stay finite and nonnegative under severe perturbation
-# Subtest: temporal refinement changes endpoint burden by less than 2%
 ok 7 - temporal refinement changes endpoint burden by less than 2%
-# Subtest: spatial refinement preserves geometry and converges endpoint bouton burden
 ok 8 - spatial refinement preserves geometry and converges endpoint bouton burden
 ok 9 - damage route accounting closes and turnover is a sink
 ok 10 - analytic reach responds to diffusion and detoxification
@@ -26,6 +25,7 @@ ok 15 - silenced mode ignores the stored injected current
 ok 16 - onset spikes of depolarization block are not replayed
 ok 17 - repeating the settled spike pattern adds no interval that the membrane model does not produce
 ok 18 - spine signaling: dopamine timing sets the sign of plasticity in D1 and D2 neurons
-# tests 18
-# pass 18
+ok 19 - spine geometry: measured necks and heads change the calcium transient and the plasticity outcome
+# tests 19
+# pass 19
 # fail 0
