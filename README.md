@@ -40,7 +40,7 @@ Tests: `npm test` (about two minutes). No backend, accounts, analytics, or remot
 
 ## Scientific scope
 
-This is **not a validated whole-cell model or human medication-risk predictor**. Diffusion, release, reuptake and membrane parameters are published values; the redox and damage rate constants are illustrative. No medication dose or supplement efficacy is inferred, and the forum's adducts-per-dose or lifespan forecasts are not used.
+This is **not a validated whole-cell model or human medication-risk predictor**. Diffusion, release, reuptake and membrane parameters are published values; the dopamine-o-quinone rate constants are anchored to published measurements (see below); the remaining redox and damage rate constants and all pool sizes are illustrative. No medication dose or supplement efficacy is inferred, and the forum's adducts-per-dose or lifespan forecasts are not used.
 
 Known approximations:
 
@@ -75,6 +75,16 @@ Fourteen tests (`npm test`, about two minutes; output in `test-results.txt`) cov
 - `vendor/devin-ds-kit.tgz`: bundled UI kit dependency.
 
 Model output uses µM equivalents for protein damage; it does not quantify specific damaged proteins, axon loss, human neurons, or clinical risk. Source code is supplied for inspection and extension.
+
+## Quinone chemistry
+
+The fate of dopamine-o-quinone follows `scripts/network.py` of [da-detox-qc](https://github.com/InquilineKea/da-detox-qc) (`Q`, `quinoneRates` and `quinoneSinks` in `src/model.js`; the source commit is recorded in `Q.rev`). At pH 7.4 the second-order constants are 6 µM⁻¹ s⁻¹ for cysteine (Jameson et al. 2004), 4 for GSH and 0.0013 for lysine (relative rates of Tse, McCreery & Adams 1976), and cyclization is 0.15 s⁻¹. Each scales with the deprotonated fraction of its thiol or amine at the cytosolic pH, which is a control.
+
+With 2 mM GSH and 1 mM ascorbate the quinone lives about 60 µs: 67% goes to GSH, 28% is reduced by ascorbate, 2.5% goes to free cysteine, 3.3% adducts protein and 0.001% cyclizes to aminochrome. The model reproduces that repository's branching table at pH 7.4 to six decimals (tested).
+
+Assumed, as in that repository: the ascorbate constant (GSH/1.2), protein cysteine reacting like free cysteine with pKa 8.5, the amine pKa of 9.6, and the pools of free cysteine (50 µM), ascorbate (1 mM), reactive protein cysteine (100 µM) and lysine (5 mM). That repository quotes the measurements from reviews rather than the primary papers. Its computed semiquinone and adduct-reoxidation estimates are upper bounds and are not used.
+
+Consequences: aminochrome, and with it NQO1 and GST, matter only when GSH and ascorbate are depleted; the fraction of oxidized dopamine that adducts protein is 3.3% instead of the earlier illustrative 1.8%. The dopamine autoxidation rate that feeds the quinone (0.001 s⁻¹) is still illustrative, so absolute damage is not calibrated.
 
 ## Signaling and plasticity
 
