@@ -27,8 +27,7 @@ export function quinoneRates(pH=7.4){
  return {cyc:Q.cyc*s('amine'),gsh:Q.gsh*s('gsh'),cys:Q.cys*s('cys'),protCys:Q.cys/dep(7.4,Q.pKa.cys)*dep(pH,Q.pKa.protCys),protLys:Q.lys*s('lys'),asc:Q.asc*s('asc')};
 }
 // First-order loss rates of the quinone (s⁻¹) for GSH concentration g (µM) and the control multipliers.
-export function quinoneSinks(p,g){
- const k=quinoneRates(p.ph);
+export function quinoneSinks(p,g,k=quinoneRates(p.ph)){
  return {qg:(k.gsh+Q.gst*p.gst)*g,qy:k.cys*Q.pool.cys,qa:k.asc*Q.pool.asc*p.asc,qp:(k.protCys*Q.pool.protCys+k.protLys*Q.pool.protLys)*p.adduction,qc:k.cyc};
 }
 const density={soma:.3,dendrite:.15,axon:.35,terminal:.35,bouton:1};
@@ -89,6 +88,7 @@ export function workspace(n){const w={d:blank(n),r:blank(n),w:blank(n),src:blank
 const cycleKeys=['synthesis','vmat','leak','release','dat','mao','oxidation','ecsLoss'];
 const sumsKeys=['synthesis','vmat','mao','oxidation','qGSH','qCys','qAscorbate','qAdduct','cyclization','aNQO1','aGST','aAdduct','aSequester','aldh','lAdduct','peroxiredoxin','gpx','catalase','hDamage','turnover'];
 export function step(geom,s,p,dt,t,w,flux=null){
+ w.kq=quinoneRates(p.ph);
  const {n,nodes,volume,zone,up,zoneVol}=geom, {src,sink,out}=w;
  const active=t>=0 && t<p.duration;
  const stress=(node)=>!active?0:p.source==='soma'?(node.region==='soma'?1:0):p.source==='boutons'?(node.region==='bouton'?1:0):1;
@@ -120,7 +120,7 @@ export function step(geom,s,p,dt,t,w,flux=null){
  for(let i=0;i<n;i++){
   for(const k of ['vm','ma','ox'])w[k][i]*=s.c[i];
   s.v[i]+=dt*w.vm[i];add('synthesis',w.synth[i],i);add('vmat',w.vm[i],i);add('mao',w.ma[i],i);add('oxidation',w.ox[i],i);cyc('vmat',w.vm[i],i);cyc('mao',w.ma[i],i);cyc('oxidation',w.ox[i],i);
-  const k=quinoneSinks(p,s.g[i]);w.qg[i]=k.qg;w.qy[i]=k.qy;w.qa[i]=k.qa;w.qp[i]=k.qp;w.qc[i]=k.qc;
+  const k=quinoneSinks(p,s.g[i],w.kq);w.qg[i]=k.qg;w.qy[i]=k.qy;w.qa[i]=k.qa;w.qp[i]=k.qp;w.qc[i]=k.qc;
   src[i]=w.ox[i];sink[i]=k.qg+k.qy+k.qa+k.qp+k.qc;
  }
  solve('q',fields.q.diff);
