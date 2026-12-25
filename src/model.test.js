@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
 import {spines} from './spines.js';
+import {simulateNigra,nigraGeometry} from './nigra.js';
 import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
 const relative=(a,b)=>Math.abs(a-b)/Math.max(Math.abs(b),1e-12);
@@ -145,4 +146,21 @@ test('quinone fate reproduces the da-detox-qc network at pH 7.4 and follows pH',
  const a=simulate({ph:5.6},{frames:false}),b=simulate({},{frames:false}),none=simulate({gsh:0,asc:0},{frames:false});
  console.log('Quinone adducts after 5 min: pH 7.4 / pH 5.6 / no GSH and no ascorbate',b.final.bq,a.final.bq,none.final.bq);
  assert.ok(a.final.bq<.2*b.final.bq);assert.ok(none.final.bq>5*b.final.bq);
+});
+test('multi-compartment SNc neuron: geometry, pacemaking, propagation, bursts, silencing and coupling to release',()=>{
+ const G=nigraGeometry();assert.equal(G.n,150);assert.ok(G.sections.every((x,i)=>x.parent<i&&x.cap>0&&(!i||x.link>0)));assert.equal(G.sections[G.sections[G.ais].parent].branch,57);
+ assert.ok(relative(G.cap,171.018)<1e-4);
+ // Reference spike times (ms) of the distal axon from nigra.js of sampledopamineneuron, no current, from rest.
+ const r=simulateNigra({duration:1000,warmup:0,record:1});assert.ok(r.spikes.length>=3&&r.soma.length===r.spikes.length);
+ assert.ok(r.trace.every(x=>Number.isFinite(x.v)&&Number.isFinite(x.va)&&Number.isFinite(x.vd)&&x.ca>=0));
+ assert.ok(Math.max(...r.trace.map(x=>x.va))>20&&Math.max(...r.trace.map(x=>x.vd))>0,'spikes reach the axon and invade the distal dendrite');
+ const tonic=train('tonic',0,'multi'),burst=train('burst',0,'multi'),quiet=train('silent',0,'multi'),strong=train('tonic',2.5,'multi');
+ console.log('Multi-compartment rates (Hz): tonic / burst mean / 2.5 uA/cm2',tonic.rate,burst.rate,strong.rate);
+ assert.ok(tonic.rate>3&&tonic.rate<5);assert.equal(quiet.rate,0);assert.ok(burst.rate>tonic.rate);assert.ok(strong.rate>30,'no depolarization block in this model');
+ // D2-autoreceptor feedback slows the pacemaker.
+ assert.ok(simulateNigra({duration:3000,d2:0}).rate>1.5*simulateNigra({duration:3000}).rate);
+ // The one-compartment default is unchanged and the membrane model changes release, not chemistry constants.
+ assert.ok(relative(train().rate,2.1557345773359)<1e-9);
+ const a=simulate({membrane:'multi'},{frames:false}),b=simulate({},{frames:false});assert.ok(a.final.e>b.final.e);assert.ok(relative(a.firing.rate,tonic.rate)<1e-12);
+ const w=spikeWindow({...defaults,membrane:'multi'});assert.ok(w.lag!==null&&Math.abs(w.lag)<5);assert.equal(spikeWindow(defaults).lag,undefined);
 });

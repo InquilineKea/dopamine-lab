@@ -1,6 +1,9 @@
 import morph from './morphologies.js';
 import {simulateDA} from './electro.js';
-export const defaults = {load:1, release:1, drive:0, firing:'tonic', neuron:'MYUX119', vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
+import {simulateNigra} from './nigra.js';
+// Membrane model that produces the spikes: 'one' = one-compartment Kuznetsova reduction, 'multi' = 150-compartment reconstructed SNc neuron (nigra.js).
+const membrane=k=>k==='multi'?simulateNigra:simulateDA;
+export const defaults = {load:1, release:1, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
 export const fields = {
  c:{label:'Cytosolic dopamine',unit:'µM',diff:206}, v:{label:'Vesicular dopamine',unit:'µM equivalent',diff:0},
  e:{label:'Extracellular dopamine',unit:'µM',diff:0}, q:{label:'Dopamine-o-quinone',unit:'µM',diff:206},
@@ -63,9 +66,9 @@ export function geometry(dx=2,name='MYUX119') {
 // cycles of the settled firing pattern (the pacemaker fires doublets), so no interval is cut at the seam; bursts repeat 20 s of the 2 s forcing.
 const trains=new Map(),PERIOD=20;
 export function protocol(mode,drive){const base=drive*1e-3;return mode==='burst'?t=>base+((t%2000)<300?1e-3:0):mode==='silent'?()=>-.2e-3:()=>base;}
-export function train(mode='tonic',drive=0){
- const key=mode+':'+drive;
- if(!trains.has(key)){const r=simulateDA({duration:2*PERIOD*1000,warmup:10000,protocol:protocol(mode,drive)}),s=r.spikes,i0=s.findIndex(x=>x>=PERIOD);let start=PERIOD,period=PERIOD,n=i0<0?0:s.length-i0;
+export function train(mode='tonic',drive=0,model='one'){
+ const key=mode+':'+drive+':'+model;
+ if(!trains.has(key)){const r=membrane(model)({duration:2*PERIOD*1000,warmup:10000,protocol:protocol(mode,drive)}),s=r.spikes,i0=s.findIndex(x=>x>=PERIOD);let start=PERIOD,period=PERIOD,n=i0<0?0:s.length-i0;
   if(mode!=='burst'&&n>2){const d=j=>s[j]-s[j-1],last=s.length-1;let m=0;for(let c=1;c<=8&&!m&&2*c<n;c++){let ok=true;for(let j=last;j>last-c;j--)if(Math.abs(d(j)-d(j-c))>.005)ok=false;if(ok)m=c;}
    if(m){n=Math.floor((n-1)/m)*m;start=s[i0];period=s[i0+n]-start;}}
   const steady=i0<0?[]:s.slice(i0,i0+n).map(x=>x-start);trains.set(key,{onset:Float64Array.from(s.filter(x=>x<start)),spikes:Float64Array.from(steady),start,period,rate:steady.length/period,atp:r.atp});}
@@ -96,7 +99,7 @@ export function step(geom,s,p,dt,t,w,flux=null){
  function add(key,x,i){if(flux)flux[key]+=x*dt*volume[i]/geom.totalVolume;}
  function cyc(key,x,i){if(flux&&active&&nodes[i].region==='bouton')flux.cycle[key]+=x*dt*volume[i]/zoneVol[1]/p.duration;}
  // Action potentials: every somatic spike reaches all release sites; each site releases the expected quantal amount.
- const spikes=spikesBetween(active?train(p.firing,p.drive):train(),t,t+dt),frac=K.fRel*p.release*spikes,released=[0,0];
+ const spikes=spikesBetween(active?train(p.firing,p.drive,p.membrane):train('tonic',0,p.membrane),t,t+dt),frac=K.fRel*p.release*spikes,released=[0,0];
  for(let i=0;i<n;i++){
   const le=.011111111*(1+(p.leak-1)*stress(nodes[i])),re=frac*geom.rel[i];
   s.v[i]/=1+dt*le+re;w.leak[i]=le*s.v[i];w.rel[i]=re*s.v[i]/dt;released[zone[i]]+=w.rel[i]*volume[i];
@@ -181,7 +184,7 @@ export function simulate(params={},options={}){
   if(j%every===0||j===steps){series.push(metrics(geom,s,j*dt));if(options.frames!==false)frames.push(Object.fromEntries(Object.entries(s).filter(([k])=>k!=='ez'&&k!=='em').map(([k,v])=>[k,Float32Array.from(v)])));}
   if(j<steps)step(geom,s,p,dt,j*dt,w,flux);
  }
- const tr=train(p.firing,p.drive),base=train();
+ const tr=train(p.firing,p.drive,p.membrane),base=train('tonic',0,p.membrane);
  return {params:p,series,frames,flux,final:series.at(-1),geom,dt,firing:{rate:tr.rate,atp:tr.atp,tonic:base.rate}};
 }
 export function reach(p=defaults){const g=p.gsh,D=K.Dfree*K.cyto*p.diffusion,Dh=fields.h.diff*p.diffusion;return [{name:'Dopamine-o-quinone',D,k:Object.values(quinoneSinks(p,2000*g)).reduce((a,b)=>a+b,0)},{name:'Aminochrome',D,k:.2*p.nqo+.05*p.gst*g+.02*p.adduction+.001},{name:'DOPAL',D,k:.4*p.aldh+.001*p.adduction},{name:'Hydrogen peroxide',D:Dh,k:1.5*p.prx+.4*p.gpx*g+.1*p.cat+.001*p.iron*p.adduction}].map(x=>({...x,L:Math.sqrt(x.D/x.k),tau:1/x.k}));}
@@ -189,7 +192,9 @@ export function reach(p=defaults){const g=p.gsh,D=K.Dfree*K.cyto*p.diffusion,Dh=
 export function quantal(r,t,region='str',dat=1,q=K.q){const str=region==='str',alpha=str?K.alphaStr:K.alphaSnc,lam=str?K.lambdaStr:K.lambdaSnc,D=K.Dfree/(lam*lam),k=(str?K.vmaxStr/K.kmStr:K.kSnc)*dat+K.kNs;return q/602.2/(alpha*Math.pow(4*Math.PI*D*t,1.5))*Math.exp(-r*r/(4*D*t)-k*t);}
 // Spike-resolved view: membrane potential and the striatal extracellular pool at 1 ms, vesicular store held at v.
 export function spikeWindow(p,v=K.vref,e0=.017,seconds=4){
- const da=simulateDA({duration:seconds*1000,warmup:10000,protocol:protocol(p.firing,p.drive),record:.5}),rows=[];let e=e0,k=0;const dt=.001,vm=K.vmaxStr*p.dat;
+ const da=membrane(p.membrane)({duration:seconds*1000,warmup:10000,protocol:protocol(p.firing,p.drive),record:.5}),rows=[];let e=e0,k=0;const dt=.001,vm=K.vmaxStr*p.dat;
  for(let j=0;j<seconds/dt;j++){const t=j*dt;while(k<da.spikes.length&&da.spikes[k]<t+dt){e+=K.fRel*p.release*v/K.alphaStr;k++;}e-=dt*(vm*e/(K.kmStr+e)+K.kNs*e);if(j%5===0)rows.push({t:+t.toFixed(3),e,d1:e/(e+K.d1),d2:e/(e+K.d2)});}
- return {voltage:da.trace,ecs:rows,spikes:da.spikes,rate:da.rate,atp:da.atp};
+ // lag: time from the first somatic spike to the next distal-axon spike (ms), multi-compartment model only.
+ const lag=da.soma?(da.soma.length&&da.spikes.some(x=>x>=da.soma[0]-.002)?1000*(da.spikes.find(x=>x>=da.soma[0]-.002)-da.soma[0]):null):undefined;
+ return {voltage:da.trace,ecs:rows,spikes:da.spikes,rate:da.rate,atp:da.atp,lag};
 }

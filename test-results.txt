@@ -8,6 +8,7 @@
 # Synaptic weight after pairing: D1 burst / tonic / silent, D2 tonic / silent, D1 burst before pairing 1.8750982753029108 0.7846108202127505 0.726340570468002 0.6213925161982122 1.9061702512817644 0.7552113772294973
 # D1 burst pairing weight in the mouse spine with the smallest, median and largest Ca²⁺ dose 0.9976776465057284 1.9017774069788864 1.981322574428242 peak Ca²⁺ µM 0.3196440449379413 2.0556196484792943 18.086447813993217
 # Quinone adducts after 5 min: pH 7.4 / pH 5.6 / no GSH and no ascorbate 0.0506616254758328 0.0030990797066545992 0.8664928294207253
+# Multi-compartment rates (Hz): tonic / burst mean / 2.5 uA/cm2 4.065040650406504 6.25 42.77421326000612
 ok 1 - finite-volume tree diffusion conserves total amount and nonnegativity
 ok 2 - uniform concentration and exact local backward-Euler reaction
 ok 3 - baseline exactly reproduces the matched default run
@@ -28,6 +29,7 @@ ok 17 - repeating the settled spike pattern adds no interval that the membrane m
 ok 18 - spine signaling: dopamine timing sets the sign of plasticity in D1 and D2 neurons
 ok 19 - spine geometry: measured necks and heads change the calcium transient and the plasticity outcome
 ok 20 - quinone fate reproduces the da-detox-qc network at pH 7.4 and follows pH
-# tests 20
-# pass 20
+ok 21 - multi-compartment SNc neuron: geometry, pacemaking, propagation, bursts, silencing and coupling to release
+# tests 21
+# pass 21
 # fail 0
