@@ -54,7 +54,10 @@ test('dopamine neuron model pacemakes, bursts and enters depolarization block',(
  const tonic=simulateDA({duration:10000,warmup:10000}),burst=simulateDA({duration:10000,warmup:10000,protocol:t=>(t%2000)<300?1e-3:0}),block=simulateDA({duration:10000,warmup:10000,protocol:()=>4e-3}),half=simulateDA({duration:10000,warmup:10000,dt:.01});
  const inBurst=burst.spikes.filter(x=>(x*1000%2000)<300).length/1.5;
  console.log('DA neuron Hz: pacemaker / within bursts / 4 µA/cm² / pacemaker at dt/2',tonic.rate,inBurst,block.rate,half.rate);
- assert.ok(tonic.rate>=1&&tonic.rate<=5);assert.ok(inBurst>10&&inBurst<30);assert.ok(block.rate<1);assert.ok(Math.abs(half.rate-tonic.rate)<=.2);
+ assert.ok(tonic.rate>=1&&tonic.rate<=5);
+ const high=simulateDA({duration:10000,warmup:10000,protocol:()=>1.5e-3}),two=simulateDA({duration:10000,warmup:10000,protocol:()=>2e-3}),quiet=simulateDA({duration:4000,warmup:10000,protocol:()=>-.2e-3,record:1});
+ console.log('DA neuron Hz at 1.5 and 2.0 µA/cm², silenced minimum mV',high.rate,two.rate,quiet.trace.reduce((m,x)=>Math.min(m,x.v),0));
+ assert.ok(high.rate>5);assert.ok(two.rate<1);assert.equal(quiet.rate,0);assert.ok(quiet.trace.every(x=>x.v>-90));assert.ok(inBurst>10&&inBurst<30);assert.ok(block.rate<1);assert.ok(Math.abs(half.rate-tonic.rate)<=.2);
 });
 test('medium spiny neuron model is silent at rest and fires with drive',()=>{
  const rest=simulateMSN({duration:1000,drive:0}),driven=simulateMSN({duration:1000,drive:2});

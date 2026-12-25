@@ -2,6 +2,7 @@
 # Time refinement relative difference 0.0005679060220724062
 # Space refinement relative difference 0.0000018660186308138964
 # DA neuron Hz: pacemaker / within bursts / 4 µA/cm² / pacemaker at dt/2 2.2 16 0.2 2.2
+# DA neuron Hz at 1.5 and 2.0 µA/cm², silenced minimum mV 6.6 0.2 -76.99713122736051
 # Tonic striatal ECS µM, D1, D2 occupancy 0.025596651151888805 0.024957814676110905 0.7190746972986141 cycle µM/s {
 ok 1 - finite-volume tree diffusion conserves total amount and nonnegativity
 ok 2 - uniform concentration and exact local backward-Euler reaction
