@@ -5,6 +5,7 @@
 # DA neuron Hz at 1.5 and 2.0 µA/cm², silenced minimum mV 6.6 0.2 -76.99713122736051
 # Tonic striatal ECS µM, D1, D2 occupancy 0.025489434984429394 0.02485587282994916 0.718226001501929 cycle µM/s {
 # Mean release µM/s tonic / burst, peak ECS µM tonic / burst 0.08139666723772118 0.07166082945866378 0.16119382559331485 0.4466410298851624
+# Synaptic weight after pairing: D1 burst / tonic / silent, D2 tonic / silent, D1 burst before pairing 1.882215283665429 0.9098536449618205 0.8354504940857661 0.7232257728332527 1.902530468963922 0.8832511710679221
 ok 1 - finite-volume tree diffusion conserves total amount and nonnegativity
 ok 2 - uniform concentration and exact local backward-Euler reaction
 ok 3 - baseline exactly reproduces the matched default run
@@ -24,6 +25,7 @@ ok 14 - quantal kernel conserves molecules without uptake and uses D* = D/λ²
 ok 15 - silenced mode ignores the stored injected current
 ok 16 - onset spikes of depolarization block are not replayed
 ok 17 - repeating the settled spike pattern adds no interval that the membrane model does not produce
-# tests 17
-# pass 17
+ok 18 - spine signaling: dopamine timing sets the sign of plasticity in D1 and D2 neurons
+# tests 18
+# pass 18
 # fail 0

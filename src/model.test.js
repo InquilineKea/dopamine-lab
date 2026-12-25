@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {signaling,interactions,S} from './signaling.js';
 import {spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
 const relative=(a,b)=>Math.abs(a-b)/Math.max(Math.abs(b),1e-12);
@@ -93,4 +94,16 @@ test('repeating the settled spike pattern adds no interval that the membrane mod
  for(const drive of [0,1.5]){const tr=train('tonic',drive),own=[...tr.spikes,tr.period+tr.spikes[0]].slice(1).map((x,i)=>x-tr.spikes[i]),times=[];
   for(let t=tr.start-.0005;t<300;t+=.001)if(spikesBetween(tr,t,t+.001))times.push(t);
   const gaps=times.slice(1).map((x,i)=>x-times[i]);assert.ok(Math.max(...gaps)<Math.max(...own)+.01);assert.ok(Math.min(...gaps)>Math.min(...own)-.01);}
+});
+test('spine signaling: dopamine timing sets the sign of plasticity in D1 and D2 neurons',()=>{
+ const run=(type,firing,o={})=>signaling({type,input:'pair',train:train(firing,0),p:{...defaults,firing},e0:.025,record:1,...o});
+ const d1b=run('d1','burst'),d1t=run('d1','tonic'),d1s=run('d1','silent'),d2t=run('d2','tonic'),d2s=run('d2','silent'),idle=run('d1','burst',{input:'none'}),late=run('d1','burst',{delay:-.3});
+ console.log('Synaptic weight after pairing: D1 burst / tonic / silent, D2 tonic / silent, D1 burst before pairing',d1b.weight,d1t.weight,d1s.weight,d2t.weight,d2s.weight,late.weight);
+ assert.equal(d1b.outcome,'LTP');assert.equal(d1t.outcome,'LTD');assert.equal(d1s.outcome,'LTD');assert.equal(d2t.outcome,'LTD');assert.equal(d2s.outcome,'LTP');assert.equal(late.outcome,'LTD');
+ assert.ok(Math.abs(idle.weight-1)<.01);assert.ok(d2t.pre<1&&d1t.pre===1);
+ // LTP needs PP1 shut off by pThr34-DARPP-32 so that CaMKII stays phosphorylated between trains.
+ const min=(r,k)=>r.rows.reduce((m,x)=>Math.min(m,x[k]),1),last=(r,k)=>r.rows.filter(x=>x.t>95&&x.t<99).reduce((m,x)=>Math.max(m,x[k]),0);
+ assert.ok(min(d1b,'pp1')<.2&&min(d1s,'pp1')>.8);assert.ok(last(d1b,'ckp')>5*last(d1s,'ckp'));
+ for(const r of [d1b,d2s,d1s])for(const x of r.rows)for(const k of ['ca','camp','pka','p34','pp1','ck','ckp','s831','s845','w'])assert.ok(Number.isFinite(x[k])&&x[k]>=0);
+ assert.ok(d1b.peak.p34<=S.d32&&d1b.peak.act<=1);assert.ok(interactions.every(e=>e.length===5));
 });

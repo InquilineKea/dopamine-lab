@@ -68,7 +68,7 @@ export function signaling({type='d1',input='pair',delay=.6,duration=130,train,p,
   return {x,d1:s.r1,d2:s.r2,ac1,pka,pp2b,pp1:pf,act,ltp,ltd,ecb};
  };
  // Settle the chemistry at the starting dopamine level without cortical input, then fix the resting LTP and LTD drives.
- if(settle){const hold=s.e;let o;for(let t=-900;t<0;t+=dt){s.e=hold;o=step(t,false);s.e=hold;}rest={ltp:o.ltp,ltd:o.ltd};}else rest={ltp:0,ltd:0};
+ if(settle){const hold=s.e;let o;for(let t=-300;t<0;t+=dt){s.e=hold;o=step(t,false);s.e=hold;}rest={ltp:o.ltp,ltd:o.ltd};}else rest={ltp:0,ltd:0};
  const every=Math.round(record/dt),n=Math.round(duration/dt),peak={ca:0,camp:0,pka:0,p34:0,act:0,ecb:0,e:0};
  for(let j=0;j<n;j++){const t=j*dt,o=step(t,true);
   peak.ca=Math.max(peak.ca,s.ca);peak.camp=Math.max(peak.camp,s.camp);peak.pka=Math.max(peak.pka,o.pka);peak.p34=Math.max(peak.p34,s.p34);peak.act=Math.max(peak.act,o.act);peak.ecb=Math.max(peak.ecb,o.ecb);peak.e=Math.max(peak.e,s.e);

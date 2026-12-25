@@ -5,7 +5,7 @@ import morph from './morphologies.js';
 const num=(x)=>!Number.isFinite(x)?'—':x===0?'0':Math.abs(x)<.001?x.toExponential(2):x.toLocaleString('en-US',{maximumFractionDigits:3});
 const SITE=602.2/K.rho; // molecules per µM in the tissue share of one release site
 const pct=x=>{const r=(100*x).toFixed(0);return `${r==='-100'&&x>-1?(100*x).toFixed(1):r}%`;};
-function Trace({rows,keys,height=150,unit,label,floor,minSpan=0}){
+export function Trace({rows,keys,height=150,unit,label,floor,minSpan=0}){
  const W=760,H=height,L=52,B=22,T=10,xs=rows.map(r=>r.t),x0=xs[0],x1=xs[xs.length-1];let lo=Infinity,hi=-Infinity;
  for(const r of rows)for(const [k] of keys){const v=r[k];if(v<lo)lo=v;if(v>hi)hi=v;}
  if(floor!==undefined)lo=Math.min(lo,floor);if(hi-lo<minSpan){const mid=(hi+lo)/2;lo=mid-minSpan/2;hi=mid+minSpan/2;}if(hi-lo<1e-12)hi=lo+1;
