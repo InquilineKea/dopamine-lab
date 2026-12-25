@@ -23,7 +23,7 @@ export const sources=[
 export const parameters=[
  ['Spine signaling: published constants','AC1 latency 4 s⁻¹ (two steps); PKA EC₅₀ 2 µM, Hill 2; DARPP-32 50 µM, PP1 2 µM, CaMKII 40 µM; Thr34 kcat 5 s⁻¹ (Km 2.4 µM) and 0.5 s⁻¹ (Km 1.6 µM); Thr286 dephosphorylation 10 s⁻¹ (Km 10 µM); CaMKII·CaM Kd 0.2 µM','Urakubo 2020 S1 Appendix'],
  ['Spine signaling: assumptions','Ca²⁺ decay 80 ms; calmodulin as a Hill function (1 µM, n 4); receptor relaxation 0.1 s (D1) and 2 s (D2); cAMP synthesis and breakdown; PKA on/off 2 and 15 s; Thr75 loop; autophosphorylation 6 s⁻¹; pThr34·PP1 Kd 5 nM','Ours; chosen so the model gives the reported sign of plasticity, not fitted'],
- ['LTP / LTD readout','Weight = postsynaptic AMPA receptors × presynaptic release. Insertion needs GluA1 Ser831·Ser845 above a threshold; removal follows calcineurin and PP1; presynaptic depression follows 2-AG (D2 neurons)','Ours, after Nakano 2010; a model weight, not an EPSC amplitude'],
+ ['LTP / LTD readout','Weight = postsynaptic AMPA receptors × presynaptic release. Insertion needs GluA1 Ser831·Ser845 above a threshold; removal follows Ca²⁺-activated calcineurin and free PP1; presynaptic depression follows 2-AG (D2 neurons)','Ours, after Nakano 2010; a model weight, not an EPSC amplitude'],
  ['VMAT uptake','1.9672 µM/s × density × VMAT × ATP × c/(3+c)','Best 2009 anchor; density and ATP factors illustrative'],
  ['Vesicle leakage','0.011111 s⁻¹ × leak × v','Best 2009; leak multiplier is not a drug dose'],
  ['DAT uptake, striatum','4.1 µM/s × DAT × e/(0.21+e); cytosol gains 0.21 × uptake','Rice & Cragg 2008 Table 1; α = 0.21'],

@@ -8,7 +8,7 @@ export const S={
  d32:50,pp1:2,ck:40,kAC:4,ecPKA:2,kT34:5,kmT34:2.4,kT34dp:.5,kmT34dp:1.6,kdD32:.005,kT286dp:10,kmT286dp:10,kdCKCaM:.2,caPair:2,caSpike:.4,
  // assumed in this reduction
  caRest:.05,tauCa:.08,jPair:1.4,jPre:.25,jPost:.3,kCaM:1,nCaM:4,camPool:2,ac5:.07,synth:6,pde:1.5,pkaOn:2,pkaOff:15,pkaC:1,pp2b:1,pp2bBasal:.2,
- kCdk5:.01,kPP2A:.01,inh75:3,kAuto:6,k831:2,k831dp:.5,k845:4,k845dp:.2,kLTP:.08,kLTD:.08,wMax:2,wMin:.5,kEcb:.15,kG:.1,gainD1:3,synthD1:4,theta:.3,tauD1:.1,tauD2:2,ecbCa:.3,rgs:.005,tauGlu:.2,
+ kCdk5:.01,kPP2A:.01,inh75:3,kAuto:6,k831:2,k831dp:.5,k845:4,k845dp:.2,kLTP:.08,kLTD:.15,wMax:2,wMin:.5,kEcb:.15,kG:.1,gainD1:3,synthD1:4,theta:.3,tauD1:.1,tauD2:2,ecbCa:.3,rgs:.005,tauGlu:.2,
 };
 // Named interactions: [from, to, kind, detail, basis]. kind: act, inh, phos, dephos, bind, make, break.
 export const interactions=[
@@ -64,7 +64,7 @@ export function signaling({type='d1',input='pair',delay=.6,duration=130,train,re
   s.p=Math.min(1,Math.max(0,s.p+dt*(S.kAuto*(1-s.p)*b*act-S.kT286dp*pp1*s.p/(S.kmT286dp+S.ck*s.p))));
   const pf=pp1/S.pp1;
   s.s831+=dt*(S.k831*act*(1-s.s831)-S.k831dp*pf*s.s831);s.s845+=dt*(S.k845*pka*(1-s.s845)-S.k845dp*(pf+pp2b)*s.s845);
-  const ltp=s.s831*s.s845,ltd=pp2b*pf*(1-s.s845),ecb=type==='d2'?s.glu/(1+s.glu)*hill(s.ca,S.ecbCa,2)/(1+pka/S.rgs):0;
+  const ltp=s.s831*s.s845,ltd=x*pf*(1-s.s845),ecb=type==='d2'?s.glu/(1+s.glu)*hill(s.ca,S.ecbCa,2)/(1+pka/S.rgs):0;
   if(rest){s.w+=dt*(S.kLTP*Math.max(0,ltp-rest.ltp-S.theta)*(S.wMax-s.w)-S.kLTD*Math.max(0,ltd-rest.ltd)*(s.w-S.wMin));s.wpre-=dt*S.kEcb*ecb*(s.wpre-S.wMin);}
   return {x,d1:s.r1,d2:s.r2,ac1,pka,pp2b,pp1:pf,act,ltp,ltd,ecb};
  };

@@ -96,11 +96,14 @@ test('repeating the settled spike pattern adds no interval that the membrane mod
   const gaps=times.slice(1).map((x,i)=>x-times[i]);assert.ok(Math.max(...gaps)<Math.max(...own)+.01);assert.ok(Math.min(...gaps)>Math.min(...own)-.01);}
 });
 test('spine signaling: dopamine timing sets the sign of plasticity in D1 and D2 neurons',()=>{
- const run=(type,firing,o={})=>signaling({type,input:'pair',train:train(firing,0),p:{...defaults,firing},e0:.025,record:1,...o});
+ const run=(type,firing,o={})=>signaling({type,input:'pair',train:train(firing,0),rest:train(),p:{...defaults,firing},record:1,...o});
  const d1b=run('d1','burst'),d1t=run('d1','tonic'),d1s=run('d1','silent'),d2t=run('d2','tonic'),d2s=run('d2','silent'),idle=run('d1','burst',{input:'none'}),late=run('d1','burst',{delay:-.3});
  console.log('Synaptic weight after pairing: D1 burst / tonic / silent, D2 tonic / silent, D1 burst before pairing',d1b.weight,d1t.weight,d1s.weight,d2t.weight,d2s.weight,late.weight);
  assert.equal(d1b.outcome,'LTP');assert.equal(d1t.outcome,'LTD');assert.equal(d1s.outcome,'LTD');assert.equal(d2t.outcome,'LTD');assert.equal(d2s.outcome,'LTP');assert.equal(late.outcome,'LTD');
- assert.ok(Math.abs(idle.weight-1)<.01);assert.ok(d2t.pre<1&&d1t.pre===1);
+ assert.ok(Math.abs(idle.weight-1)<.01);
+ // Firing alone, without cortical input, leaves the weight where it was; so does a challenge that has already ended.
+ for(const t of ['d1','d2'])for(const f of ['tonic','burst','silent'])assert.equal(run(t,f,{input:'none'}).outcome,'No lasting change');
+ assert.equal(signaling({type:'d1',input:'pair',train:train('burst',0),rest:train(),p:{...defaults,firing:'burst',duration:5},record:1}).outcome,d1t.outcome);assert.ok(d2t.pre<1&&d1t.pre===1);
  // LTP needs PP1 shut off by pThr34-DARPP-32 so that CaMKII stays phosphorylated between trains.
  const min=(r,k)=>r.rows.reduce((m,x)=>Math.min(m,x[k]),1),last=(r,k)=>r.rows.filter(x=>x.t>95&&x.t<99).reduce((m,x)=>Math.max(m,x[k]),0);
  assert.ok(min(d1b,'pp1')<.2&&min(d1s,'pp1')>.8);assert.ok(last(d1b,'ckp')>5*last(d1s,'ckp'));
