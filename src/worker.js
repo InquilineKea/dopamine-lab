@@ -1,12 +1,13 @@
-import {simulate,defaults,buffers} from './model.js';
+import {simulate,defaults,buffers,spikeWindow} from './model.js';
 let referenceCache=new Map();
-const reference=(p)=>{const key=`${p.duration}:${p.recovery}:${p.oxidation}:${p.adduction}:${p.diffusion}`;if(!referenceCache.has(key))referenceCache.set(key,simulate({duration:p.duration,recovery:p.recovery,oxidation:p.oxidation,adduction:p.adduction,diffusion:p.diffusion}));return referenceCache.get(key);};
+const referenceParams=(p)=>({duration:p.duration,recovery:p.recovery,oxidation:p.oxidation,adduction:p.adduction,diffusion:p.diffusion,neuron:p.neuron});
+const reference=(p)=>{const key=JSON.stringify(referenceParams(p));if(!referenceCache.has(key)){const run=simulate(referenceParams(p));run.electro=spikeWindow(run.params,run.series[0].v);referenceCache.set(key,run);}return referenceCache.get(key);};
 onmessage=({data:{id,type,params,mode}})=>{
  try{
   const p={...defaults,...params};
   if(type==='run'){
-   postMessage({id,type:'progress',text:'Solving reference reaction–diffusion system…'});const base=reference(p);
-   postMessage({id,type:'progress',text:'Solving your experiment…'});const run=simulate(p);
+   postMessage({id,type:'progress',text:'Integrating membrane models and the reference reaction–diffusion system…'});const base=reference(p);
+   postMessage({id,type:'progress',text:'Solving your experiment…'});const run=simulate(p);run.electro=spikeWindow(p,run.series[Math.min(4,run.series.length-1)].v);
    postMessage({id,type:'result',run,base});
   }else if(type==='buffers'){
    const current=simulate(p,{frames:false}),results=[];
