@@ -271,8 +271,8 @@ test('stoichiometric ledger: off is identical, dopamine and glutathione mass bal
  assert.ok(stress.final.gsx>3*on.final.gsx&&capped.flux.gshSynth===0&&capped.final.g<stress.final.g);
  assert.ok(nqo.flux.qNQO1>0&&nqo.flux.gshExport<.8*stress.flux.gshExport&&nqo.final.bq<stress.final.bq&&nqo.final.nad<stress.final.nad);
  assert.ok(reach({...defaults,ledger:1,nqoQ:2})[0].L<reach(defaults)[0].L);
- const dead=simulate({ledger:1,vesicle:'two',vatpase:0,duration:600,recovery:0},o),dead0=simulate({ledger:1,vesicle:'two',vatpase:0,duration:300,recovery:0},o);
- assert.ok(dead.flux.atpVmat-dead0.flux.atpVmat<.01*dead0.flux.atpVmat,'no proton-leak ATP once the pump is off and the gradient is gone');
+ const dead=simulate({ledger:1,vesicle:'two',vatpase:0,duration:300,recovery:0},o),live=simulate({ledger:1,vesicle:'two',duration:300,recovery:0},o);
+ assert.ok(dead.flux.atpVmat<1e-9&&live.flux.atpVmat>1,'two-pool vesicle ATP is what the V-ATPase pumps: none with the pump off');
  const slow=simulateSlow({...q,jcys:.2},{hours:6});
  assert.ok(slow.final.g<slow.series[0].g&&slow.series.every(m=>Object.values(m).every(Number.isFinite)));
 });
