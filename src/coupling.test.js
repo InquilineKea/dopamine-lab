@@ -65,3 +65,14 @@ test('chemistry substep refinement and mapped volume sensitivity are explicit',(
  const row=experiment({trials:2,tonicHz:2},null,{exchangeFactory:exchangeFactory(base,base)});
  close(row.da,row.exchange.trials.reduce((s,r)=>s+r.emitted,0)/2);
 });
+
+test('simultaneous releases get equal quanta; DAT ATP follows what is returned',()=>{
+ const f=exchangeFactory(base,base),a=f(),b=f(),q=a.release(1,12);
+ assert.ok(q<b.release(1)*1.0000001&&q>0);
+ const c=f();let sum=0;for(let i=0;i<12;i++)sum+=c.release(1);assert.ok(12*q>sum);
+ close(a.report().debited*T.cmol/T.alpha,12*q);
+ const on=experiment({tonicHz:2,trials:1,dat:1},null,{exchangeFactory:f}),off=experiment({tonicHz:2,trials:1,dat:0},null,{exchangeFactory:f});
+ const m=r=>r.exchange.trials[0];
+ close(off.perATP*m(off).emitted*L.atpPerDA,off.S,1e-9);
+ close(on.perATP*(m(on).emitted*L.atpPerDA+m(on).returned*L.atpPerDAT),on.S,1e-9);
+});

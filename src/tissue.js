@@ -96,13 +96,15 @@ export function experiment(params={},onProgress,options={}){
  const at=(r,kind,rad)=>r.probes.find(q=>q.kind===kind&&q.r===rad).dw,tgt=r=>mean(probeRadii.T.map(x=>at(r,'T',x)));
  // The untagged neighbour sits where the target does and has no eligibility, so its ΔW is zero by the AND rule; its false-positive signal is reported as D1 occupancy instead.
  const otMean=rs=>probeRadii.OT.map(x=>mean(rs.map(r=>at(r,'OT',x)))),all=otMean(runs),worst=probeRadii.OT[all.indexOf(Math.max(...all))],contrast=rs=>mean(rs.map(tgt))-Math.max(0,...otMean(rs));
- const S=runs.map(r=>tgt(r)-at(r,'OT',worst)),hits=runs.filter(r=>r.hit>0),da=options.exchangeFactory?mean(runs.map(r=>r.exchange.emitted)):mean(runs.map(r=>r.released))*T.q0*p.fill,atp=da*(ledger.atpPerDA+ledger.atpPerDAT);
+ const S=runs.map(r=>tgt(r)-at(r,'OT',worst)),hits=runs.filter(r=>r.hit>0),da=options.exchangeFactory?mean(runs.map(r=>r.exchange.emitted)):mean(runs.map(r=>r.released))*T.q0*p.fill,
+  // Reuptake ATP is charged on what DAT actually returns in two-way mode, and not at all without DAT.
+  atp=da*ledger.atpPerDA+(options.exchangeFactory?mean(runs.map(r=>r.exchange.returned)):p.dat>0?da:0)*ledger.atpPerDAT;
  const ex=hits[0]||runs[0],radiusFill=p.fill*(options.exchangeFactory?runs[0].exchange.initialFill:1);
  return {params:p,...(options.exchangeFactory?{exchange:{trials:runs.map(r=>r.exchange)}}:{}),trials:p.trials,S:contrast(runs),Ssem:sem(S),Shit:hits.length?contrast(hits):NaN,worst,hitFraction:hits.length/runs.length,
   dwT:probeRadii.T.map(x=>mean(runs.map(r=>at(r,'T',x)))),dwOT:probeRadii.OT.map(x=>mean(runs.map(r=>at(r,'OT',x)))),
   unD1:mean(runs.map(r=>mean(r.probes.filter(q=>q.kind==='T').map(q=>q.un)))),peakT:probeRadii.T.map(x=>mean(runs.map(r=>r.probes.find(q=>q.kind==='T'&&q.r===x).peak))),
   info:information(runs.flatMap(r=>probeRadii.T.map(x=>at(r,'T',x))),runs.flatMap(r=>probeRadii.OT.map(x=>at(r,'OT',x)))),
-  da,atp,perDA:da?contrast(runs)/da:NaN,perATP:da?contrast(runs)/atp:NaN,atpPer:ledger.atpPerDA+ledger.atpPerDAT,tonic:mean(runs.map(r=>r.p50)),ratio:mean(runs.map(r=>r.p50))>0?mean(runs.map(r=>r.p995))/mean(runs.map(r=>r.p50)):NaN,span:runs[0].span,c0:runs[0].c0,
+  da,atp,perDA:da?contrast(runs)/da:NaN,perATP:da?contrast(runs)/atp:NaN,atpPer:da?atp/da:ledger.atpPerDA+ledger.atpPerDAT,tonic:mean(runs.map(r=>r.p50)),ratio:mean(runs.map(r=>r.p50))>0?mean(runs.map(r=>r.p995))/mean(runs.map(r=>r.p50)):NaN,span:runs[0].span,c0:runs[0].c0,
   screening:screening(p.dat),rD1:radius(T.kd1,p.dat,radiusFill),rD2:radius(T.kd2,p.dat,radiusFill),handoff:runs[0].handoff,example:{trace:ex.trace,slice:ex.slice,n:ex.n,dx:ex.dx,hit:ex.hit},dt:runs[0].dt,dx:runs[0].dx,sites:runs[0].sites};
 }
 export const datSweep=[.5,1,2];
