@@ -1,6 +1,7 @@
 // Analysis of the precomputed P187S sweep (scripts/p187s-sweep.mjs → src/p187s.json).
 // f is the fraction of NQO1 that is working holoenzyme; f = 1 is wild type.
 import {defaults} from './model.js';
+import {calibration} from './calibrationFit.js';
 export const FRACTIONS=[.02,.05,.15,.4,1],NQOQ=[0,.1,1];
 // Stressor levels: GSH and VMAT2 are the spec's; the 3× reactive iron pool is an assumption.
 export const STRESS={gsh:{gsh:.5},vmat:{vmat:.75},iron:{iron:3}};
@@ -17,6 +18,20 @@ export function liveCase({f,q,combo,calibrated=0,minutes=10},simulate,progress=(
  const run=(frac,label)=>{progress(label);const r=simulate({...params(frac,q,combo,calibrated),duration:minutes*60},{frames:false,state:true});return regional(r.geom,r.state);};
  const wt=run(1,'Wild type (f = 1)…'),mutant=run(f,`Mutant (f = ${f})…`);
  return {f,q,combo,calibrated,minutes,wt,mutant};
+}
+// DOPAL-to-protein rate m (multiple of the model's 0.001 s⁻¹): the stored runs are rescaled, not rerun.
+// Damage does not feed back in these runs, so only the DOPAL-adduct pool changes. With calibrated rates the total DOPAL
+// clearance is pinned by the fitted DOPAL level (ALDH gives way, `dopalHold`), so the pool scales close to m, up to DOPAL_MAX where
+// ALDH would reach zero. With default rates ALDH (0.4 s⁻¹) dominates clearance and the DOPAL level falls slightly as m rises.
+export const DOPAL_MULT=[0,1e-4,.01,.1,1,4],DOPAL_MAX=1+.4*calibration.fit.aldh/.001;
+export const dopalScale=(m,calibrated)=>calibrated?m:m*.401/(.4+.001*m);
+export const rescale=(v,m,calibrated)=>{const bl=v.bl*dopalScale(m,calibrated);return {...v,bl,b:v.bq+bl+v.bh};};
+// For each DOPAL rate: wild-type damage shares (unstressed, NQO1 rate 1×) and, per NQO1 rate, the range across stressor
+// combinations of mutant (lowest swept f) / wild-type total damage.
+export function ranges(data,region='all'){
+ const cal=!!data.calibrated,f=data.fractions[0],tree=data.runs.filter(r=>!r.slow),list=[];for(const r of tree)if(!list.some(c=>same(c,r.combo)))list.push(r.combo);
+ return DOPAL_MULT.map(m=>{const v=(combo,q,fr)=>rescale(pick(data,{combo,q,f:fr}).final[region],m,cal),w=v([],1,1);
+  return {m,share:{bl:w.bl/w.b,bq:w.bq/w.b,bh:w.bh/w.b},ratio:data.nqoQ.map(q=>{const x=list.map(c=>v(c,q,f).b/v(c,q,1).b);return {q,min:Math.min(...x),max:Math.max(...x)};})};});
 }
 export const comboLabel=c=>c.length?c.map(k=>({gsh:'GSH 50%',vmat:'VMAT2 75%',iron:'Reactive iron 3×'})[k]).join(' + '):'No added stressor';
 const same=(a,b)=>a.join()===b.join();

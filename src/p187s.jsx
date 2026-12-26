@@ -3,7 +3,8 @@ import {LineChart,Line,Legend,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContai
 import base from './p187s.json';
 import calibrated from './p187s-cal.json';
 const sets={default:base,calibrated};
-import {manifold,pick,comboLabel,combos,LIVE_MINUTES} from './p187s.js';
+import {manifold,pick,comboLabel,combos,LIVE_MINUTES,ranges,DOPAL_MAX,dopalScale} from './p187s.js';
+import check from './p187s-dopal-check.json';
 import {spawn} from './spawn.js';
 const colors=['#8fa3ad','#35c2b0','#e0a43a','#e36a5c','#7c8cf0','#b678d8','#d98a4a','#f04f7a'];
 const regions=[['all','Whole neuron'],['soma','Soma'],['dendrite','Dendrites'],['axon','Axon'],['bouton','Boutons']].filter(([k])=>k==='all'||base.runs.some(r=>!r.slow&&r.final[k]));
@@ -45,6 +46,20 @@ function LiveCase({data,q,region,rates}){
   <p className="caption">{same?'':'These results are for earlier settings; run again to update. '}Last run: f = {live.f}, {comboLabel(live.combo)}, NQO1 rate {live.q}×, {live.calibrated?'calibrated':'default'} rates, {live.minutes} simulated minutes, computed in {live.seconds.toFixed(0)} s. Values are volume-weighted means in µM (damage in generated µM equivalents, not measured protein loss). The live ratio is the value at the end of the short run. Where a {data.hours} h result is available it may differ; a short run is not a substitute for the sweep. {live.q===0?'At rate 0 the sweep ran only f = 0.02 and f = 1, so other fractions have no precomputed value.':''}</p></>}
  </div></section>;
 }
+// Ranges over the two unmeasured rates: stored runs rescaled to other DOPAL-to-protein rates, across the swept NQO1 rates.
+const pct=x=>x===0?'0%':x<1e-4?(100*x).toExponential(1)+'%':(100*x).toPrecision(x<.01?2:3)+'%',span=r=>r.max.toFixed(3)===r.min.toFixed(3)?'×'+r.min.toFixed(3):`×${r.min.toFixed(3)} to ×${r.max.toFixed(3)}`;
+// Largest relative error of the rescaled DOPAL-adduct pool against full runs at other DOPAL rates (scripts/dopal-check.mjs).
+const checkError=(data,cal)=>Math.max(...check.runs.filter(r=>!!r.cal===cal).map(r=>{const base=pick(data,{combo:r.combo,q:r.q,f:r.f}).final.all;return Math.abs(base.bl*dopalScale(r.m,cal)/r.final.all.bl-1);}));
+function Ranges({data,region,cal}){
+ const rows=ranges(data,region),all=rows.flatMap(r=>r.ratio),lo=Math.min(...all.map(x=>x.min)),hi=Math.max(...all.map(x=>x.max)),err=checkError(data,cal),n=check.runs.filter(r=>!!r.cal===cal).length;
+ return <section className="panel"><div className="panel-heading"><div><h2>Ranges over the two unmeasured rates</h2><p>DOPAL-to-protein rate × NQO1 rate on dopamine-o-quinone · mutant f = {data.fractions[0]} against wild type at {data.hours} h · {regions.find(([k])=>k===region)?.[1]} · {cal?'calibrated':'default'} rates</p></div></div><div className="inset">
+  <div className="table-scroll"><table><thead><tr><th>DOPAL-to-protein rate (× model value)</th><th>DOPAL adducts, share of wild-type damage</th><th>Quinone adducts, share</th><th>Oxidative damage, share</th>{data.nqoQ.map(q=><th key={q}>Total damage, mutant / wild type, NQO1 rate {q}×</th>)}</tr></thead><tbody>
+   {rows.map(r=><tr key={r.m}><td>{r.m===1?'1 (model value)':r.m}</td><td>{pct(r.share.bl)}</td><td>{pct(r.share.bq)}</td><td>{pct(r.share.bh)}</td>{r.ratio.map(x=><td key={x.q}>{span(x)}</td>)}</tr>)}
+  </tbody></table></div>
+  <p className="caption">Each total-damage cell is the range across the eight stressor combinations. Shares are for unstressed wild type at NQO1 rate 1×. Rows other than 1 are the stored runs with the DOPAL-adduct pool rescaled, not new runs: damage does not feed back on the chemistry here, and in the full check runs the quinone and oxidative pools and ATP move by under 1%. {cal?`With calibrated rates the DOPAL level is fitted to a measurement, so a faster protein route is offset by slower ALDH; the protein route cannot exceed ${DOPAL_MAX.toFixed(1)}× before ALDH would be zero.`:'With default rates ALDH dominates DOPAL clearance, so the DOPAL level falls only slightly as the protein route speeds up.'} Checked against {n} full {check.hours} h runs at {[...new Set(check.runs.map(r=>r.m))].join(', ')}×: the rescaled pool is within {(100*err).toPrecision(2)}%.</p>
+  <p className="note"><strong>{cal?'With calibrated rates the DOPAL rate does not decide whether the mutant matters.':'With default rates the mutant effect shrinks as the DOPAL route grows, but does not vanish.'}</strong> Over DOPAL rates from 0 to {rows[rows.length-1].m}× and NQO1 rates from {data.nqoQ[0]} to {data.nqoQ[data.nqoQ.length-1]}×, total damage in the mutant is ×{lo.toFixed(3)} to ×{hi.toFixed(3)} of wild type. {cal?`Even with no DOPAL adducts at all, quinone adducts are only ${pct(rows[0].share.bq)} of damage: the rest is oxidative damage from peroxide, which NQO1 does not lower in this model. What would make the mutant visible is a much higher quinone-to-protein yield or a much lower peroxide yield, and neither is measured.`:'The upper end is set by the NQO1 rate on dopamine-o-quinone, which is unmeasured.'} The ranges cover only these two rates; the quinone and peroxide damage yields, the 6 h protein turnover and the 3× iron level are held at their assumed values.</p>
+ </div></section>;
+}
 export function P187STab(){
  const [q,setQ0]=useState(saved.q),[region,setRegion0]=useState(saved.region),[key,setKey0]=useState(saved.key),[rates,setRates0]=useState(saved.rates),data=sets[rates],cal=rates==='calibrated',wt0=data.runs.find(r=>!r.slow&&!r.combo.length&&r.q===1&&r.f===1).final.all;
  const setQ=v=>{saved.q=v;setQ0(v);},setRegion=v=>{saved.region=v;setRegion0(v);},setKey=v=>{saved.key=v;setKey0(v);},setRates=v=>{saved.rates=v;setRates0(v);};
@@ -71,5 +86,6 @@ export function P187STab(){
   <div style={{height:300,minWidth:0}} role="img" aria-label="Selected quantity relative to wild type against working NQO1 fraction"><ResponsiveContainer width="100%" height="100%"><LineChart data={chart} margin={{top:12,right:18,bottom:22,left:12}}><CartesianGrid stroke="var(--border)" strokeDasharray="3 3"/><XAxis dataKey="f" type="number" scale="log" domain={[data.fractions[0],1]} ticks={data.fractions} label={{value:'Working NQO1 fraction f (log scale)',position:'insideBottom',offset:-14}} tick={{fontSize:11}}/><YAxis domain={[lo=>Math.min(lo,.98),hi=>Math.max(hi,1.12)]} tickFormatter={v=>'×'+v.toFixed(2)} width={58} tick={{fontSize:11}}/><Tooltip formatter={v=>'×'+(+v).toFixed(3)} labelFormatter={v=>'f = '+v}/><Legend verticalAlign="top" wrapperStyle={{fontSize:10}}/><ReferenceLine y={1.1} stroke="var(--text-muted)" strokeDasharray="4 4"/>{rows.map((r,j)=><Line key={r.label} dataKey={'c'+j} name={r.label} stroke={colors[j]} dot={{r:2}} isAnimationActive={false}/>)}</LineChart></ResponsiveContainer></div>
   <p className="caption">Dashed line: 10% above wild type. {slow?`The three-volume column repeats the sweep with the hours-to-days model (soma, dendrite and bouton as well-mixed volumes, mean firing, bouton value), to show where dropping diffusion and individual spikes changes the answer.`:''}</p>
  </div></section>
+ <Ranges data={data} region={region} cal={cal}/>
  <LiveCase data={data} q={q} region={region} rates={rates}/></>;
 }
