@@ -49,8 +49,8 @@ export const probeRadii={T:[.2,.5,1],OT:[2,4,8]};
 export function trial(params={},opts={}){
  const p={...tissueDefaults,...params},R=rng(p.seed*7919+13),g=grid(p.n),dt=opts.dt||(p.n<=20?4e-4:p.n<=26?2.5e-4:1.25e-4),vmax=T.vmax*p.dat*p.uptake,amt=quantum(p.fill),span=opts.single?p.window:Math.max(p.window,p.delay+(p.burstN-1)/p.burstHz+.5),steps=Math.round((p.warm+span)/dt),hand=Math.ceil(Math.max(T.handoff,(1.5*g.dx)**2/(2*T.D))/dt-1e-9),s2=2*T.D*hand*dt;
  const nv=Math.round(T.rho*T.L**3),na=Math.round(nv*T.active),ctr=[T.L/2,T.L/2,T.L/2],sites=[ctr];for(let i=1;i<na;i++)sites.push([R()*T.L,R()*T.L,R()*T.L]);
- // Tonic level from release rate = saturable uptake, as the starting field.
- const pr=Math.min(1,T.pr*p.rel),rate=na/T.L**3*pr*amt*p.tonicHz,c0=vmax>rate?T.km*rate/(vmax-rate):0;g.c.fill(opts.empty?0:c0);
+ // Tonic level from release rate = saturable uptake, as the starting field. Near or past DAT saturation there is no steady state; the start is capped at 20 Km·rate/Vmax so it never falls as DAT weakens.
+ const pr=Math.min(1,T.pr*p.rel),rate=na/T.L**3*pr*amt*p.tonicHz,c0=vmax>0?T.km*rate/Math.max(vmax-rate,.05*vmax):0;g.c.fill(opts.empty?0:c0);
  const dir=()=>{const z=2*R()-1,a=2*Math.PI*R(),s=Math.sqrt(1-z*z);return [s*Math.cos(a),s*Math.sin(a),z];};
  const probes=[...probeRadii.T.map(r=>['T',r]),...probeRadii.OT.map(r=>['OT',r])].map(([kind,r])=>{const d=dir();return {kind,r,x:ctr.map((v,i)=>v+r*d[i]),b1:0,b2:0,base1:0,dw:0,un:0,peak:0,peakB:0};});
  const cloud=opts.cloud===0?[]:Array.from({length:opts.cloud||200},()=>[R()*T.L,R()*T.L,R()*T.L]),samples=[],before=[];
@@ -104,6 +104,7 @@ export const datSweep=[.5,1,2];
 
 // One-way link from a neuron run (model.js simulate) to the tissue cube: what the terminal can release, and what that neuron state costs.
 export function fromNeuron(run,base){
- const k=Math.max(0,run.series.findIndex(r=>r.t>=run.params.duration)),at=r=>r.series[Math.min(k,r.series.length-1)],sum=r=>r.flux.atpVmat+r.flux.atpDat+r.flux.atpCa+r.flux.atpGsh+r.flux.atpMaint;
- return {fill:Math.max(0,at(run).v/at(base).v),rel:run.params.release,tonicHz:run.params.firing==='burst'?run.firing.tonic:run.firing.rate,damage:run.final.b,damageRatio:run.final.b/base.final.b,atpRatio:run.params.ledger&&sum(base)>0?sum(run)/sum(base):NaN};
+ // State at the end of the challenge (last sample not after it); callers pass runs without recovery so that sample is exact. With two-pool vesicles only the releasable pool counts.
+ const end=r=>r.series.filter(m=>m.t<=run.params.duration+1e-6).at(-1)||r.series[0],k=run.params.vesicle==='two'?'vr':'v',sum=r=>r.flux.atpVmat+r.flux.atpDat+r.flux.atpCa+r.flux.atpGsh+r.flux.atpMaint,a=end(run),b=end(base);
+ return {fill:b[k]>0?Math.max(0,a[k]/b[k]):0,pool:k==='vr'?'releasable':'total',rel:run.params.release,tonicHz:run.params.firing==='burst'?run.firing.tonic:run.firing.rate,damage:a.b,damageRatio:a.b/b.b,atpRatio:run.params.ledger&&sum(base)>0?sum(run)/sum(base):NaN};
 }

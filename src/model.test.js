@@ -302,6 +302,10 @@ test('3-D tissue: hybrid near field matches free diffusion, conserves mass, and 
  // Link to the neuron: the reference maps to itself; low VMAT2 lowers what a terminal can release and raises damage; release probability scales release.
  const {fromNeuron}=await import('./tissue.js'),nb=simulate({duration:120,recovery:0},{frames:false}),nl=simulate({duration:120,recovery:0,vmat:.3},{frames:false}),same=fromNeuron(nb,nb),low=fromNeuron(nl,nb);
  assert.ok(same.fill===1&&same.damageRatio===1&&same.rel===1&&same.tonicHz>0&&Number.isNaN(same.atpRatio)&&low.fill<.9&&low.damageRatio>1);
+ // The handoff reads the end of the challenge whatever the recovery, and only the releasable pool with two-pool vesicles.
+ const nr=simulate({duration:120,recovery:600,vmat:.3},{frames:false});assert.ok(Math.abs(fromNeuron(nr,nb).fill-low.fill)<.03);
+ const tb=simulate({duration:120,recovery:0,vesicle:'two'},{frames:false}),t0=fromNeuron(simulate({duration:120,recovery:0,vesicle:'two',refill:0},{frames:false}),tb);assert.ok(t0.pool==='releasable'&&t0.fill<.5);
+ assert.ok(trial({dat:.01,rel:3,cloud:0}).c0>=trial({dat:.5,rel:3,cloud:0}).c0);
  assert.ok(trial({rel:2,cloud:0}).released>1.5*trial({cloud:0}).released&&trial({rel:0,cloud:0}).released===0);
  // Common random numbers: a later burst keeps the same pre-tag tonic releases, so the pre-burst trace is identical.
  const early=trial({delay:.1,cloud:0}),later=trial({delay:2,cloud:0});

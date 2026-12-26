@@ -6,7 +6,7 @@ const referenceParams=(p)=>({duration:p.duration,recovery:p.recovery,oxidation:p
 const reference=(p)=>{const key=JSON.stringify(referenceParams(p));if(!referenceCache.has(key)){const run=simulate(referenceParams(p));run.electro=spikeWindow(run.params,run.series[0].v,run.series[0].e);if(referenceCache.size>=6)referenceCache.delete(referenceCache.keys().next().value);referenceCache.set(key,run);}return referenceCache.get(key);};
 onmessage=({data:{id,type,params,mode,slow,tissue}})=>{
  try{
-  if(type==='tissue'){const rows=[],{link,...cfg}=tissue,np={...defaults,...params};datSweep.forEach((dat,j)=>{
+  if(type==='tissue'){const rows=[],{link,...cfg}=tissue,np={...defaults,...params,recovery:0};datSweep.forEach((dat,j)=>{
     let neuron=null,run=cfg;
     if(link){postMessage({id,type:'progress',text:`Neuron run at DAT ${dat}× (sweep ${j+1} / ${datSweep.length})`});neuron=fromNeuron(simulate({...np,dat:np.dat*dat},{frames:false}),reference(np));run={...cfg,fill:cfg.fill*neuron.fill,rel:neuron.rel,tonicHz:neuron.tonicHz};}
     const row=experiment({...run,dat:link?np.dat*dat:dat},(i,n)=>postMessage({id,type:'progress',text:`3-D tissue: DAT ${dat}× · trial ${i} / ${n} (sweep ${j+1} / ${datSweep.length})`}));
