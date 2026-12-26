@@ -357,4 +357,9 @@ test('calibrated preset reaches its published targets at rest and leaves the def
  for(const k of ['cSoma','store','dopal'])assert.ok(relative(later[k],on[k])<.03,k+' drifts');
  // Oxidation falls by orders of magnitude; the calibrated flux is below what neuromelanin build-up would need.
  assert.ok(on.oxFlux<off.oxFlux/1000&&nmFlux()[0]>on.oxFlux&&nmFlux()[1]>nmFlux()[0]);
+ // Check rows use regional fluxes: somatic oxidation is the calibrated constant times somatic cytosolic dopamine.
+ assert.ok(relative(on.oxFlux,.001*C.ox*on.cSoma)<.02&&on.conjFlux>0&&relative(on.cysLife[1],10*on.cysLife[0])<1e-12);
+ // The diffusion-reach table follows the calibrated ALDH rate.
+ const dopal=p=>reach({...defaults,...p}).find(x=>x.name==='DOPAL');
+ assert.ok(relative(dopal({calibrated:1}).tau,1/(.4*C.aldh+.001))<1e-12&&dopal({calibrated:1}).tau>50*dopal({}).tau);
 });

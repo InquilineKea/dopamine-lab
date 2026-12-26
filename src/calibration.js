@@ -1,3 +1,4 @@
+import {cal,quinoneRates,quinoneSinks} from './model.js';
 // Calibration targets and the model quantities compared with them. Fitting is done offline by scripts/calibrate.mjs.
 // Every mapping from a tissue, culture or buffer measurement to a model field is an assumption and is stated in `map`.
 export const NM={ugPerMg:[.3,3.7],years:[15,70],mw:150};
@@ -15,10 +16,13 @@ export const targets=[
 export const nmFlux=()=>{const [a,b]=NM.ugPerMg,[y0,y1]=NM.years;return [(2.3-.8),(b-a)].map(d=>d/NM.mw*1e6/((y1-y0)*365.25*86400));};
 // Model quantities from a finished run that kept its state (simulate(...,{state:true})).
 export function observe(run){
- const {geom,state:s,flux,params:p}=run,vol=r=>{let v=0;for(let i=0;i<geom.n;i++)if(geom.nodes[i].region===r)v+=geom.volume[i];return v;};
+ const {geom,state:s,params:p}=run,vol=r=>{let v=0;for(let i=0;i<geom.n;i++)if(geom.nodes[i].region===r)v+=geom.volume[i];return v;};
  const mean=(k,r)=>{let a=0;for(let i=0;i<geom.n;i++)if(geom.nodes[i].region===r)a+=s[k][i]*geom.volume[i];return a/vol(r);};
- const T=p.duration+p.recovery,da=mean('c','bouton')+mean('v','bouton'),conj=(flux.qGSH+flux.qCys)/T,ox=(flux.oxidation+flux.enzymeOx)/T;
+ const da=mean('c','bouton')+mean('v','bouton');
+ // Regional fluxes from the final state, not whole-cell averages: oxidation in the soma (compared with somatic pigment) and quinone capture by cysteine and GSH in boutons (compared with bouton dopamine).
+ const kq=quinoneRates(p.ph),flux=(r,f)=>{let a=0;for(let i=0;i<geom.n;i++)if(geom.nodes[i].region===r)a+=f(i)*geom.volume[i];return a/vol(r);};
+ const ox=flux('soma',i=>.001*cal(p).ox*p.oxidation*(p.extended?s.freeFe[i]:p.iron)*s.c[i]),conj=flux('bouton',i=>{const k=quinoneSinks(p,s.g[i],kq);return (k.qg+k.qy)*s.q[i];});
  return {cSoma:mean('c','soma'),cBouton:mean('c','bouton'),store:mean('v','bouton'),dopalUM:mean('l','bouton'),dopal:100*mean('l','bouton')/da,
-  turnover:flux.cycle.mao*3600,oxFlux:ox,conjFlux:conj,cysLife:[.001,.01].map(f=>f*da/conj/3600),
+  turnover:run.flux.cycle.mao*3600,oxFlux:ox,conjFlux:conj,cysLife:[.001,.01].map(f=>f*da/conj/3600),
   damage:{bq:mean('bq','bouton'),bl:mean('bl','bouton'),bh:mean('bh','bouton'),b:mean('b','bouton')}};
 }

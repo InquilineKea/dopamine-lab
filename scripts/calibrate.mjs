@@ -10,7 +10,9 @@ const run=(p)=>simulate({...defaults,...p,duration:600,recovery:0},{frames:false
 const before=observe(run({}));
 const geom=geometry(2,defaults.neuron),p={...defaults,calibrated:1},w=workspace(geom.n);
 const vol=r=>geom.nodes.reduce((a,n,i)=>a+(n.region===r?geom.volume[i]:0),0),mean=(s,k,r)=>geom.nodes.reduce((a,n,i)=>a+(n.region===r?s[k][i]*geom.volume[i]:0),0)/vol(r);
-C.ox=kAutox/.001;
+if(!process.argv.includes('report'))C.ox=kAutox/.001;
+// 'node scripts/calibrate.mjs report' keeps the existing fit and only regenerates the before/after report.
+if(!process.argv.includes('report')){
 const regions=['soma','dendrite','axon','terminal','bouton'],s0=newState(geom,defaults);
 let s=newState(geom,p);
 // Steady state for the current C: mean firing, 5 s steps, warm-started from the previous state. The store turns over in hours.
@@ -30,6 +32,7 @@ for(const k of keys)C[k]=+C[k].toPrecision(5);C.ox=+C.ox.toPrecision(5);
 s=relax(24);
 // Seeds for the pre-equilibration: regional cytosolic dopamine and DOPAL, and the store relative to the uncalibrated starting value.
 C.seed=Object.fromEntries(regions.map(r=>[r,{c:+mean(s,'c',r).toPrecision(4),l:+mean(s,'l',r).toPrecision(4),v:+(mean(s,'v',r)/mean(s0,'v',r)).toPrecision(4)}]));
+}
 clearInitial();
 const after=observe(run({calibrated:1})),later=observe(simulate({...defaults,calibrated:1,duration:1800,recovery:0},{frames:false,state:true}));
 const out={fit:{...C},before,after,drift:{cSoma:later.cSoma/after.cSoma-1,store:later.store/after.store-1,dopal:later.dopal/after.dopal-1},kAutox,nmFlux:nmFlux(),refStore:before.store};
