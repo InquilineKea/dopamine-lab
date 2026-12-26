@@ -1,6 +1,6 @@
 // Analysis of the precomputed P187S sweep (scripts/p187s-sweep.mjs → src/p187s.json).
 // f is the fraction of NQO1 that is working holoenzyme; f = 1 is wild type.
-import {defaults} from './model.js';
+import {defaults,quinoneSinks,quinoneRates} from './model.js';
 import {calibration} from './calibrationFit.js';
 export const FRACTIONS=[.02,.05,.15,.4,1],NQOQ=[0,.1,1];
 // Stressor levels: GSH and VMAT2 are the spec's; the 3× reactive iron pool is an assumption.
@@ -33,6 +33,27 @@ export function ranges(data,region='all'){
  return DOPAL_MULT.map(m=>{const v=(combo,q,fr)=>rescale(pick(data,{combo,q,f:fr}).final[region],m,cal),w=v([],1,1);
   return {m,share:{bl:w.bl/w.b,bq:w.bq/w.b,bh:w.bh/w.b},ratio:data.nqoQ.map(q=>{const x=list.map(c=>v(c,q,f).b/v(c,q,1).b);return {q,min:Math.min(...x),max:Math.max(...x)};})};});
 }
+// Damage yields (multiples of the model's quinone-to-protein and peroxide-to-damage rates), again by rescaling the stored runs.
+// Each route is a first-order sink competing with the others, so its pool scales as y/(1+s(y−1)), s being the route's share of
+// the sinks at y = 1 (about 2% of quinone loss, about 0.02% of peroxide loss), estimated from the stored regional means.
+export const YQ=[.1,1,10,100],YH=[.01,.1,1,10,100];
+const R_FENTON=.001; // redox.js `fenton`; the other peroxide sinks are the model's 1.5·NADPH + 0.4·GSH/2000 + 0.1
+export function sinkShares(run,region='all'){
+ const v=run.final[region],p=params(run.f,run.q,run.combo),k=quinoneSinks(p,v.g),nq=p.nqoQ*quinoneRates(p.ph).gsh*2000*p.nqo*v.nad,hd=R_FENTON*v.freeFe;
+ return {q:k.qp/(k.qg+k.qy+k.qa+k.qp+k.qc+nq),h:hd/(1.5*v.nad+.4*v.g/2000+.1+hd)};
+}
+const sat=(y,s)=>y/(1+s*(y-1));
+export function rescaleYields(run,{m=1,yq=1,yh=1},calibrated,region='all'){
+ const v=run.final[region],s=sinkShares(run,region),bq=v.bq*sat(yq,s.q),bh=v.bh*sat(yh,s.h),bl=v.bl*dopalScale(m,calibrated);return {...v,bq,bl,bh,b:bq+bl+bh};
+}
+// Mutant (lowest swept f) / wild-type total damage for one DOPAL rate: range across every stressor combination and NQO1 rate.
+export function yieldRanges(data,m=1,region='all'){
+ const cal=!!data.calibrated,f=data.fractions[0],list=[];for(const r of data.runs)if(!r.slow&&!list.some(c=>same(c,r.combo)))list.push(r.combo);
+ const cell=(yq,yh)=>{const x=data.nqoQ.flatMap(q=>list.map(c=>rescaleYields(pick(data,{combo:c,q,f}),{m,yq,yh},cal,region).b/rescaleYields(pick(data,{combo:c,q,f:1}),{m,yq,yh},cal,region).b));return {yq,yh,min:Math.min(...x),max:Math.max(...x)};};
+ return YH.map(yh=>({yh,cells:YQ.map(yq=>cell(yq,yh))}));
+}
+// Upper bound from mass balance: quinone adducts if every oxidized dopamine became a protein adduct (y → ∞), unstressed wild type at NQO1 rate 1×.
+export function quinoneCeiling(data,region='all'){const r=pick(data,{combo:[],q:1,f:1}),v=r.final[region];return {max:v.bq/sinkShares(r,region).q,bq:v.bq,bh:v.bh,bl:v.bl};}
 export const comboLabel=c=>c.length?c.map(k=>({gsh:'GSH 50%',vmat:'VMAT2 75%',iron:'Reactive iron 3×'})[k]).join(' + '):'No added stressor';
 const same=(a,b)=>a.join()===b.join();
 export const pick=(data,{combo,q,f,slow=false})=>data.runs.find(r=>!!r.slow===slow&&same(r.combo,combo)&&r.q===q&&r.f===f);

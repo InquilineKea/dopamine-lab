@@ -3,7 +3,8 @@ import {LineChart,Line,Legend,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContai
 import base from './p187s.json';
 import calibrated from './p187s-cal.json';
 const sets={default:base,calibrated};
-import {manifold,pick,comboLabel,combos,LIVE_MINUTES,ranges,DOPAL_MAX,dopalScale} from './p187s.js';
+import {manifold,pick,comboLabel,combos,LIVE_MINUTES,ranges,DOPAL_MAX,dopalScale,DOPAL_MULT,YQ,yieldRanges,rescaleYields,quinoneCeiling} from './p187s.js';
+import yieldCheck from './p187s-yield-check.json';
 import check from './p187s-dopal-check.json';
 import {spawn} from './spawn.js';
 const colors=['#8fa3ad','#35c2b0','#e0a43a','#e36a5c','#7c8cf0','#b678d8','#d98a4a','#f04f7a'];
@@ -60,6 +61,22 @@ function Ranges({data,region,cal}){
   <p className="note"><strong>{cal?'With calibrated rates the DOPAL rate does not decide whether the mutant matters.':'With default rates the upper end of the mutant effect shrinks as the DOPAL route grows, but does not vanish.'}</strong> Over DOPAL rates from 0 to {rows[rows.length-1].m}× and NQO1 rates from {data.nqoQ[0]} to {data.nqoQ[data.nqoQ.length-1]}×, total damage in the mutant is ×{lo.toFixed(3)} to ×{hi.toFixed(3)} of wild type. {cal?`Even with no DOPAL adducts at all, quinone adducts are only ${pct(rows[0].share.bq)} of damage: the rest is oxidative damage from peroxide, which NQO1 does not lower in this model. What would make the mutant visible is a much higher quinone-to-protein yield or a much lower peroxide yield, and neither is measured.`:'The upper end is set by the NQO1 rate on dopamine-o-quinone, which is unmeasured.'} The ranges cover only these two rates; the quinone and peroxide damage yields, the 6 h protein turnover and the 3× iron level are held at their assumed values.</p>
  </div></section>;
 }
+// Damage yields: mutant / wild-type total damage over the quinone-to-protein and peroxide-to-damage yields, for one DOPAL rate.
+const sig=x=>String(+x.toPrecision(2));
+const yieldError=(data,cal,region)=>Math.max(...yieldCheck.runs.filter(r=>!!r.cal===cal).map(r=>Math.abs(rescaleYields(pick(data,{combo:r.combo,q:r.q,f:r.f}),{m:r.m,yq:r.yq,yh:r.yh},cal,region).b/r.final[region].b-1)));
+const yieldRatioError=(data,cal,region)=>{const rs=yieldCheck.runs.filter(r=>!!r.cal===cal),est=r=>rescaleYields(pick(data,{combo:r.combo,q:r.q,f:r.f}),{m:r.m,yq:r.yq,yh:r.yh},cal,region).b;
+ return Math.max(...rs.filter(r=>r.f!==1).map(r=>{const w=rs.find(x=>x.f===1&&x.m===r.m&&x.yq===r.yq&&x.yh===r.yh&&x.q===r.q&&x.combo.join()===r.combo.join());return Math.abs(est(r)/est(w)-r.final[region].b/w.final[region].b);}));};
+function Yields({data,region,cal}){
+ const [m,setM0]=useState(saved.m??1),setM=v=>{saved.m=v;setM0(v);},rows=yieldRanges(data,m,region),top=DOPAL_MULT.flatMap(d=>yieldRanges(data,d,region).flatMap(r=>r.cells.map(c=>({...c,m:d})))).reduce((a,b)=>b.max>a.max?b:a),c=quinoneCeiling(data,region),n=yieldCheck.runs.filter(r=>!!r.cal===cal).length;
+ return <section className="panel"><div className="panel-heading"><div><h2>Ranges over the damage yields</h2><p>Quinone-to-protein yield × peroxide-to-damage yield · mutant f = {data.fractions[0]} against wild type at {data.hours} h · {regions.find(([k])=>k===region)?.[1]} · {cal?'calibrated':'default'} rates</p></div></div><div className="inset">
+  <div className="controls-row" style={{display:'flex',gap:16,flexWrap:'wrap',margin:'12px 0'}}><label>DOPAL-to-protein rate (× model value)<br/><select aria-label="DOPAL-to-protein rate" value={m} onChange={e=>setM(+e.target.value)}>{DOPAL_MULT.map(v=><option key={v} value={v}>{v===1?'1 (model value)':v}</option>)}</select></label></div>
+  <div className="table-scroll"><table><thead><tr><th>Peroxide-to-damage yield (× model value)</th>{YQ.map(y=><th key={y}>Quinone-to-protein yield {y===1?'1× (model value)':y+'×'}</th>)}</tr></thead><tbody>
+   {rows.map(r=><tr key={r.yh}><td>{r.yh===1?'1 (model value)':r.yh}</td>{r.cells.map(x=><td key={x.yq}>{span(x)}</td>)}</tr>)}
+  </tbody></table></div>
+  <p className="caption">Each cell is total damage in the mutant relative to wild type: the range across the eight stressor combinations and the three NQO1 rates on dopamine-o-quinone. Cells are the stored runs rescaled, not new runs. Each damage route competes with the other sinks of its precursor, so its pool grows less than in proportion once the route is a large share of them; the shares are estimated from regional means. Checked against {n} full {yieldCheck.hours} h runs (each yield alone at both ends of its range, and DOPAL 0.0001× with quinone 10× and peroxide 0.01× together): in this region the largest difference is {(100*yieldError(data,cal,region)).toPrecision(2)}% in total damage and {yieldRatioError(data,cal,region).toPrecision(2)} in the mutant-to-wild-type ratio shown here.</p>
+  <p className="note"><strong>{cal?(top.max>1.1?'With calibrated rates the mutant shows up only when the DOPAL and peroxide routes are both made small; a higher quinone yield then enlarges it.':'With calibrated rates the mutant stays invisible across these yields.'):'With default rates the mutant effect grows as the peroxide and DOPAL routes shrink.'}</strong> Across every DOPAL rate and both yields in this table, the largest mutant effect is ×{top.max.toFixed(3)}, at DOPAL {top.m}×, quinone yield {top.yq}× and peroxide yield {top.yh}×. {cal?`At the model's DOPAL rate every cell rounds to ×1.000. The quinone route is limited by supply: if every oxidized dopamine molecule ended as a protein adduct, quinone adducts in unstressed wild type would be about ${sig(c.max)} µM equivalents (an estimate from the protein route's share of quinone loss at the end of the run, not a separate run), against ${sig(c.bh)} from peroxide and ${sig(c.bl)} from DOPAL at the model yields.`:'Values below ×1 are cases where oxidative damage is lower in the mutant.'} A higher quinone yield does not keep raising the effect: once protein takes most of the quinone, NQO1 has little left to divert, so the mutant and wild type converge. None of these yields is measured; the ranges are a sensitivity map, not an uncertainty interval.</p>
+ </div></section>;
+}
 export function P187STab(){
  const [q,setQ0]=useState(saved.q),[region,setRegion0]=useState(saved.region),[key,setKey0]=useState(saved.key),[rates,setRates0]=useState(saved.rates),data=sets[rates],cal=rates==='calibrated',wt0=data.runs.find(r=>!r.slow&&!r.combo.length&&r.q===1&&r.f===1).final.all;
  const setQ=v=>{saved.q=v;setQ0(v);},setRegion=v=>{saved.region=v;setRegion0(v);},setKey=v=>{saved.key=v;setKey0(v);},setRates=v=>{saved.rates=v;setRates0(v);};
@@ -87,5 +104,6 @@ export function P187STab(){
   <p className="caption">Dashed line: 10% above wild type. {slow?`The three-volume column repeats the sweep with the hours-to-days model (soma, dendrite and bouton as well-mixed volumes, mean firing, bouton value), to show where dropping diffusion and individual spikes changes the answer.`:''}</p>
  </div></section>
  <Ranges data={data} region={region} cal={cal}/>
+ <Yields data={data} region={region} cal={cal}/>
  <LiveCase data={data} q={q} region={region} rates={rates}/></>;
 }
