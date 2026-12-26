@@ -342,6 +342,15 @@ test('P187S sweep analysis: divergence boundary and stressor ratios',async()=>{
  const run=(combo,f,b)=>({combo,q:1,f,final:{all:{b}}}),data={fractions:[.1,1],runs:[run([],.1,3),run([],1,2),run(['gsh'],.1,8),run(['gsh'],1,4)]};
  const m=manifold(data,{q:1});assert.equal(m.length,2);assert.equal(m[1].stress,2);assert.equal(m[1].points[0].ratio,2);assert.ok(m[0].boundary.f>.1&&m[0].boundary.f<1);
 });
+test('P187S calibrated sweep: same grid as the default sweep; mutant shows in quinone adducts, not total damage',async()=>{
+ const {readFileSync}=await import('node:fs'),{manifold}=await import('./p187s.js'),{params}=await import('../scripts/p187s-sweep.mjs');
+ const load=f=>JSON.parse(readFileSync(new URL(f,import.meta.url))),base=load('./p187s.json'),cal=load('./p187s-cal.json'),id=r=>[r.slow?1:0,r.combo.join(),r.q,r.f].join('|');
+ assert.equal(cal.calibrated,1);assert.equal(cal.hours,base.hours);assert.deepEqual(cal.runs.map(id),base.runs.map(id));
+ assert.equal(params(.02,1,['gsh']).calibrated,0);const p=params(.02,1,['gsh'],1);assert.ok(p.calibrated===1&&p.gsh===.5&&p.nqo===.02&&p.nqoQ===1);
+ for(const r of manifold(cal,{q:1,key:'b'}))for(const pt of r.points)assert.ok(Math.abs(pt.ratio-1)<1e-3,'total damage is unchanged by the working fraction');
+ for(const r of manifold(cal,{q:1,key:'bq'}))assert.ok(r.points[0].ratio>1.7&&r.points[0].ratio<2.2);
+ const wt=cal.runs.find(r=>!r.slow&&!r.combo.length&&r.q===1&&r.f===1).final.all;assert.ok(wt.bl/wt.b>.99&&wt.bq/wt.b<1e-4);
+});
 test('calibrated preset reaches its published targets at rest and leaves the default rates alone',()=>{
  const off=observe(simulate({duration:120,recovery:0},{frames:false,state:true})),on=observe(simulate({calibrated:1,duration:120,recovery:0},{frames:false,state:true}));
  // Off by default: the uncalibrated reference state is unchanged.
