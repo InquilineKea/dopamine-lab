@@ -283,13 +283,15 @@ export function simulate(params={},options={}){
  for(let i=0;i<geom.n;i++)s.g[i]*=p.gsh;
  if(p.extended)initRedox(s,p,geom);
  const flux={...Object.fromEntries(sumsKeys.map(k=>[k,0])),cycle:Object.fromEntries(cycleKeys.map(k=>[k,0]))},series=[],frames=[],total=p.duration+p.recovery;
- const every=Math.max(1,Math.round(total/100/dt)),steps=Math.round(total/dt);
+ const every=Math.max(1,Math.round(total/100/dt)),steps=Math.round(total/dt),jEnd=Math.round(p.duration/dt);let challengeEnd=null;
  for(let j=0;j<=steps;j++){
+  // Bouton means at the exact end of the challenge, taken without resetting the extracellular interval mean.
+  if(j===jEnd){const em=s.em.slice();challengeEnd=metrics(geom,s,j*dt);s.em.set(em);}
   if(j%every===0||j===steps){series.push(metrics(geom,s,j*dt));if(options.frames!==false)frames.push(Object.fromEntries(Object.entries(s).filter(([k])=>!['ez','em','v0','vm0','a0'].includes(k)).map(([k,v])=>[k,Float32Array.from(v)])));}
   if(j<steps)step(geom,s,p,dt,j*dt,w,flux);
  }
  const tr=train(p.firing,p.drive,p.membrane),base=train('tonic',0,p.membrane);
- return {params:p,series,frames,flux,...(options.state?{state:s}:{}),final:series.at(-1),geom,dt,firing:{rate:tr.rate,atp:tr.atp,tonic:base.rate}};
+ return {params:p,series,frames,flux,challengeEnd,...(options.state?{state:s}:{}),final:series.at(-1),geom,dt,firing:{rate:tr.rate,atp:tr.atp,tonic:base.rate}};
 }
 export function reach(p=defaults){const g=p.gsh,D=K.Dfree*K.cyto*p.diffusion,Dh=fields.h.diff*p.diffusion*p.hDiff;return [{name:'Dopamine-o-quinone',D,k:Object.values(quinoneSinks(p,2000*g)).reduce((a,b)=>a+b,0)+(p.ledger?p.nqoQ*quinoneRates(p.ph).gsh*2000*p.nqo:0)},{name:'Aminochrome',D,k:.2*p.nqo+.05*p.gst*g+.02*p.adduction+.001},{name:'DOPAL',D,k:.4*cal(p).aldh*p.aldh+.001*p.adduction},{name:'Hydrogen peroxide',D:Dh,k:1.5*p.prx+.4*p.gpx*g+.1*p.cat+.001*p.iron*p.adduction}].map(x=>({...x,L:Math.sqrt(x.D/x.k),tau:1/x.k}));}
 // Rice & Cragg (2008) Eq. 1: concentration after one quantum released at a point into tissue with volume fraction alpha and tortuosity lambda.

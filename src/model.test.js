@@ -379,14 +379,25 @@ test('per-run regime diagnostics follow their definitions',async()=>{
  assert.ok(diagnostics(go({gsh:.25})).DaAll<d.DaAll);
  assert.ok(regime(.01).startsWith('well mixed')&&regime(100).startsWith('local')&&regime(NaN)==='not defined');
  // GSH half time: interpolated when crossed, projected from the net loss rate when not, and absent with no net loss.
- const fake=g=>diagnostics({...r,series:r.series.map((m,i)=>({...m,g:g(m.t,i)}))});
+ const fake=g=>diagnostics({...r,challengeEnd:undefined,series:r.series.map((m,i)=>({...m,g:g(m.t,i)}))});
  const x=fake(t=>100-2*t);
  assert.ok(x.gshCrossed&&relative(x.tauGSH,25)<1e-9);
  const y=fake(t=>100-.1*t);
  assert.ok(!y.gshCrossed&&y.tauGSH===null&&relative(y.tauGSHProjected,500)<1e-9);
  const z=fake(()=>100);
- assert.ok(!z.gshCrossed&&z.tauGSHProjected===Infinity&&diagnosticRow({...r,series:r.series.map(m=>({...m,g:100}))}).tauGSHProjected===null);
+ assert.ok(!z.gshCrossed&&z.tauGSHProjected===Infinity&&diagnosticRow({...r,challengeEnd:undefined,series:r.series.map(m=>({...m,g:100}))}).tauGSHProjected===null);
  assert.ok(d.atpNadir<=d.atpStart&&relative(d.dopalOverQuinone,d.dDopal/d.dQuinone)<1e-12);
+ // The challenge-end state does not depend on how long recovery is, and adding the snapshot leaves the series alone.
+ const ends=[0,600].map(recovery=>simulate({...defaults,duration:60,recovery,gsh:.25,load:10},{frames:false}));
+ assert.equal(ends[0].challengeEnd.t,60);assert.ok(relative(ends[1].challengeEnd.g,ends[0].challengeEnd.g)<1e-12&&relative(diagnostics(ends[1]).tauGSHProjected,diagnostics(ends[0]).tauGSHProjected)<1e-12);
+ assert.ok(relative(ends[0].challengeEnd.g,ends[0].series.at(-1).g)<1e-12);
+ // Without the snapshot the end state is interpolated to the challenge end.
+ assert.ok(relative(fake(t=>100-.1*t).gshRate,.1)<1e-9&&relative(diagnostics({...r,challengeEnd:undefined,series:r.series.map(m=>({...m,g:100-.1*m.t}))}).gshRate,.1)<1e-9);
+ // A pool that starts empty has no half time.
+ const empty=fake(()=>0);assert.ok(!empty.gshDefined&&!empty.gshCrossed&&empty.tauGSH===null&&Number.isNaN(empty.tauGSHProjected));
+ // Extended redox: induced defenses raise the NQO1 route by the solver's gain.
+ const ex={...r,params:{...r.params,extended:1,ledger:1,nqoQ:1,nrf2:1},challengeEnd:{...r.challengeEnd,defense:.5,synDrop:0,nad:1}},pl={...ex,params:{...ex.params,extended:0}};
+ assert.ok(relative(diagnostics(ex).kNqo,2.5*diagnostics(pl).kNqo)<1e-12);
  // Without the spike window the ratio is absent, not an error.
  assert.ok(Number.isNaN(diagnostics({...r,electro:undefined}).peakToTonic));
 });

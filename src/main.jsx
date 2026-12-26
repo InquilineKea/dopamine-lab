@@ -18,9 +18,9 @@ const num=(x)=>!Number.isFinite(x)?'—':x===0?'0':Math.abs(x)<.001?x.toExponent
 const dur=x=>!Number.isFinite(x)?'—':x<120?num(x)+' s':x<7200?num(x/60)+' min':x<172800?num(x/3600)+' h':num(x/86400)+' d';
 function Regime({run,base}){
  const d=diagnostics(run),b=diagnostics(base),p=run.params;
- const tau=x=>x.gshCrossed?dur(x.tauGSH):Number.isFinite(x.tauGSHProjected)?`not reached; ${dur(x.tauGSHProjected)} at the challenge's net loss rate`:'not reached; no net loss';
+ const tau=x=>!x.gshDefined?'not defined: the pool starts empty':x.gshCrossed?dur(x.tauGSH):Number.isFinite(x.tauGSHProjected)?`not reached; ${dur(x.tauGSHProjected)} at the challenge's net loss rate`:'not reached; no net loss';
  const rows=[
-  ['DAT screening length ℓ = √(D*·Km/Vmax)',x=>num(x.lDAT)+' µm','Distance dopamine diffuses in tissue before DAT removes it at low concentration. Set by the DAT slider only.'],
+  ['DAT screening length ℓ = √(D*·Km/Vmax)',x=>Number.isFinite(x.lDAT)?num(x.lDAT)+' µm':'unbounded: no DAT uptake','Distance dopamine diffuses in tissue before DAT removes it at low concentration. Set by the DAT slider only.'],
   ['Peak-to-tonic ratio, P99.5 / P50',x=>num(x.peakToTonic),'Extracellular dopamine in the well-mixed striatal compartment over 4 s of spikes, with the vesicle content at the start of the run. The 3-D tissue tab gives the spatial value.'],
   ['Quinone Damköhler number, all sinks: k·r² / D',x=>num(x.DaAll),'Reaction rate against escape by diffusion from a varicosity of radius '+d.rVar+' µm (assumed). Below 0.1 the varicosity is well mixed; above 10 the quinone reacts where it forms.'],
   ['Quinone Damköhler number, NQO1 route alone',x=>x.kNqo>0?num(x.DaNqo):'0 (route off)','Uses the assumed rate of NQO1 on dopamine-o-quinone, which needs the ledger switch and its slider. Not a measured rate.'],

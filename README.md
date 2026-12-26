@@ -146,8 +146,8 @@ The Overview tab ends with a table computed from the finished run and its matche
 |---|---|---|
 | DAT screening length | √(D*·Km/Vmax), with Vmax scaled by the DAT slider | Low-concentration limit of saturable uptake; tissue constants from `src/tissue.js` |
 | Peak-to-tonic ratio | P99.5 / P50 of extracellular dopamine | Well-mixed striatal compartment over the 4 s spike-resolved window, vesicle content taken at the start of the run. The tissue tab reports the spatial value |
-| Quinone Damköhler number | k·r²/D | r = 0.35 µm is an assumed varicosity radius, not read from the reconstruction. k is evaluated at the bouton GSH and NADPH at the end of the challenge. Reported for all quinone sinks and for the NQO1-on-quinone route alone (zero unless the ledger and its unmeasured rate are on) |
-| GSH half time | First time bouton GSH is at or below half its value at the start of the run | If not reached, the export gives `tauGSHProjected` = half the pool divided by the net loss rate over the challenge, a linear extrapolation; `gshCrossed` says which. With no net loss it is `null` |
+| Quinone Damköhler number | k·r²/D | r = 0.35 µm is an assumed varicosity radius, not read from the reconstruction. k is evaluated at the bouton GSH and NADPH at the exact end of the challenge (with extended redox, also scaled by the bouton-mean condensate and induced-defense factors, as in the solver). Reported for all quinone sinks and for the NQO1-on-quinone route alone (zero unless the ledger and its unmeasured rate are on) |
+| GSH half time | First time bouton GSH is at or below half its value at the start of the run | If not reached, the export gives `tauGSHProjected` = half the pool divided by the net loss rate over the challenge, a linear extrapolation; `gshCrossed` says which. With no net loss it is `null`; if the pool starts empty, `gshDefined` is false and no time is given |
 | ATP nadir | Lowest bouton ATP availability and its time | Over challenge and recovery |
 | DOPAL / quinone adducts | Ratio of retained damage equivalents at the end | Retained, not cumulative; generated equivalents, not measured protein loss |
 
