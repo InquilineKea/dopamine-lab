@@ -16,7 +16,7 @@ export const T={
  tauE:1,        // eligibility decay, s (spec)
  handoff:.002,  // earliest age at which the analytic near field is handed to the grid, s (spec: 1–2 ms); delayed until the Gaussian spans 1.5 voxels
 };
-export const tissueDefaults={dat:1,fill:1,n:20,seed:1,trials:8,burstN:5,burstHz:20,tonicHz:4,delay:.1,sync:1,koff1:10,koff2:1,warm:.3,window:1.5,hybrid:1,uptake:1};
+export const tissueDefaults={dat:1,fill:1,n:20,seed:1,trials:8,burstN:5,burstHz:20,tonicHz:4,delay:.1,sync:1,koff1:10,koff2:1,warm:.3,window:1.5,hybrid:1,uptake:1,rel:1};
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 // Abramowitz & Stegun 7.1.26, absolute error below 1.5e-7.
 export const erfc=x=>{const t=1/(1+.3275911*x);return x>6?0:t*(.254829592+t*(-.284496736+t*(1.421413741+t*(-1.453152027+t*1.061405429))))*Math.exp(-x*x);};
@@ -49,8 +49,8 @@ export const probeRadii={T:[.2,.5,1],OT:[2,4,8]};
 export function trial(params={},opts={}){
  const p={...tissueDefaults,...params},R=rng(p.seed*7919+13),g=grid(p.n),dt=opts.dt||(p.n<=20?4e-4:p.n<=26?2.5e-4:1.25e-4),vmax=T.vmax*p.dat*p.uptake,amt=quantum(p.fill),span=opts.single?p.window:Math.max(p.window,p.delay+(p.burstN-1)/p.burstHz+.5),steps=Math.round((p.warm+span)/dt),hand=Math.ceil(Math.max(T.handoff,(1.5*g.dx)**2/(2*T.D))/dt-1e-9),s2=2*T.D*hand*dt;
  const nv=Math.round(T.rho*T.L**3),na=Math.round(nv*T.active),ctr=[T.L/2,T.L/2,T.L/2],sites=[ctr];for(let i=1;i<na;i++)sites.push([R()*T.L,R()*T.L,R()*T.L]);
- // Tonic level from release rate = saturable uptake, as the starting field.
- const rate=na/T.L**3*T.pr*amt*p.tonicHz,c0=vmax>rate?T.km*rate/(vmax-rate):0;g.c.fill(opts.empty?0:c0);
+ // Tonic level from release rate = saturable uptake, as the starting field. Near or past DAT saturation there is no steady state; the start is capped at 20 Km·rate/Vmax so it never falls as DAT weakens.
+ const pr=Math.min(1,T.pr*p.rel),rate=na/T.L**3*pr*amt*p.tonicHz,c0=vmax>0?T.km*rate/Math.max(vmax-rate,.05*vmax):0;g.c.fill(opts.empty?0:c0);
  const dir=()=>{const z=2*R()-1,a=2*Math.PI*R(),s=Math.sqrt(1-z*z);return [s*Math.cos(a),s*Math.sin(a),z];};
  const probes=[...probeRadii.T.map(r=>['T',r]),...probeRadii.OT.map(r=>['OT',r])].map(([kind,r])=>{const d=dir();return {kind,r,x:ctr.map((v,i)=>v+r*d[i]),b1:0,b2:0,base1:0,dw:0,un:0,peak:0,peakB:0};});
  const cloud=opts.cloud===0?[]:Array.from({length:opts.cloud||200},()=>[R()*T.L,R()*T.L,R()*T.L]),samples=[],before=[];
@@ -58,8 +58,8 @@ export function trial(params={},opts={}){
  const ev=Array.from({length:steps+1},()=>null),push=(k,i)=>k>=0&&k<steps&&!!(ev[k]||(ev[k]=[])).push(i),tb=p.warm+p.delay;let hit=0,released=0;
  // Tonic and burst draws use their own streams, so a longer run or a different burst leaves earlier tonic releases unchanged.
  const RB=rng(p.seed*7919+101);
- if(!opts.single)for(let i=0;i<na;i++){const RT=rng(p.seed*7919+1009*(i+2));if(p.tonicHz>0)for(let t=RT()/p.tonicHz;t<p.warm+span;t+=1/p.tonicHz)if(RT()<T.pr)push(Math.round(t/dt),i);
-  const on=RB()<p.sync;for(let j=0;j<Math.max(10,p.burstN);j++)if(RB()<T.pr&&on&&j<p.burstN&&push(Math.round((tb+j/p.burstHz)/dt),i)&&i===0)hit++;}
+ if(!opts.single)for(let i=0;i<na;i++){const RT=rng(p.seed*7919+1009*(i+2));if(p.tonicHz>0)for(let t=RT()/p.tonicHz;t<p.warm+span;t+=1/p.tonicHz)if(RT()<pr)push(Math.round(t/dt),i);
+  const on=RB()<p.sync;for(let j=0;j<Math.max(10,p.burstN);j++)if(RB()<pr&&on&&j<p.burstN&&push(Math.round((tb+j/p.burstHz)/dt),i)&&i===0)hit++;}
  else push(0,0);
  const kon1=p.koff1/T.kd1,kon2=p.koff2/T.kd2,b0=c0/(c0+T.kd1);for(const q of probes){q.b1=b0;q.b2=c0/(c0+T.kd2);}
  const young=[],trace=[],rec=opts.record||Math.max(1,Math.round(.002/dt)),warmSteps=Math.round(p.warm/dt);let slice=null,sliceAt=opts.sliceAt??Math.round((tb+(p.burstN-1)/p.burstHz)/dt)+hand+1,baseN=0;
@@ -101,3 +101,10 @@ export function experiment(params={},onProgress){
   screening:screening(p.dat),rD1:radius(T.kd1,p.dat,p.fill),rD2:radius(T.kd2,p.dat,p.fill),handoff:runs[0].handoff,example:{trace:ex.trace,slice:ex.slice,n:ex.n,dx:ex.dx,hit:ex.hit},dt:runs[0].dt,dx:runs[0].dx,sites:runs[0].sites};
 }
 export const datSweep=[.5,1,2];
+
+// One-way link from a neuron run (model.js simulate) to the tissue cube: what the terminal can release, and what that neuron state costs.
+export function fromNeuron(run,base){
+ // State at the end of the challenge (last sample not after it); callers pass runs without recovery so that sample is exact. With two-pool vesicles only the releasable pool counts.
+ const end=r=>r.series.filter(m=>m.t<=run.params.duration+1e-6).at(-1)||r.series[0],k=run.params.vesicle==='two'?'vr':'v',sum=r=>r.flux.atpVmat+r.flux.atpDat+r.flux.atpCa+r.flux.atpGsh+r.flux.atpMaint,a=end(run),b=end(base);
+ return {fill:b[k]>0?Math.max(0,a[k]/b[k]):0,pool:k==='vr'?'releasable':'total',rel:run.params.release,tonicHz:run.params.firing==='burst'?run.firing.tonic:run.firing.rate,damage:a.b,damageRatio:a.b/b.b,atpRatio:run.params.ledger&&sum(base)>0?sum(run)/sum(base):NaN};
+}

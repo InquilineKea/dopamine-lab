@@ -1,4 +1,4 @@
-import {experiment,datSweep} from './tissue.js';
+import {experiment,datSweep,fromNeuron} from './tissue.js';
 import {simulateSlow,simulate,defaults,buffers,spikeWindow as window4,train} from './model.js';
 const spikeWindow=(p,v,e)=>{const w=window4(p,v,e),t=train(p.firing,p.drive,p.membrane);const plain=t=>({onset:Array.from(t.onset),spikes:Array.from(t.spikes),start:t.start,period:t.period});w.train=plain(t);w.rest=plain(train('tonic',0,p.membrane));return w;};
 let referenceCache=new Map();
@@ -6,7 +6,12 @@ const referenceParams=(p)=>({duration:p.duration,recovery:p.recovery,oxidation:p
 const reference=(p)=>{const key=JSON.stringify(referenceParams(p));if(!referenceCache.has(key)){const run=simulate(referenceParams(p));run.electro=spikeWindow(run.params,run.series[0].v,run.series[0].e);if(referenceCache.size>=6)referenceCache.delete(referenceCache.keys().next().value);referenceCache.set(key,run);}return referenceCache.get(key);};
 onmessage=({data:{id,type,params,mode,slow,tissue}})=>{
  try{
-  if(type==='tissue'){const rows=[];datSweep.forEach((dat,j)=>rows.push(experiment({...tissue,dat},(i,n)=>postMessage({id,type:'progress',text:`3-D tissue: DAT ${dat}× · trial ${i} / ${n} (sweep ${j+1} / ${datSweep.length})`}))));postMessage({id,type:'tissueResult',rows,input:JSON.stringify(tissue)});return;}
+  if(type==='tissue'){const rows=[],{link,...cfg}=tissue,np={...defaults,...params,recovery:0};datSweep.forEach((dat,j)=>{
+    let neuron=null,run=cfg;
+    if(link){postMessage({id,type:'progress',text:`Neuron run at DAT ${dat}× (sweep ${j+1} / ${datSweep.length})`});neuron=fromNeuron(simulate({...np,dat:np.dat*dat},{frames:false}),reference(np));run={...cfg,fill:cfg.fill*neuron.fill,rel:neuron.rel,tonicHz:neuron.tonicHz};}
+    const row=experiment({...run,dat:link?np.dat*dat:dat},(i,n)=>postMessage({id,type:'progress',text:`3-D tissue: DAT ${dat}× · trial ${i} / ${n} (sweep ${j+1} / ${datSweep.length})`}));
+    rows.push({...row,sweep:dat,neuron,perDamage:neuron?row.S/neuron.damageRatio:NaN});});
+   postMessage({id,type:'tissueResult',rows,input:JSON.stringify(link?{tissue,params:{...defaults,...params}}:{tissue})});return;}
   const p={...defaults,...params};
   if(type==='slow'){
    postMessage({id,type:'progress',text:'Solving reduced hours-to-days model and NRF2-off control…'});
