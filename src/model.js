@@ -125,7 +125,7 @@ export function solveTree(geom,old,source,sink,diff,dt,out,work) {
 }
 const blank=(n)=>new Float64Array(n);
 export function newState(geom){const s={};for(const k of Object.keys(fields))s[k]=blank(geom.n);s.ez=new Float64Array([.02,.017]);s.em=new Float64Array(2);s.v0=blank(geom.n);s.vm0=blank(geom.n);s.a0=blank(geom.n);for(let i=0;i<geom.n;i++){const a=geom.nodes[i];s.c[i]=2.65;s.v[i]=a.region==='bouton'?77:83*a.density;s.e[i]=s.ez[a.zone];}s.g.fill(2000);s.atp.fill(1);s.nad.fill(1);s.mito.fill(1);s.grad.fill(U.grad0);s.ca.fill(1);return s;}
-export function workspace(n){const w={d:blank(n),r:blank(n),w:blank(n),src:blank(n),sink:blank(n),out:blank(n)};for(const k of ['qn','gs','gr','g0','rel','vm','ma','ox','qg','qy','qa','qp','qc','an','ag','ap','ar','al','lp','hp','hg','hc','hd','synth','eff','dat','release','leak','enzyme','gain','fe','phaseG','phaseP'])w[k]=blank(n);return w;}
+export function workspace(n){const w={d:blank(n),r:blank(n),w:blank(n),src:blank(n),sink:blank(n),out:blank(n)};for(const k of ['pf','qn','gs','gr','g0','rel','vm','ma','ox','qg','qy','qa','qp','qc','an','ag','ap','ar','al','lp','hp','hg','hc','hd','synth','eff','dat','release','leak','enzyme','gain','fe','phaseG','phaseP'])w[k]=blank(n);return w;}
 const cycleKeys=['synthesis','vmat','leak','release','dat','mao','oxidation','ecsLoss'];
 const sumsKeys=['synthesis','vmat','mao','oxidation','qGSH','qCys','qAscorbate','qAdduct','cyclization','aNQO1','aGST','aAdduct','aSequester','aldh','lAdduct','peroxiredoxin','gpx','catalase','hDamage','turnover','enzymeOx','mitoPeroxide','qNQO1','gshSynth','gshExport','gshRecycled','atpVmat','atpDat','atpCa','atpGsh','atpMaint'];
 export function step(geom,s,p,dt,t,w,flux=null,averaged=false){
@@ -189,7 +189,7 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false){
   s.v[i]+=dt*w.vm[i];
   if(two){const pr=U.pumpRate*p.vatpase*s.atp[i]/(s.a0[i]||1);
    // Loading is proportional to the gradient, so its proton use is taken implicitly; an explicit term oscillates at the 5 s step of the slow solver.
-   const use=s.grad[i]>0?U.gradUse*w.vm[i]/(s.vm0[i]||1)/s.grad[i]:0;s.grad[i]=(s.grad[i]+dt*pr)/(1+dt*(pr+U.gradLeak+use));}
+   const use=s.grad[i]>0?U.gradUse*w.vm[i]/(s.vm0[i]||1)/s.grad[i]:0;s.grad[i]=(s.grad[i]+dt*pr)/(1+dt*(pr+U.gradLeak+use));w.pf[i]=pr*(1-s.grad[i]);}
   add('synthesis',w.synth[i],i);add('vmat',w.vm[i],i);add('mao',w.ma[i],i);add('oxidation',w.ox[i],i);cyc('vmat',w.vm[i],i);cyc('mao',w.ma[i],i);cyc('oxidation',w.ox[i],i);
   const k=quinoneSinks(p,s.g[i],w.kq);k.qg*=w.phaseG[i];k.qp*=w.phaseP[i];w.qg[i]=k.qg;w.qy[i]=k.qy;w.qa[i]=k.qa;w.qp[i]=k.qp;w.qc[i]=k.qc;
   // Ledger: optional two-electron reduction of the quinone back to dopamine by NQO1, as a multiple of the GSH conjugation rate at 2 mM GSH. Hypothetical: NQO1's established substrate is aminochrome.
@@ -237,8 +237,8 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false){
    const lost=Math.max(0,2000*p.gsh-s.g[i]-2*s.gssg[i]);w.gs[i]=Math.min(L.jCys*p.jcys,L.kSyn*lost);
    const back=s.gssg[i]*(-Math.expm1(-dt*L.kGR*p.regen*w.gain[i]*s.nad[i]));s.gssg[i]-=back;w.gr[i]=recycle=back/dt;w.g0[i]=s.g[i];
    src[i]=w.gs[i]+2*w.gr[i];sink[i]=(w.qg[i]+w.ag[i]+2*w.hg[i])/Math.max(s.g[i],1e-12);
-   // The proton leak is what the V-ATPase must replace, so in two-pool mode it follows the gradient being leaked: none once the pump is off and the gradient is gone.
-   const aV=L.atpPerDA*(w.vm[i]+L.hLeak*p.vmat*(s.vm0[i]||w.vm[i])*(two?s.grad[i]/U.grad0:1)),aD=L.atpPerDAT*w.dat[i],aCa=L.atpPerCa*L.caSpike*(kk>=0?rest.rate*s.ca[i]:spikes/dt),aG=L.atpPerGSH*w.gs[i];
+   // Two-pool mode prices what the V-ATPase actually pumps (w.pf); at rest that is loading plus a leak worth hLeak of it. One-pool mode has no gradient, so the leak share is assumed.
+   const aV=L.atpPerDA*(two?(s.vm0[i]||w.vm[i])*w.pf[i]/U.gradUse:w.vm[i]+L.hLeak*p.vmat*(s.vm0[i]||w.vm[i])),aD=L.atpPerDAT*w.dat[i],aCa=L.atpPerCa*L.caSpike*(kk>=0?rest.rate*s.ca[i]:spikes/dt),aG=L.atpPerGSH*w.gs[i];
    const aM=L.maint*(['vmat','aldh','nqo','regen','gst','prx','gpx','cat'].reduce((a,k)=>a+Math.max(0,p[k]-1),0)+w.gain[i]-1);
    add('atpVmat',aV,i);add('atpDat',aD,i);add('atpCa',aCa,i);add('atpGsh',aG,i);add('atpMaint',aM,i);add('gshSynth',w.gs[i],i);add('gshRecycled',2*w.gr[i],i);
    demand=(aV+aD+aCa+aG+aM)/U.atpPool;
