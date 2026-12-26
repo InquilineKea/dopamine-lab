@@ -274,7 +274,7 @@ export const clearInitial=()=>initialCache.clear();
 // Pre-equilibration uses the one-pool store. With the unified cell or two-pool vesicles it runs with the chosen membrane model, so the run starts at rest.
 export function initialState(geom,dt=.25,p=defaults){
  const special=coupled(geom,p)||p.vesicle==='two',led=p.ledger?1:0,cb=p.calibrated?1:0,q={...defaults,ledger:led,calibrated:cb,oxBound:cb&&p.oxBound?1:0,membrane:special?p.membrane:defaults.membrane};
- const key=geom.cell.name+':'+geom.dx+':'+dt+(special?':'+p.membrane:'')+(led?':ledger':'')+(cb?':cal'+JSON.stringify(C):'');
+ const key=geom.cell.name+':'+geom.dx+':'+dt+(special?':'+p.membrane:'')+(led?':ledger':'')+(cb?':cal'+JSON.stringify(cal(q)):'');
  if(!initialCache.has(key)){const s=newState(geom,q),w=workspace(geom.n);
   // Calibrated preset: the store turns over in hours, so the state is first relaxed for 2 h with mean firing.
   if(cb)for(let t=-7800;t<-600;t+=5)step(geom,s,q,5,t,w,null,true);

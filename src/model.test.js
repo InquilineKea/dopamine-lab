@@ -470,6 +470,7 @@ test('oxidation upper bound: off by default, needs calibrated rates, scales oxid
  assert.equal(cal({calibrated:0,oxBound:1}).ox,1);assert.equal(cal({calibrated:1,oxBound:0}).ox,calibration.fit.ox);assert.ok(cal({calibrated:1,oxBound:1}).ox<1);
  const run=x=>simulate({...defaults,duration:60,recovery:0,...x},{frames:false}),a=run({}),b=run({oxBound:1}),c=run({calibrated:1}),d=run({calibrated:1,oxBound:1});
  assert.equal(a.final.b,b.final.b);assert.equal(a.flux.oxidation,b.flux.oxidation);
+ assert.equal(run({calibrated:1}).final.q,c.final.q,'starting state is not shared between the two oxidation bounds');
  assert.ok(Math.abs(d.flux.oxidation/c.flux.oxidation/OX_BOUND-1)<.01);assert.ok(Math.abs(d.final.c/c.final.c-1)<.01,'cytosolic dopamine keeps its calibrated value');
  const ck=JSON.parse(readFileSync(new URL('./p187s-nm-check.json',import.meta.url))),data=JSON.parse(readFileSync(new URL('./p187s-cal.json',import.meta.url)));assert.equal(ck.runs.length,8);
  const est=r=>P.rescaleYields(P.pick(data,{combo:r.combo,q:r.q,f:r.f}),{m:r.m,yq:r.yq,yh:r.yh,ox:OX_BOUND},true).b;
