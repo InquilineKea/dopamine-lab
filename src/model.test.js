@@ -276,3 +276,25 @@ test('stoichiometric ledger: off is identical, dopamine and glutathione mass bal
  const slow=simulateSlow({...q,jcys:.2},{hours:6});
  assert.ok(slow.final.g<slow.series[0].g&&slow.series.every(m=>Object.values(m).every(Number.isFinite)));
 });
+
+test('3-D tissue: hybrid near field matches free diffusion, conserves mass, and beats single-voxel deposition; DAT sweep and specificity bookkeeping',async()=>{
+ const {trial,near,quantum,T,experiment,screening,radius,information,erfc}=await import('./tissue.js');
+ const a=quantum(),free={uptake:0,warm:0,window:.02},o={single:1,empty:1,cloud:0,every:1};
+ assert.ok(Math.abs(a-79.07)<.01&&Math.abs(erfc(.5)-.4795)<1e-4);
+ const h=trial(free,o),v=trial({...free,hybrid:0},o);
+ assert.ok(Math.abs(h.mass/a-1)<1e-9&&Math.abs(v.mass/a-1)<1e-9);
+ // Peaks next to the site are exact in the hybrid and several-fold too low when the quantum is put into one voxel.
+ for(const [i,r] of [[0,.2],[1,.5],[2,1]]){const exact=near(a,r,r*r/6/T.D);assert.ok(Math.abs(h.probes[i].peak/exact-1)<1e-6);assert.ok(v.probes[i].peak<.5*exact);}
+ // After the handoff the grid stays within 15% of the analytic solution inside 2 µm.
+ for(const row of h.trace.filter(x=>x.t>h.handoff+1e-9))for(const [k,r] of [['T0.2',.2],['T0.5',.5],['T1',1],['OT2',2]])assert.ok(Math.abs(row[k]/near(a,r,row.t)-1)<.15,`${k} at ${row.t}`);
+ // Tonic level follows release = saturable uptake, and stronger DAT lowers it and shortens the screening length.
+ const lo=trial({dat:.5,cloud:0}),hi=trial({dat:2,cloud:0}),one=trial({});
+ assert.ok(one.p50>.5*one.c0&&one.p50<2*one.c0&&lo.c0>one.c0&&one.c0>hi.c0&&screening(.5)>screening(2)&&Math.abs(screening()-3.712)<.01);
+ assert.ok(one.p995>3*one.p50&&radius(T.kd1)>1&&radius(T.kd1)<2&&radius(T.kd2)>radius(T.kd1));
+ assert.deepEqual(trial({}).probes,one.probes);
+ const e=experiment({trials:4});
+ assert.ok(Number.isFinite(e.S)&&e.da>0&&Math.abs(e.atp/e.da-(.8+2/3))<1e-12&&e.hitFraction>=0&&e.info>=0&&e.info<=1);
+ assert.ok(information([1,2,3,4],[5,6,7,8])>.5&&information([1,5,2,6],[1,5,2,6])===0);
+ // A longer glutamate-to-burst delay leaves less eligibility for the same dopamine.
+ assert.ok(experiment({trials:4,delay:1}).dwT[0]<e.dwT[0]);
+});

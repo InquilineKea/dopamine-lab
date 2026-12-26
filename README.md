@@ -62,7 +62,7 @@ All scenarios begin from the same reference after 600 s of pacemaker pre-equilib
 
 Chemistry: backward Euler finite-volume tree solver, 0.25 s steps, lagged nonlinear sinks, sequential transfers, no nonnegative clipping. Extracellular pools: backward Euler with the saturable DAT term solved exactly. Membrane models: exponential Euler for gates, forward Euler for voltage, 0.02 ms (dopamine neuron) and 0.01 ms (MSN); one 20 s spike window is repeated.
 
-Twenty-six tests (`npm test`, about five minutes; output in `test-results.txt`) cover conservation, uniform states, positivity, reference reproducibility, pathway directions, route accounting, time and space convergence, pacemaking/bursting/depolarization block, MSN firing, tonic extracellular dopamine with release balanced by reuptake, and molecule conservation of the quantal kernel. These are numerical checks, not biological validation.
+Twenty-seven tests (`npm test`, about five minutes; output in `test-results.txt`) cover conservation, uniform states, positivity, reference reproducibility, pathway directions, route accounting, time and space convergence, pacemaking/bursting/depolarization block, MSN firing, tonic extracellular dopamine with release balanced by reuptake, and molecule conservation of the quantal kernel. These are numerical checks, not biological validation.
 
 ## Structure
 
@@ -123,6 +123,28 @@ transfer = out_rest · refill · (reserve/reserve_rest) · (1 − ready/capacity
 ```
 
 The structure and the 0.6, 0.05, 0.8 and 0.75 values come from the VMAT2 lab of `sampledopamineneuron`, which labels them illustrative. They are rescaled here so the starting state equals the one-pool model. Consequences: V-ATPase off collapses the gradient (20 s time constant) and empties the stores; at 0.2× VMAT2 the partly emptied store loads faster, so damage rises less than in the one-pool model.
+
+## Extracellular tissue in 3-D (separate model)
+
+The **Extracellular tissue (3-D)** tab solves dopamine in a 20 µm periodic cube of striatal neuropil (`src/tissue.js`):
+
+```
+∂C/∂t = D*∇²C − Vmax·C/(Km + C) + Σ releases
+```
+
+| Quantity | Value | Status |
+|---|---|---|
+| Volume fraction, apparent diffusivity | 0.21, 310 µm²/s | user-supplied specification (close to Rice & Cragg 2008) |
+| DAT | Km 0.2 µM, Vmax 4.5 µM/s, swept 0.5×, 1×, 2× | specification |
+| Release | 10,000 molecules × fill, probability 0.06 per spike, 25% of 0.104 varicosities/µm³ active | specification (the other tabs use 3,000 molecules) |
+| D1, D2 dissociation constants | 1.5 µM, 20 nM | specification |
+| D1, D2 unbinding rates, burst synchrony, eligibility rule | 10 s⁻¹, 1 s⁻¹, all sites, multiplicative | assumed |
+
+**Near field.** A release is not placed on the grid. Until its Gaussian spans 1.5 voxels (at least 2 ms) it is evaluated at every receptor with the exact free-diffusion formula, and receptor binding uses its exact time integral over each step; it is then deposited on the grid as that Gaussian with mass conserved. Tests compare this with the analytic solution (peaks exact, within 15% after the handoff on the 1 µm grid) and with single-voxel deposition, which gives peaks several-fold too low.
+
+**Specificity.** A glutamate tag gives a spine an eligibility that decays with 1 s. ΔW is the eligibility-weighted rise of D1 occupancy. The target spine is 0.2 to 1 µm from one release site; off-target tagged spines are 2, 4 and 8 µm from it; an untagged neighbour has no eligibility and so ΔW = 0 by construction (its D1 rise is reported instead). S = ΔW(target) − max(0, worst off-target). The tab also reports the DAT screening length, the 99.5th/50th percentile concentration ratio, D1 and D2 radii of one release, and S per molecule and per ATP.
+
+Not done: this cube is not coupled to the neuron of the other tabs (no vesicle depletion, no return of dopamine to the cytosol), so damage per unit specificity is not available and S per ATP is proportional to S per molecule. ΔW is not the kinase model of the Signaling tab.
 
 ## Stoichiometric ATP and thiol ledger (optional)
 
