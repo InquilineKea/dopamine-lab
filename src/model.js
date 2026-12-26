@@ -237,8 +237,8 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false){
    const lost=Math.max(0,2000*p.gsh-s.g[i]-2*s.gssg[i]);w.gs[i]=Math.min(L.jCys*p.jcys,L.kSyn*lost);
    const back=s.gssg[i]*(-Math.expm1(-dt*L.kGR*p.regen*w.gain[i]*s.nad[i]));s.gssg[i]-=back;w.gr[i]=recycle=back/dt;w.g0[i]=s.g[i];
    src[i]=w.gs[i]+2*w.gr[i];sink[i]=(w.qg[i]+w.ag[i]+2*w.hg[i])/Math.max(s.g[i],1e-12);
-   // The proton leak is what the V-ATPase must replace, so in two-pool mode it follows the pump and the gradient: none with the pump off.
-   const aV=L.atpPerDA*(w.vm[i]+L.hLeak*p.vmat*(s.vm0[i]||w.vm[i])*(two?p.vatpase*s.grad[i]/U.grad0:1)),aD=L.atpPerDAT*w.dat[i],aCa=L.atpPerCa*L.caSpike*(kk>=0?rest.rate*s.ca[i]:spikes/dt),aG=L.atpPerGSH*w.gs[i];
+   // The proton leak is what the V-ATPase must replace, so in two-pool mode it follows the gradient being leaked: none once the pump is off and the gradient is gone.
+   const aV=L.atpPerDA*(w.vm[i]+L.hLeak*p.vmat*(s.vm0[i]||w.vm[i])*(two?s.grad[i]/U.grad0:1)),aD=L.atpPerDAT*w.dat[i],aCa=L.atpPerCa*L.caSpike*(kk>=0?rest.rate*s.ca[i]:spikes/dt),aG=L.atpPerGSH*w.gs[i];
    const aM=L.maint*(['vmat','aldh','nqo','regen','gst','prx','gpx','cat'].reduce((a,k)=>a+Math.max(0,p[k]-1),0)+w.gain[i]-1);
    add('atpVmat',aV,i);add('atpDat',aD,i);add('atpCa',aCa,i);add('atpGsh',aG,i);add('atpMaint',aM,i);add('gshSynth',w.gs[i],i);add('gshRecycled',2*w.gr[i],i);
    demand=(aV+aD+aCa+aG+aM)/U.atpPool;
