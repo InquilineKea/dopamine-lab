@@ -6,7 +6,7 @@ import {calibration} from './calibrationFit.js';
 // Membrane model that produces the spikes: 'one' = one-compartment Kuznetsova reduction, 'multi' = 150-compartment reconstructed SNc neuron (nigra.js). 'dufour' = the same neuron with the channel set fitted to Dufour et al. 2014.
 export const isMulti=k=>k==='multi'||k==='dufour';
 const membrane=k=>isMulti(k)?o=>simulateNigra({...o,profile:true,params:k==='dufour'?NIGRA_DUFOUR:undefined}):simulateDA;
-export const defaults = {...redoxDefaults,load:1, release:1, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, dopalAdduct:1, dopalHold:0, quinoneAdduct:1, peroxideDamage:1, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
+export const defaults = {...redoxDefaults,load:1, release:1, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, oxBound:0, dopalAdduct:1, dopalHold:0, quinoneAdduct:1, peroxideDamage:1, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
 export const fields = {
  ...redoxFields,
  c:{label:'Cytosolic dopamine',unit:'µM',diff:206}, v:{label:'Vesicular dopamine',unit:'µM equivalent',diff:0},
@@ -38,7 +38,11 @@ export const L={atpPerDA:.8,atpPerDAT:2/3,atpPerCa:1,atpPerGSH:2,hLeak:.5,caSpik
 // vmat, mao, aldh multiply the reference rate constants; ox scales the illustrative 1e-3 /s autoxidation constant; seed only starts the pre-equilibration near steady state.
 export const C={...calibration.fit};
 const C1={vmat:1,mao:1,aldh:1,ox:1};
-export const cal=(p)=>p.calibrated?C:C1;
+// Neuromelanin-implied dopamine oxidation (p.oxBound, only with p.calibrated): the multiple of the calibrated oxidation flux that would build neuromelanin
+// at the upper measured rate if every oxidized dopamine molecule became pigment. It is the least oxidation that accounts for the pigment, not a ceiling; the buffer-chemistry constant in C.ox is lower still.
+export const OX_BOUND=calibration.nmFlux[1]/calibration.after.oxFlux;
+const CB={...C,ox:C.ox*OX_BOUND};
+export const cal=(p)=>p.calibrated?(p.oxBound?CB:C):C1;
 export const coupled=(geom,p)=>!!geom.sec&&isMulti(p.membrane);
 // Published transport constants (see sources.js). Concentrations in terminals follow Best et al.: per tissue share 1/rho of one release site.
 export const K={Dfree:763,cyto:.27,alphaStr:.21,lambdaStr:1.54,alphaSnc:.30,lambdaSnc:1.58,vmaxStr:4.1,kmStr:.21,kSnc:.12,kNs:.007,pr:.06,n0:3000,rho:.104,q:9800,vref:60.7,d1:1,d2:.01};
@@ -269,8 +273,8 @@ const initialCache=new Map();
 export const clearInitial=()=>initialCache.clear();
 // Pre-equilibration uses the one-pool store. With the unified cell or two-pool vesicles it runs with the chosen membrane model, so the run starts at rest.
 export function initialState(geom,dt=.25,p=defaults){
- const special=coupled(geom,p)||p.vesicle==='two',led=p.ledger?1:0,cb=p.calibrated?1:0,q={...defaults,ledger:led,calibrated:cb,membrane:special?p.membrane:defaults.membrane};
- const key=geom.cell.name+':'+geom.dx+':'+dt+(special?':'+p.membrane:'')+(led?':ledger':'')+(cb?':cal'+JSON.stringify(C):'');
+ const special=coupled(geom,p)||p.vesicle==='two',led=p.ledger?1:0,cb=p.calibrated?1:0,q={...defaults,ledger:led,calibrated:cb,oxBound:cb&&p.oxBound?1:0,membrane:special?p.membrane:defaults.membrane};
+ const key=geom.cell.name+':'+geom.dx+':'+dt+(special?':'+p.membrane:'')+(led?':ledger':'')+(cb?':cal'+JSON.stringify(cal(q)):'');
  if(!initialCache.has(key)){const s=newState(geom,q),w=workspace(geom.n);
   // Calibrated preset: the store turns over in hours, so the state is first relaxed for 2 h with mean firing.
   if(cb)for(let t=-7800;t<-600;t+=5)step(geom,s,q,5,t,w,null,true);

@@ -463,3 +463,17 @@ test('damage yields are inert at 1, act on their own route, and the rescaled P18
   const base=P.yieldRanges(d,1).find(r=>r.yh===1).cells.find(c=>c.yq===1),old=P.ranges(d).find(r=>r.m===1).ratio;assert.ok(Math.abs(base.max-Math.max(...old.map(x=>x.max)))<1e-9);
   if(cal){assert.ok(Math.max(...P.yieldRanges(d,1).flatMap(r=>r.cells.map(c=>c.max)))<1.001);assert.ok(Math.max(...P.yieldRanges(d,0).flatMap(r=>r.cells.map(c=>c.max)))>1.3);}}
 });
+
+test('oxidation upper bound: off by default, needs calibrated rates, scales oxidation by the neuromelanin gap; rescaled P187S ranges match full runs',async()=>{
+ const {readFileSync}=await import('node:fs'),P=await import('./p187s.js'),{simulate,defaults,OX_BOUND,cal}=await import('./model.js'),{calibration}=await import('./calibrationFit.js');
+ assert.ok(Math.abs(OX_BOUND-calibration.nmFlux[1]/calibration.after.oxFlux)<1e-12&&OX_BOUND>30&&OX_BOUND<45);
+ assert.equal(cal({calibrated:0,oxBound:1}).ox,1);assert.equal(cal({calibrated:1,oxBound:0}).ox,calibration.fit.ox);assert.ok(cal({calibrated:1,oxBound:1}).ox<1);
+ const run=x=>simulate({...defaults,duration:60,recovery:0,...x},{frames:false}),a=run({}),b=run({oxBound:1}),c=run({calibrated:1}),d=run({calibrated:1,oxBound:1});
+ assert.equal(a.final.b,b.final.b);assert.equal(a.flux.oxidation,b.flux.oxidation);
+ assert.equal(run({calibrated:1}).final.q,c.final.q,'starting state is not shared between the two oxidation bounds');
+ assert.ok(Math.abs(d.flux.oxidation/c.flux.oxidation/OX_BOUND-1)<.01);assert.ok(Math.abs(d.final.c/c.final.c-1)<.01,'cytosolic dopamine keeps its calibrated value');
+ const ck=JSON.parse(readFileSync(new URL('./p187s-nm-check.json',import.meta.url))),data=JSON.parse(readFileSync(new URL('./p187s-cal.json',import.meta.url)));assert.equal(ck.runs.length,8);
+ const est=r=>P.rescaleYields(P.pick(data,{combo:r.combo,q:r.q,f:r.f}),{m:r.m,yq:r.yq,yh:r.yh,ox:OX_BOUND},true).b;
+ for(const r of ck.runs){assert.ok(r.cal&&r.ox===1);assert.ok(Math.abs(est(r)/r.final.all.b-1)<.05);if(r.f===1)continue;const w=ck.runs.find(x=>x.f===1&&x.m===r.m&&x.yh===r.yh&&x.combo.join()===r.combo.join());assert.ok(Math.abs(est(r)/est(w)-r.final.all.b/w.final.all.b)<.03);}
+ assert.ok(Math.max(...P.yieldRanges(data,1,'all',OX_BOUND).flatMap(r=>r.cells.map(c=>c.max)))<1.01,'upper bound, model DOPAL rate: mutant within 1%');
+});
