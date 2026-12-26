@@ -10,6 +10,8 @@ export const S={
  // assumed in this reduction
  caRest:.05,tauCa:.08,jPair:1.4,jPre:.25,jPost:.3,kCaM:1,nCaM:4,camPool:2,ac5:.07,synth:6,pde:1.5,pkaOn:2,pkaOff:15,pkaC:1,pp2b:1,pp2bBasal:.2,
  kCdk5:.01,kPP2A:.01,inh75:3,kAuto:6,k831:2,k831dp:.5,k845:4,k845dp:.2,kLTP:.08,kLTD:.15,wMax:2,wMin:.5,kEcb:.15,kG:.1,gainD1:3,synthD1:4,theta:.3,tauD1:.1,tauD2:2,ecbCa:.3,rgs:.005,tauGlu:.2,
+ // assumed consolidation layer (optional): the induced change is labile and relaxes to a stable weight; a decaying tag set by induction lets the stable weight capture it
+ tauLab:600,tauTag:1800,kTag:.05,kCons:1/600,
 };
 // Named interactions: [from, to, kind, detail, basis]. kind: act, inh, phos, dephos, bind, make, break.
 export const interactions=[
@@ -57,12 +59,12 @@ const hill=(x,k,n)=>{const a=Math.pow(x,n);return a/(a+Math.pow(k,n));};
 const freePP1=p34=>{const b=S.pp1-p34-S.kdD32;return (b+Math.sqrt(b*b+4*S.kdD32*S.pp1))/2;};
 // train: spike train of the challenge firing pattern, used from 0 to p.duration; rest: pacemaker train, used before and after, as in the spatial model.
 // p: experiment parameters; v, e0: vesicular store and extracellular dopamine before the challenge.
-export function signaling({type='d1',input='pair',delay=.6,duration=130,train,rest:pace=train,p,v=K.vref,e0=.017,record=.05,settle=true,spine}){
+export function signaling({type='d1',input='pair',delay=.6,duration=130,train,rest:pace=train,p,v=K.vref,e0=.017,record=.05,settle=true,spine,consolidate=false,tail=0,tailRecord=5}){
  // spine: output of spineOf. It sets how fast Ca²⁺ leaves the head and, through head volume, how far each event raises it. Without it Ca²⁺ is one pool with decay time S.tauCa.
  const tauCa=spine?spine.tau:S.tauCa,gain=spine?spine.gain:1,dt=.001,ev=events(input,delay,duration),rows=[];
  // Before the challenge the spine sees reference reuptake and release, as the spatial model's pre-equilibration does.
  const uptake=t=>K.vmaxStr*(t<0?defaults:p).dat,jump=t=>K.fRel*(t<0?defaults:p).release*v/K.alphaStr;
- let s={e:e0,ca:S.caRest,glu:0,s1:0,s2:0,camp:0,c:0,p34:0,f75:S.kCdk5/(S.kCdk5+S.kPP2A),p:0,s831:0,s845:0,w:1,wpre:1,r1:e0/(e0+K.d1),r2:e0/(e0+K.d2)},rest=null,ie=0;
+ let s={e:e0,ca:S.caRest,glu:0,s1:0,s2:0,camp:0,c:0,p34:0,f75:S.kCdk5/(S.kCdk5+S.kPP2A),p:0,s831:0,s845:0,w:1,wpre:1,ws:1,z:0,r1:e0/(e0+K.d1),r2:e0/(e0+K.d2)},rest=null,ie=0;
  const step=(j,live)=>{
   // Step edges are j·dt and (j+1)·dt so that consecutive steps share an edge and each spike is counted once.
   const t=j*dt,vm=uptake(t),tr=t>=0&&t<p.duration?train:pace;if(tr)s.e+=jump(t)*spikesBetween(tr,t,(j+1)*dt);
@@ -82,16 +84,33 @@ export function signaling({type='d1',input='pair',delay=.6,duration=130,train,re
   const pf=pp1/S.pp1;
   s.s831+=dt*(S.k831*act*(1-s.s831)-S.k831dp*pf*s.s831);s.s845+=dt*(S.k845*pka*(1-s.s845)-S.k845dp*(pf+pp2b)*s.s845);
   const ltp=s.s831*s.s845,ltd=x*pf*(1-s.s845),ecb=type==='d2'?s.glu/(1+s.glu)*hill(s.ca,S.ecbCa,2)/(1+pka/S.rgs):0;
+  if(rest&&consolidate){const up=Math.max(0,ltp-rest.ltp-S.theta),down=Math.max(0,ltd-rest.ltd),gap=s.w-s.ws;
+   s.z+=dt*(S.kTag*(up+down)*(1-s.z)-s.z/S.tauTag);s.ws+=dt*S.kCons*s.z*gap;s.w-=dt*gap/S.tauLab;}
   if(rest){s.w+=dt*(S.kLTP*Math.max(0,ltp-rest.ltp-S.theta)*(S.wMax-s.w)-S.kLTD*Math.max(0,ltd-rest.ltd)*(s.w-S.wMin));s.wpre-=dt*S.kEcb*ecb*(s.wpre-S.wMin);}
   return {x,d1:s.r1,d2:s.r2,ac1,pka,pp2b,pp1:pf,act,ltp,ltd,ecb};
  };
  // Settle under pacemaker firing without cortical input. The largest LTP and LTD drives that firing alone produces are the resting drives,
  // so only excursions beyond them change the weight.
  if(settle){const m={ltp:0,ltd:0};for(let j=-300000;j<0;j++){const o=step(j,false);if(j>=-60000){m.ltp=Math.max(m.ltp,o.ltp);m.ltd=Math.max(m.ltd,o.ltd);}}rest=m;}else rest={ltp:0,ltd:0};
- const every=Math.round(record/dt),n=Math.round(duration/dt),peak={ca:0,camp:0,pka:0,p34:0,act:0,ecb:0,e:0};
+ const every=Math.round(record/dt),n=Math.round(duration/dt),peak={ca:0,camp:0,pka:0,p34:0,act:0,ecb:0,e:0},avg={pka:0,act:0};
  for(let j=0;j<n;j++){const t=j*dt,o=step(j,true);
-  peak.ca=Math.max(peak.ca,s.ca);peak.camp=Math.max(peak.camp,s.camp);peak.pka=Math.max(peak.pka,o.pka);peak.p34=Math.max(peak.p34,s.p34);peak.act=Math.max(peak.act,o.act);peak.ecb=Math.max(peak.ecb,o.ecb);peak.e=Math.max(peak.e,s.e);
+  peak.ca=Math.max(peak.ca,s.ca);peak.camp=Math.max(peak.camp,s.camp);peak.pka=Math.max(peak.pka,o.pka);peak.p34=Math.max(peak.p34,s.p34);peak.act=Math.max(peak.act,o.act);peak.ecb=Math.max(peak.ecb,o.ecb);peak.e=Math.max(peak.e,s.e);avg.pka+=o.pka/n;avg.act+=o.act/n;
   if(j%every===0)rows.push({t:+t.toFixed(3),da:s.e,ca:s.ca,camp:s.camp,pka:o.pka,p34:s.p34,pp1:o.pp1,p75:s.f75,ck:o.act,ckp:s.p,s831:s.s831,s845:s.s845,ecb:o.ecb,post:s.w,pre:s.wpre,w:s.w*s.wpre,d1:o.d1,d2:o.d2,ac1:o.ac1,pp2b:o.pp2b,cam:o.x});}
+ // Tail: pacemaker dopamine and no cortical input after the protocol, to read what is left of the change.
+ const end={post:s.w,stable:s.ws,tag:s.z},after=[];
+ if(tail>0){const m=Math.round(tail/dt),ev2=Math.round(tailRecord/dt);for(let j=n;j<n+m;j++){const o=step(j,true);if((j-n+1)%ev2===0)after.push({t:(j+1-n)*dt,post:s.w,stable:s.ws,tag:s.z,pka:o.pka,ck:o.act,ckp:s.p,pre:s.wpre});}}
  const w=s.w*s.wpre;
- return {rows,peak,weight:w,post:s.w,pre:s.wpre,outcome:w>1.05?'LTP':w<.95?'LTD':'No lasting change',type,input,delay,spine};
+ return {rows,peak,mean:avg,end,after,weight:w,post:s.w,pre:s.wpre,outcome:w>1.05?'LTP':w<.95?'LTD':'No lasting change',type,input,delay,spine};
+}
+
+// Readout for a paired protocol: acute kinase contrast against two controls, and what is left of the postsynaptic AMPA change 10 and 30 min after
+// the last burst. Controls: the same cortical input under pacemaker firing, and the same firing without cortical input.
+// The selected firing ends with the sidebar challenge, or with the protocol if that is shorter, so that the tail is a true post-burst window.
+export function readout({minutes=[10,30],...args}){
+ const dur=args.duration||130,run=o=>signaling({...args,...o,p:{...args.p,...(o.p||{}),duration:Math.min(args.p.duration,dur)},consolidate:true,tail:60*Math.max(...minutes),record:1});
+ const sum=r=>({pkaPeak:r.peak.pka,pkaMean:r.mean.pka,ckPeak:r.peak.act,ckMean:r.mean.act,end:r.end.post,endStable:r.end.stable,tag:r.end.tag,
+  at:minutes.map(m=>{const a=r.after.find(x=>x.t>=60*m-1e-6);return {minutes:m,post:a.post,stable:a.stable};}),after:r.after,
+  retained:minutes.map(m=>{const a=r.after.find(x=>x.t>=60*m-1e-6);return Math.abs(r.end.post-1)>1e-3?(a.post-1)/(r.end.post-1):NaN;})});
+ const test=sum(run({})),pace=sum(run({train:args.rest||args.train,p:{firing:'tonic'}})),noGlu=sum(run({input:'none'})),ratio=(a,b)=>b>0?a/b:NaN;
+ return {minutes,test,pace,noGlu,contrast:{pkaFiring:ratio(test.pkaMean,pace.pkaMean),ckFiring:ratio(test.ckMean,pace.ckMean),pkaGlu:ratio(test.pkaMean,noGlu.pkaMean),ckGlu:ratio(test.ckMean,noGlu.ckMean)}};
 }
