@@ -294,7 +294,11 @@ test('3-D tissue: hybrid near field matches free diffusion, conserves mass, and 
  assert.deepEqual(trial({}).probes,one.probes);
  const e=experiment({trials:4});
  assert.ok(Number.isFinite(e.S)&&e.da>0&&Math.abs(e.atp/e.da-(.8+2/3))<1e-12&&e.hitFraction>=0&&e.info>=0&&e.info<=1);
- assert.ok(information([1,2,3,4],[5,6,7,8])>.5&&information([1,5,2,6],[1,5,2,6])===0);
+ assert.ok(information([1,2,3,4],[5,6,7,8])>.5&&information([1,5,2,6],[1,5,2,6])===0&&information([0,0,0],[0,0,0])===0);
+ // A burst later than the default window is still simulated; with no tonic firing the pre-burst level is zero and hits equal releases.
+ const late=trial({tonicHz:0,burstN:10,delay:2}),lateE=experiment({trials:4,tonicHz:0,burstN:10,delay:2});
+ assert.ok(late.released>0&&late.slice&&late.p50===0&&lateE.tonic===0&&Number.isNaN(lateE.ratio)&&lateE.da>0&&lateE.dwT[0]>0);
+ assert.equal(trial({tonicHz:0,burstN:10,delay:2,sync:0}).hit,0);
  // A longer glutamate-to-burst delay leaves less eligibility for the same dopamine.
  assert.ok(experiment({trials:4,delay:1}).dwT[0]<e.dwT[0]);
 });

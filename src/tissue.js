@@ -47,17 +47,17 @@ const dist=(a,b)=>Math.hypot(wrap(a[0]-b[0]),wrap(a[1]-b[1]),wrap(a[2]-b[2]));
 // One trial. The target hotspot sits at the cube centre; a glutamate tag arrives at `warm`, a population burst `delay` later.
 export const probeRadii={T:[.2,.5,1],OT:[2,4,8]};
 export function trial(params={},opts={}){
- const p={...tissueDefaults,...params},R=rng(p.seed*7919+13),g=grid(p.n),dt=opts.dt||(p.n<=20?4e-4:p.n<=26?2.5e-4:1.25e-4),vmax=T.vmax*p.dat*p.uptake,amt=quantum(p.fill),steps=Math.round((p.warm+p.window)/dt),hand=Math.ceil(Math.max(T.handoff,(1.5*g.dx)**2/(2*T.D))/dt-1e-9),s2=2*T.D*hand*dt;
+ const p={...tissueDefaults,...params},R=rng(p.seed*7919+13),g=grid(p.n),dt=opts.dt||(p.n<=20?4e-4:p.n<=26?2.5e-4:1.25e-4),vmax=T.vmax*p.dat*p.uptake,amt=quantum(p.fill),span=opts.single?p.window:Math.max(p.window,p.delay+(p.burstN-1)/p.burstHz+.5),steps=Math.round((p.warm+span)/dt),hand=Math.ceil(Math.max(T.handoff,(1.5*g.dx)**2/(2*T.D))/dt-1e-9),s2=2*T.D*hand*dt;
  const nv=Math.round(T.rho*T.L**3),na=Math.round(nv*T.active),ctr=[T.L/2,T.L/2,T.L/2],sites=[ctr];for(let i=1;i<na;i++)sites.push([R()*T.L,R()*T.L,R()*T.L]);
  // Tonic level from release rate = saturable uptake, as the starting field.
  const rate=na/T.L**3*T.pr*amt*p.tonicHz,c0=vmax>rate?T.km*rate/(vmax-rate):0;g.c.fill(opts.empty?0:c0);
  const dir=()=>{const z=2*R()-1,a=2*Math.PI*R(),s=Math.sqrt(1-z*z);return [s*Math.cos(a),s*Math.sin(a),z];};
  const probes=[...probeRadii.T.map(r=>['T',r]),...probeRadii.OT.map(r=>['OT',r])].map(([kind,r])=>{const d=dir();return {kind,r,x:ctr.map((v,i)=>v+r*d[i]),b1:0,b2:0,base1:0,dw:0,un:0,peak:0,peakB:0};});
- const cloud=opts.cloud===0?[]:Array.from({length:opts.cloud||200},()=>[R()*T.L,R()*T.L,R()*T.L]),samples=[];
+ const cloud=opts.cloud===0?[]:Array.from({length:opts.cloud||200},()=>[R()*T.L,R()*T.L,R()*T.L]),samples=[],before=[];
  // Spike times (in steps) per site: regular tonic firing with a random phase, plus the burst.
- const ev=Array.from({length:steps+1},()=>null),push=(k,i)=>{if(k>=0&&k<steps)(ev[k]||(ev[k]=[])).push(i);},tb=p.warm+p.delay;let hit=0,released=0;
- if(!opts.single)for(let i=0;i<na;i++){if(p.tonicHz>0)for(let t=R()/p.tonicHz;t<p.warm+p.window;t+=1/p.tonicHz)if(R()<T.pr)push(Math.round(t/dt),i);else R();
-  if(R()<p.sync)for(let j=0;j<p.burstN;j++)if(R()<T.pr){push(Math.round((tb+j/p.burstHz)/dt),i);if(i===0)hit++;}}
+ const ev=Array.from({length:steps+1},()=>null),push=(k,i)=>k>=0&&k<steps&&!!(ev[k]||(ev[k]=[])).push(i),tb=p.warm+p.delay;let hit=0,released=0;
+ if(!opts.single)for(let i=0;i<na;i++){if(p.tonicHz>0)for(let t=R()/p.tonicHz;t<p.warm+span;t+=1/p.tonicHz)if(R()<T.pr)push(Math.round(t/dt),i);else R();
+  if(R()<p.sync)for(let j=0;j<p.burstN;j++)if(R()<T.pr&&push(Math.round((tb+j/p.burstHz)/dt),i)&&i===0)hit++;}
  else push(0,0);
  const kon1=p.koff1/T.kd1,kon2=p.koff2/T.kd2,b0=c0/(c0+T.kd1);for(const q of probes){q.b1=b0;q.b2=c0/(c0+T.kd2);}
  const young=[],trace=[],rec=opts.record||Math.max(1,Math.round(.002/dt)),warmSteps=Math.round(p.warm/dt);let slice=null,sliceAt=opts.sliceAt??Math.round((tb+(p.burstN-1)/p.burstHz)/dt)+hand+1,baseN=0;
@@ -69,33 +69,33 @@ export function trial(params={},opts={}){
    q.b1=bind(q.b1,kon1,p.koff1,avg);q.b2=bind(q.b2,kon2,p.koff2,avg);q.cavg=avg;if(pk>q.peak)q.peak=pk;
    if(k<warmSteps){q.base1+=q.b1;}else{const e=Math.exp(-(t-p.warm)/T.tauE)*dt,x=q.b1-q.base1/warmSteps;q.dw+=e*x;q.un=Math.max(q.un,x);if(q.b1>q.peakB)q.peakB=q.b1;}}
   for(let j=young.length-1;j>=0;j--)if(k+1-young[j].k>=hand){deposit(g,young[j].x,amt,s2);young.splice(j,1);}
-  if(cloud.length&&k>=warmSteps&&k%4===0)for(const x of cloud){let c=sample(g,x);for(const y of young)c+=near(amt,dist(x,y.x),(k+1-y.k)*dt);samples.push(c);}
+  if(cloud.length&&k%4===0)for(const x of cloud){let c=sample(g,x);for(const y of young)c+=near(amt,dist(x,y.x),(k+1-y.k)*dt);(k<warmSteps?before:samples).push(c);}
   if(k%rec===0||opts.every){const row={t:+t.toFixed(5)};for(const q of probes){let c=sample(g,q.x);for(const y of young)c+=near(amt,dist(q.x,y.x),(k+1-y.k)*dt);row[q.kind+q.r]=c;row['b'+q.kind+q.r]=q.b1;}trace.push(row);}
   if(k===sliceAt){const z=Math.floor(g.n/2);slice=Array.from(g.c.subarray(z*g.n*g.n,(z+1)*g.n*g.n));}
  }
- let total=0;for(let i=0;i<g.N;i++)total+=g.c[i];samples.sort((a,b)=>a-b);const qt=f=>samples.length?samples[Math.min(samples.length-1,Math.floor(f*samples.length))]:NaN;
+ let total=0;for(let i=0;i<g.N;i++)total+=g.c[i];const qt=(a,f)=>a.length?a.sort((x,y)=>x-y)[Math.min(a.length-1,Math.floor(f*a.length))]:NaN;
  return {probes:probes.map(({kind,r,dw,un,peak,peakB,b1,base1})=>({kind,r,dw,un,peak,peakB,base:base1/warmSteps})),trace,slice,n:g.n,dx:g.dx,dt,hit,released,c0,sites:na,
-  handoff:hand*dt,mass:total*g.dx**3+young.length*amt,p50:qt(.5),p995:qt(.995),grid:opts.keep?g:undefined};
+  handoff:hand*dt,mass:total*g.dx**3+young.length*amt,span,p50:qt(before,.5),p995:qt(samples,.995),grid:opts.keep?g:undefined};
 }
 
 const mean=a=>a.reduce((x,y)=>x+y,0)/(a.length||1),sem=a=>a.length<2?NaN:Math.sqrt(a.reduce((s,x)=>s+(x-mean(a))**2,0)/(a.length-1)/a.length);
 // Plug-in mutual information (bits) between a binary label and a value split at the pooled median, with the Miller–Madow bias correction.
 export function information(a,b){const all=[...a,...b].sort((x,y)=>x-y),m=all[Math.floor(all.length/2)],n=all.length,c=[[0,0],[0,0]];a.forEach(x=>c[0][+(x>=m)]++);b.forEach(x=>c[1][+(x>=m)]++);
  let I=0,cells=0;for(let i=0;i<2;i++)for(let j=0;j<2;j++){const pij=c[i][j]/n,pi=(c[i][0]+c[i][1])/n,pj=(c[0][j]+c[1][j])/n;if(pij>0){I+=pij*Math.log2(pij/(pi*pj));cells++;}}
- return Math.max(0,I-(cells-2-2+1)/(2*n*Math.LN2));}
+ const used=[c[0][0]+c[0][1],c[1][0]+c[1][1],c[0][0]+c[1][0],c[0][1]+c[1][1]].filter(x=>x>0).length;return Math.max(0,I-(cells-used+1)/(2*n*Math.LN2));}
 // Repeated trials at one DAT capacity: specificity contrast S = ΔW(target) − max(ΔW(untagged neighbour), ΔW(off-target tagged)).
 export function experiment(params={},onProgress){
  const p={...tissueDefaults,...params},runs=[];for(let i=0;i<p.trials;i++){runs.push(trial({...p,seed:p.seed+i},{cloud:120}));onProgress?.(i+1,p.trials);}
  const at=(r,kind,rad)=>r.probes.find(q=>q.kind===kind&&q.r===rad).dw,tgt=r=>mean(probeRadii.T.map(x=>at(r,'T',x)));
  // The untagged neighbour sits where the target does and has no eligibility, so its ΔW is zero by the AND rule; its false-positive signal is reported as D1 occupancy instead.
- const otMean=probeRadii.OT.map(x=>mean(runs.map(r=>at(r,'OT',x)))),worst=probeRadii.OT[otMean.indexOf(Math.max(...otMean))],contrast=rs=>mean(rs.map(tgt))-Math.max(0,mean(rs.map(r=>at(r,'OT',worst))));
+ const otMean=rs=>probeRadii.OT.map(x=>mean(rs.map(r=>at(r,'OT',x)))),all=otMean(runs),worst=probeRadii.OT[all.indexOf(Math.max(...all))],contrast=rs=>mean(rs.map(tgt))-Math.max(0,...otMean(rs));
  const S=runs.map(r=>tgt(r)-at(r,'OT',worst)),hits=runs.filter(r=>r.hit>0),da=mean(runs.map(r=>r.released))*T.q0*p.fill,atp=da*(ledger.atpPerDA+ledger.atpPerDAT);
  const ex=hits[0]||runs[0];
  return {params:p,trials:p.trials,S:contrast(runs),Ssem:sem(S),Shit:hits.length?contrast(hits):NaN,worst,hitFraction:hits.length/runs.length,
   dwT:probeRadii.T.map(x=>mean(runs.map(r=>at(r,'T',x)))),dwOT:probeRadii.OT.map(x=>mean(runs.map(r=>at(r,'OT',x)))),
   unD1:mean(runs.map(r=>mean(r.probes.filter(q=>q.kind==='T').map(q=>q.un)))),peakT:probeRadii.T.map(x=>mean(runs.map(r=>r.probes.find(q=>q.kind==='T'&&q.r===x).peak))),
   info:information(runs.flatMap(r=>probeRadii.T.map(x=>at(r,'T',x))),runs.flatMap(r=>probeRadii.OT.map(x=>at(r,'OT',x)))),
-  da,atp,perDA:contrast(runs)/da,perATP:contrast(runs)/atp,tonic:mean(runs.map(r=>r.p50)),ratio:mean(runs.map(r=>r.p995/r.p50)),c0:runs[0].c0,
+  da,atp,perDA:da?contrast(runs)/da:NaN,perATP:da?contrast(runs)/atp:NaN,atpPer:ledger.atpPerDA+ledger.atpPerDAT,tonic:mean(runs.map(r=>r.p50)),ratio:mean(runs.map(r=>r.p50))>0?mean(runs.map(r=>r.p995))/mean(runs.map(r=>r.p50)):NaN,span:runs[0].span,c0:runs[0].c0,
   screening:screening(p.dat),rD1:radius(T.kd1,p.dat,p.fill),rD2:radius(T.kd2,p.dat,p.fill),handoff:runs[0].handoff,example:{trace:ex.trace,slice:ex.slice,n:ex.n,dx:ex.dx,hit:ex.hit},dt:runs[0].dt,dx:runs[0].dx,sites:runs[0].sites};
 }
 export const datSweep=[.5,1,2];

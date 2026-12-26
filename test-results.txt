@@ -29,137 +29,137 @@ TAP version 13
 # Subtest: finite-volume tree diffusion conserves total amount and nonnegativity
 ok 1 - finite-volume tree diffusion conserves total amount and nonnegativity
   ---
-  duration_ms: 11.414369
+  duration_ms: 11.644434
   ...
 # Subtest: uniform concentration and exact local backward-Euler reaction
 ok 2 - uniform concentration and exact local backward-Euler reaction
   ---
-  duration_ms: 1.826419
+  duration_ms: 3.210801
   ...
 # Subtest: baseline exactly reproduces the matched default run
 ok 3 - baseline exactly reproduces the matched default run
   ---
-  duration_ms: 12770.454976
+  duration_ms: 12918.917465
   ...
 # Subtest: high dopamine and low VMAT increase damage under reference assumptions
 ok 4 - high dopamine and low VMAT increase damage under reference assumptions
   ---
-  duration_ms: 13507.876308
+  duration_ms: 13600.052149
   ...
 # Subtest: route-specific defenses have expected directional effects
 ok 5 - route-specific defenses have expected directional effects
   ---
-  duration_ms: 22925.532592
+  duration_ms: 23157.557801
   ...
 # Subtest: all modeled states stay finite and nonnegative under severe perturbation
 ok 6 - all modeled states stay finite and nonnegative under severe perturbation
   ---
-  duration_ms: 5031.329671
+  duration_ms: 5257.509826
   ...
 # Subtest: temporal refinement changes endpoint burden by less than 2%
 ok 7 - temporal refinement changes endpoint burden by less than 2%
   ---
-  duration_ms: 19959.422574
+  duration_ms: 20561.428924
   ...
 # Subtest: spatial refinement preserves geometry and converges endpoint bouton burden
 ok 8 - spatial refinement preserves geometry and converges endpoint bouton burden
   ---
-  duration_ms: 17897.592264
+  duration_ms: 16754.91354
   ...
 # Subtest: damage route accounting closes and turnover is a sink
 ok 9 - damage route accounting closes and turnover is a sink
   ---
-  duration_ms: 4780.85328
+  duration_ms: 4523.329217
   ...
 # Subtest: analytic reach responds to diffusion and detoxification
 ok 10 - analytic reach responds to diffusion and detoxification
   ---
-  duration_ms: 0.498211
+  duration_ms: 0.462244
   ...
 # Subtest: dopamine neuron model pacemakes, bursts and enters depolarization block
 ok 11 - dopamine neuron model pacemakes, bursts and enters depolarization block
   ---
-  duration_ms: 1871.884409
+  duration_ms: 1782.584848
   ...
 # Subtest: medium spiny neuron model is silent at rest and fires with drive
 ok 12 - medium spiny neuron model is silent at rest and fires with drive
   ---
-  duration_ms: 74.039525
+  duration_ms: 66.045449
   ...
 # Subtest: tonic firing gives nanomolar striatal dopamine and release balances reuptake
 ok 13 - tonic firing gives nanomolar striatal dopamine and release balances reuptake
   ---
-  duration_ms: 15461.162233
+  duration_ms: 15294.110801
   ...
 # Subtest: quantal kernel conserves molecules without uptake and uses D* = D/λ²
 ok 14 - quantal kernel conserves molecules without uptake and uses D* = D/λ²
   ---
-  duration_ms: 298.600282
+  duration_ms: 296.159251
   ...
 # Subtest: silenced mode ignores the stored injected current
 ok 15 - silenced mode ignores the stored injected current
   ---
-  duration_ms: 1628.377408
+  duration_ms: 1651.001698
   ...
 # Subtest: onset spikes of depolarization block are not replayed
 ok 16 - onset spikes of depolarization block are not replayed
   ---
-  duration_ms: 527.810301
+  duration_ms: 511.587802
   ...
 # Subtest: repeating the settled spike pattern adds no interval that the membrane model does not produce
 ok 17 - repeating the settled spike pattern adds no interval that the membrane model does not produce
   ---
-  duration_ms: 566.124262
+  duration_ms: 544.007446
   ...
 # Subtest: spine signaling: dopamine timing sets the sign of plasticity in D1 and D2 neurons
 ok 18 - spine signaling: dopamine timing sets the sign of plasticity in D1 and D2 neurons
   ---
-  duration_ms: 1617.971862
+  duration_ms: 1563.949243
   ...
 # Subtest: spine geometry: measured necks and heads change the calcium transient and the plasticity outcome
 ok 19 - spine geometry: measured necks and heads change the calcium transient and the plasticity outcome
   ---
-  duration_ms: 549.16817
+  duration_ms: 567.82047
   ...
 # Subtest: quinone fate reproduces the da-detox-qc network at pH 7.4 and follows pH
 ok 20 - quinone fate reproduces the da-detox-qc network at pH 7.4 and follows pH
   ---
-  duration_ms: 18101.809774
+  duration_ms: 18169.045219
   ...
 # Subtest: multi-compartment SNc neuron: geometry, pacemaking, propagation, bursts, silencing and coupling to release
 ok 21 - multi-compartment SNc neuron: geometry, pacemaking, propagation, bursts, silencing and coupling to release
   ---
-  duration_ms: 25102.84416
+  duration_ms: 24452.435022
   ...
 # Subtest: extended redox mechanisms: off is identical, binding, partition, conservation, slow solver and adaptation
 ok 22 - extended redox mechanisms: off is identical, binding, partition, conservation, slow solver and adaptation
   ---
-  duration_ms: 7111.094914
+  duration_ms: 6672.524602
   ...
 # Subtest: unified cell and two-pool vesicles: mapping, local profiles, resting equivalence, gradient and directions
 ok 23 - unified cell and two-pool vesicles: mapping, local profiles, resting equivalence, gradient and directions
   ---
-  duration_ms: 122779.011294
+  duration_ms: 127418.801369
   ...
 # Subtest: two-pool leakage and release exactly account for the change in stored dopamine
 ok 24 - two-pool leakage and release exactly account for the change in stored dopamine
   ---
-  duration_ms: 2326.186558
+  duration_ms: 2383.946133
   ...
 # Subtest: proton gradient is stable at the 5 s step of the hours-to-days solver
 ok 25 - proton gradient is stable at the 5 s step of the hours-to-days solver
   ---
-  duration_ms: 293.151082
+  duration_ms: 230.664561
   ...
 # Subtest: stoichiometric ledger: off is identical, dopamine and glutathione mass balance, ATP prices and catalytic NQO1
 ok 26 - stoichiometric ledger: off is identical, dopamine and glutathione mass balance, ATP prices and catalytic NQO1
   ---
-  duration_ms: 81612.748877
+  duration_ms: 83085.982686
   ...
 # Subtest: 3-D tissue: hybrid near field matches free diffusion, conserves mass, and beats single-voxel deposition; DAT sweep and specificity bookkeeping
 ok 27 - 3-D tissue: hybrid near field matches free diffusion, conserves mass, and beats single-voxel deposition; DAT sweep and specificity bookkeeping
   ---
-  duration_ms: 3688.793983
+  duration_ms: 6661.646683
   ...
 1..27
 # tests 27
@@ -169,4 +169,4 @@ ok 27 - 3-D tissue: hybrid near field matches free diffusion, conserves mass, an
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 380582.762885
+# duration_ms 388227.701218
