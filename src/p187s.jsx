@@ -3,8 +3,10 @@ import {LineChart,Line,Legend,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContai
 import base from './p187s.json';
 import calibrated from './p187s-cal.json';
 const sets={default:base,calibrated};
-import {manifold,pick,comboLabel,combos,LIVE_MINUTES,ranges,DOPAL_MAX,dopalScale,DOPAL_MULT,YQ,yieldRanges,rescaleYields,quinoneCeiling,OX_BOUND} from './p187s.js';
+import {manifold,pick,comboLabel,combos,LIVE_MINUTES,ranges,DOPAL_MAX,dopalScale,DOPAL_MULT,YQ,YH,yieldRanges,rescaleYields,quinoneCeiling,OX_BOUND} from './p187s.js';
 import nmCheck from './p187s-nm-check.json';
+import {evaluate,isBase} from './claims.js';
+import {calibration} from './calibrationFit.js';
 import yieldCheck from './p187s-yield-check.json';
 import check from './p187s-dopal-check.json';
 import {spawn} from './spawn.js';
@@ -79,6 +81,20 @@ function Yields({data,region,cal}){
   <p className="note"><strong>{ox>1?`At the neuromelanin-implied oxidation rate the largest mutant change in total damage is about ${(100*(atModel-1)).toPrecision(2)}% at the model DOPAL rate; it becomes large only when the DOPAL route is made small.`:cal?(top.max>1.1?'With calibrated rates the mutant shows up only when the DOPAL and peroxide routes are both made small; a higher quinone yield then enlarges it.':'With calibrated rates the mutant stays invisible across these yields.'):'With default rates the mutant effect grows as the peroxide and DOPAL routes shrink.'}</strong> Across every DOPAL rate and both yields in this table, the largest mutant effect is ×{top.max.toFixed(3)}, at DOPAL {top.m}×, quinone yield {top.yq}× and peroxide yield {top.yh}×. {cal?`${ox>1?`This oxidation rate is the least that accounts for the pigment at its upper measured accumulation rate, not a ceiling.`:`At the model's DOPAL rate every cell rounds to ×1.000.`} The quinone route is limited by supply: if every oxidized dopamine molecule ended as a protein adduct, quinone adducts in unstressed wild type would be about ${sig(c.max)} µM equivalents (an estimate from the protein route's share of quinone loss at the end of the run, not a separate run), against ${sig(c.bh)} from peroxide and ${sig(c.bl)} from DOPAL at the model yields.`:'Values below ×1 are cases where oxidative damage is lower in the mutant.'} A higher quinone yield does not keep raising the effect: once protein takes most of the quinone, NQO1 has little left to divert, so the mutant and wild type converge. None of these yields is measured; the ranges are a sensitivity map, not an uncertainty interval.</p>
  </div></section>;
 }
+const showValue=x=>!Number.isFinite(x)?'—':Math.abs(x-1)<.01&&x!==1?x.toFixed(5):String(+x.toPrecision(4));
+function Claims(){
+ const [w,setW0]=useState(saved.claims??{m:1,yq:1,yh:1,ox:1}),setW=(k,v)=>{const n={...w,[k]:v};saved.claims=n;setW0(n);},base=isBase(w);
+ const rows=evaluate({def:sets.default,cal:sets.calibrated,checks:{yields:yieldCheck,nm:nmCheck},calibration},w),bad=rows.filter(r=>!r.ok),moved=rows.filter(r=>!r.fixed).length;
+ const pickOne=(label,k,opts,name=v=>v===1?'1 (model value)':v)=><label style={{minWidth:0,maxWidth:'100%'}}>{label}<br/><select style={{maxWidth:'100%'}} aria-label={label} value={w[k]} onChange={e=>setW(k,+e.target.value)}>{opts.map(v=><option key={v} value={v}>{name(v)}</option>)}</select></label>;
+ return <section className="panel"><div className="panel-heading"><div><h2>Stated conclusions, checked by name</h2><p>Each conclusion in this tab as one number against a limit, recomputed from the stored runs</p></div></div><div className="inset">
+  <p className="caption">The limits restate the wording of each conclusion; they are not measurements. “What if” changes assumed rates by rescaling the stored runs, as in the two panels above, and lists which conclusions stop holding. It applies to the {moved} conclusions about damage at the model's rates; the other {rows.length-moved} describe the stored runs, the range panels or the checks and are marked “stored”. The same list runs in the test suite and with <span className="mono">npm run claims</span>, so regenerating the sweeps with different rates fails by name.</p>
+  <div className="controls-row" style={{display:'flex',gap:16,flexWrap:'wrap',margin:'12px 0'}}>{pickOne('What if: DOPAL-to-protein rate','m',DOPAL_MULT)}{pickOne('What if: quinone damage yield','yq',YQ)}{pickOne('What if: peroxide damage yield','yh',YH)}{pickOne('What if: oxidation rate (calibrated sweep)','ox',[1,OX_BOUND],v=>v===1?'Buffer chemistry (calibrated)':`Neuromelanin accumulation (${OX_BOUND.toFixed(0)}×)`)}</div>
+  <p className="note" role="status"><strong>{bad.length?`${bad.length} of ${rows.length} conclusions no longer hold${base?'':' under these assumptions'}.`:`All ${rows.length} conclusions hold${base?' at the model\'s rates':' under these assumptions'}.`}</strong>{bad.length?' '+bad.map(r=>r.id).join(', ')+'.':''}</p>
+  <div className="table-scroll"><table><thead><tr><th>Status</th><th>Name</th><th>Conclusion</th><th>Value</th><th>Limit</th></tr></thead><tbody>
+   {rows.map(r=><tr key={r.id} style={!base&&r.fixed?{opacity:.6}:undefined}><td style={{whiteSpace:'nowrap'}} className={r.ok?'decrease':'increase'}>{r.ok?'holds':'FAILS'}{!base&&r.fixed?' (stored)':''}</td><td className="mono">{r.id}</td><td style={{minWidth:260}}>{r.text}</td><td>{showValue(r.value)}</td><td style={{whiteSpace:'nowrap'}}>{r.op==='in'?`${r.limit[0]} to ${r.limit[1]}`:`${r.op==='<'?'below':'above'} ${r.limit}`}</td></tr>)}
+  </tbody></table></div>
+ </div></section>;
+}
 export function P187STab(){
  const [q,setQ0]=useState(saved.q),[region,setRegion0]=useState(saved.region),[key,setKey0]=useState(saved.key),[rates,setRates0]=useState(saved.rates),data=sets[rates],cal=rates==='calibrated',wt0=data.runs.find(r=>!r.slow&&!r.combo.length&&r.q===1&&r.f===1).final.all;
  const setQ=v=>{saved.q=v;setQ0(v);},setRegion=v=>{saved.region=v;setRegion0(v);},setKey=v=>{saved.key=v;setKey0(v);},setRates=v=>{saved.rates=v;setRates0(v);};
@@ -107,5 +123,6 @@ export function P187STab(){
  </div></section>
  <Ranges data={data} region={region} cal={cal}/>
  <Yields data={data} region={region} cal={cal}/>
+ <Claims/>
  <LiveCase data={data} q={q} region={region} rates={rates}/></>;
 }
