@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
 import {spines} from './spines.js';
 import {simulateNigra,nigraGeometry} from './nigra.js';
-import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step,simulateSlow} from './model.js';
+import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step,simulateSlow,L} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
 const relative=(a,b)=>Math.abs(a-b)/Math.max(Math.abs(b),1e-12);
 test('finite-volume tree diffusion conserves total amount and nonnegativity',()=>{
@@ -239,4 +239,37 @@ test('proton gradient is stable at the 5 s step of the hours-to-days solver',()=
  const q={vesicle:'two',vatpase:.05,vmat:3},coarse=simulateSlow(q,{hours:1},{dt:5}),fine=simulateSlow(q,{hours:1},{dt:.25}),tail=coarse.series.slice(-50).map(x=>x.grad);
  assert.ok(Math.min(...tail)>.9*Math.max(...tail),'no alternation between zero and a finite gradient');
  assert.ok(relative(coarse.final.grad,fine.final.grad)<.02&&relative(coarse.final.b,fine.final.b)<.05);
+});
+
+test('stoichiometric ledger: off is identical, dopamine and glutathione mass balance, ATP prices and catalytic NQO1',()=>{
+ const o={frames:false},off=simulate({},o),on=simulate({ledger:1},o);
+ assert.equal(off.final.gssg,0);assert.equal(off.final.gsx,0);assert.equal(off.flux.atpVmat,0);
+ // Step-level balances under heavy stress, with every sink active.
+ const geom=geometry(8),p={...defaults,ledger:1,load:10,vmat:.3,nqoQ:.5,firing:'burst',gsh:.5},s=initialState(geom,.25,p),w=workspace(geom.n),dt=.25,alpha=[K.alphaSnc,K.alphaStr];
+ for(let i=0;i<geom.n;i++)s.g[i]*=p.gsh;
+ const sum=f=>{let a=0;for(let i=0;i<geom.n;i++)a+=geom.volume[i]*f(i);return a;};
+ const da=()=>sum(i=>s.c[i]+s.v[i])+alpha[0]*geom.zoneVol[0]*s.ez[0]+alpha[1]*geom.zoneVol[1]*s.ez[1],thiol=()=>sum(i=>s.g[i]+2*s.gssg[i]+s.gsx[i]);
+ let worstDA=0,worstG=0;
+ for(let j=0;j<400;j++){
+  const d0=da(),g0=thiol(),e0=[s.ez[0],s.ez[1]];step(geom,s,p,dt,j*dt,w);
+  const net=dt*sum(i=>w.synth[i]-w.ma[i]-w.ox[i]-w.enzyme[i]+w.qa[i]+w.qn[i])-dt*K.kNs*(alpha[0]*geom.zoneVol[0]*s.ez[0]+alpha[1]*geom.zoneVol[1]*s.ez[1]);
+  worstDA=Math.max(worstDA,Math.abs(da()-d0-net)/d0);worstG=Math.max(worstG,Math.abs(thiol()-g0-dt*sum(i=>w.gs[i]))/g0);
+ }
+ assert.ok(worstDA<1e-9,'dopamine: '+worstDA);assert.ok(worstG<1e-9,'glutathione: '+worstG);
+ assert.ok(s.gssg.every(x=>x>=0)&&s.g.every(x=>x>=0)&&s.atp.every(x=>x>0&&x<=1));
+ // ATP: loading is priced, so more VMAT2 costs ATP even with damage disabled; firing and extra expression cost ATP too.
+ const clean=simulate({ledger:1,adduction:0},o),more=simulate({ledger:1,adduction:0,vmat:2},o);
+ assert.ok(more.final.atp<clean.final.atp-.005&&more.final.b===0);
+ assert.ok(relative(on.flux.atpVmat,L.atpPerDA*(1+L.hLeak)*on.flux.vmat)<.05&&relative(on.flux.atpGsh,2*on.flux.gshSynth)<1e-9);
+ const burst=simulate({ledger:1,firing:'burst'},o),low=r=>Math.min(...r.series.map(x=>x.atp));
+ // The one-compartment burst protocol has a lower mean rate than pacemaking, so only its nadir is deeper; steady faster firing costs more in total.
+ const fast=simulate({ledger:1,drive:1},o);
+ assert.ok(low(burst)<low(on)&&fast.flux.atpCa>on.flux.atpCa&&low(fast)<low(on));
+ assert.ok(simulate({ledger:1,aldh:3},o).flux.atpMaint>0&&on.flux.atpMaint===0);
+ // Thiols: conjugation is a permanent loss that only capped synthesis replaces; NQO1 on the quinone spends NADPH, not GSH.
+ const q={ledger:1,load:10,vmat:.3},stress=simulate(q,o),capped=simulate({...q,jcys:0},o),nqo=simulate({...q,nqoQ:1},o);
+ assert.ok(stress.final.gsx>3*on.final.gsx&&capped.flux.gshSynth===0&&capped.final.g<stress.final.g);
+ assert.ok(nqo.flux.qNQO1>0&&nqo.flux.gshExport<.8*stress.flux.gshExport&&nqo.final.bq<stress.final.bq&&nqo.final.nad<stress.final.nad);
+ const slow=simulateSlow({...q,jcys:.2},{hours:6});
+ assert.ok(slow.final.g<slow.series[0].g&&slow.series.every(m=>Object.values(m).every(Number.isFinite)));
 });
