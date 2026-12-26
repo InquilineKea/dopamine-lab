@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
+import {readout,signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
 import {spines} from './spines.js';
 import {simulateNigra,nigraGeometry,NIGRA_DUFOUR} from './nigra.js';
-import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step,simulateSlow,L} from './model.js';
+import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step,simulateSlow,L,C} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
+import {targets,observe,kAutox,nmFlux} from './calibration.js';
+import {calibration} from './calibrationFit.js';
 const relative=(a,b)=>Math.abs(a-b)/Math.max(Math.abs(b),1e-12);
 test('finite-volume tree diffusion conserves total amount and nonnegativity',()=>{
  const g=geometry(),w=workspace(g.n),c=new Float64Array(g.n),zero=new Float64Array(g.n),out=new Float64Array(g.n);c[g.n-1]=100;
@@ -312,6 +314,94 @@ test('3-D tissue: hybrid near field matches free diffusion, conserves mass, and 
  assert.deepEqual(later.trace.filter(r=>r.t<.3),early.trace.filter(r=>r.t<.3));
  // A longer glutamate-to-burst delay leaves less eligibility for the same dopamine.
  assert.ok(experiment({trials:4,delay:1}).dwT[0]<e.dwT[0]);
+});
+
+test('postsynaptic readout: kinase contrast and AMPA left 10 and 30 min after the protocol',()=>{
+ const args=f=>({type:'d1',input:'pair',train:train(f,0),rest:train(),p:{...defaults,firing:f}}),b=readout(args('burst')),t=readout(args('tonic'));
+ console.log('D1 burst pairing: PKA and CaMKII contrast vs pacemaker',b.contrast.pkaFiring,b.contrast.ckFiring,'AMPA end / 10 min / 30 min',b.test.end,b.test.at[0].post,b.test.at[1].post,'pacemaker pairing',t.test.end,t.test.at[0].post,t.test.at[1].post);
+ // Burst pairing raises both kinases over pacemaker pairing and leaves AMPA above baseline after the decay window; it never falls below baseline.
+ assert.ok(b.contrast.pkaFiring>1.5&&b.contrast.ckFiring>1.5);assert.ok(Math.abs(t.contrast.pkaFiring-1)<1e-9);
+ assert.ok(b.test.end>b.test.at[0].post&&b.test.at[0].post>b.test.at[1].post&&b.test.at[1].post>1.1);assert.ok(b.test.after.every(x=>x.post>=1&&x.stable>=1&&x.stable<=x.post+1e-9));
+ assert.ok(b.test.retained[1]>0&&b.test.retained[1]<1);
+ // The labile part goes: 30 min later the weight is within 2% of its stable part, and a weakly tagged depression has mostly decayed.
+ assert.ok(Math.abs(b.test.at[1].post-b.test.at[1].stable)<.02);assert.ok(t.test.end<.9&&t.test.at[1].post>.95);
+ // No cortical input: nothing induced, nothing left.
+ assert.ok(Math.abs(b.noGlu.end-1)<.01&&Math.abs(b.noGlu.at[1].post-1)<.01);
+ // Means are over every step: 1 Hz spikes alone leave CaMKII almost inactive on average, and a challenge shorter than the protocol ends the bursts with it.
+ const post=readout({...args('burst'),input:'post'});assert.ok(post.test.ckMean<.02,`${post.test.ckMean}`);
+ const short=readout({...args('burst'),p:{...defaults,firing:'burst',duration:5}});assert.ok(Math.abs(short.contrast.pkaFiring-1)<.2&&short.test.end<1);
+ // The layer is optional: the default call is unchanged and has no tail.
+ const plain=signaling({...args('burst'),record:1});assert.equal(plain.after.length,0);assert.equal(plain.end.stable,1);
+});
+
+test('P187S sweep analysis: divergence boundary and stressor ratios',async()=>{
+ const {boundary,manifold}=await import('./p187s.js');
+ // Ratio 1.2 at f = .1 and 1.0 at f = 1: the 10% crossing is halfway in log f.
+ const b=boundary([{f:.1,ratio:1.2},{f:1,ratio:1}]);assert.ok(Math.abs(b.f-Math.sqrt(.1))<1e-9);
+ const none=boundary([{f:.02,ratio:1.04},{f:1,ratio:1}]);assert.ok(none.below&&Math.abs(none.max-1.04)<1e-12);
+ const run=(combo,f,b)=>({combo,q:1,f,final:{all:{b}}}),data={fractions:[.1,1],runs:[run([],.1,3),run([],1,2),run(['gsh'],.1,8),run(['gsh'],1,4)]};
+ const m=manifold(data,{q:1});assert.equal(m.length,2);assert.equal(m[1].stress,2);assert.equal(m[1].points[0].ratio,2);assert.ok(m[0].boundary.f>.1&&m[0].boundary.f<1);
+});
+test('calibrated preset reaches its published targets at rest and leaves the default rates alone',()=>{
+ const off=observe(simulate({duration:120,recovery:0},{frames:false,state:true})),on=observe(simulate({calibrated:1,duration:120,recovery:0},{frames:false,state:true}));
+ // Off by default: the uncalibrated reference state is unchanged.
+ assert.equal(defaults.calibrated,0);assert.ok(off.cSoma>1&&off.dopal<.1);
+ const t=Object.fromEntries(targets.map(x=>[x.id,x.value]));
+ assert.ok(relative(on.cSoma,t.cSoma)<.05,'somatic cytosolic dopamine at the 0.1 µM detection limit');
+ assert.ok(relative(on.store,calibration.refStore)<.05,'store kept at reference size');
+ assert.ok(relative(on.dopal,t.dopal)<.1,'DOPAL at 3% of dopamine');
+ // Autoxidation: 0.24 µM H₂O₂ per hour from 20 µM dopamine.
+ assert.ok(relative(.001*C.ox,.24/20/3600)<1e-4&&relative(kAutox*20*3600,.24)<1e-12);
+ // Steady: the fitted state does not drift over the run.
+ const later=observe(simulate({calibrated:1,duration:600,recovery:0},{frames:false,state:true}));
+ for(const k of ['cSoma','store','dopal'])assert.ok(relative(later[k],on[k])<.03,k+' drifts');
+ // Oxidation falls by orders of magnitude; the calibrated flux is below what neuromelanin build-up would need.
+ assert.ok(on.oxFlux<off.oxFlux/1000&&nmFlux()[0]>on.oxFlux&&nmFlux()[1]>nmFlux()[0]);
+ // Check rows use regional fluxes: somatic oxidation is the calibrated constant times somatic cytosolic dopamine.
+ assert.ok(relative(on.oxFlux,.001*C.ox*on.cSoma)<.02&&on.conjFlux>0&&relative(on.cysLife[1],10*on.cysLife[0])<1e-12);
+ // The diffusion-reach table follows the calibrated ALDH rate.
+ const dopal=p=>reach({...defaults,...p}).find(x=>x.name==='DOPAL');
+ assert.ok(relative(dopal({calibrated:1}).tau,1/(.4*C.aldh+.001))<1e-12&&dopal({calibrated:1}).tau>50*dopal({}).tau);
+});
+test('per-run regime diagnostics follow their definitions',async()=>{
+ const {diagnostics,diagnosticRow,VAR,regime}=await import('./diagnostics.js'),{screening,T}=await import('./tissue.js');
+ const go=q=>{const p={...defaults,...q,duration:30,recovery:10},r=simulate(p,{frames:false});r.electro=spikeWindow(p,r.series[0].v,r.series[0].e);return r;};
+ const r=go({}),d=diagnostics(r);
+ assert.ok(relative(d.lDAT,Math.sqrt(T.D*T.km/T.vmax))<1e-12&&relative(diagnostics(go({dat:.25})).lDAT,2*d.lDAT)<1e-12);
+ const e=r.electro.ecs.map(x=>x.e).sort((a,b)=>a-b);
+ assert.ok(d.peakToTonic>1&&relative(d.peakToTonic,e[Math.floor(.995*e.length)]/e[Math.floor(.5*e.length)])<1e-12);
+ // Damköhler number = k r² / D, and the length scale is r / √Da.
+ assert.ok(relative(d.DaAll,d.kAll*VAR.r**2/d.DQ)<1e-12&&relative(d.reachQ,VAR.r/Math.sqrt(d.DaAll))<1e-12);
+ assert.equal(d.DaNqo,0);
+ const n=diagnostics(go({ledger:1,nqoQ:1}));
+ assert.ok(n.DaNqo>0&&n.DaAll>d.DaAll);
+ // Less GSH means slower quinone removal.
+ assert.ok(diagnostics(go({gsh:.25})).DaAll<d.DaAll);
+ assert.ok(regime(.01).startsWith('well mixed')&&regime(100).startsWith('local')&&regime(NaN)==='not defined');
+ // GSH half time: interpolated when crossed, projected from the net loss rate when not, and absent with no net loss.
+ const fake=g=>diagnostics({...r,challengeEnd:undefined,series:r.series.map((m,i)=>({...m,g:g(m.t,i)}))});
+ const x=fake(t=>100-2*t);
+ assert.ok(x.gshCrossed&&relative(x.tauGSH,25)<1e-9);
+ const y=fake(t=>100-.1*t);
+ assert.ok(!y.gshCrossed&&y.tauGSH===null&&relative(y.tauGSHProjected,500)<1e-9);
+ const z=fake(()=>100);
+ assert.ok(!z.gshCrossed&&z.tauGSHProjected===Infinity&&diagnosticRow({...r,challengeEnd:undefined,series:r.series.map(m=>({...m,g:100}))}).tauGSHProjected===null);
+ assert.ok(d.atpNadir<=d.atpStart&&relative(d.dopalOverQuinone,d.dDopal/d.dQuinone)<1e-12);
+ // The challenge-end state does not depend on how long recovery is, and adding the snapshot leaves the series alone.
+ const ends=[0,600].map(recovery=>simulate({...defaults,duration:60,recovery,gsh:.25,load:10},{frames:false}));
+ assert.equal(ends[0].challengeEnd.t,60);assert.ok(relative(ends[1].challengeEnd.g,ends[0].challengeEnd.g)<1e-12&&relative(diagnostics(ends[1]).tauGSHProjected,diagnostics(ends[0]).tauGSHProjected)<1e-12);
+ assert.ok(relative(ends[0].challengeEnd.g,ends[0].series.at(-1).g)<1e-12);
+ // Without the snapshot the end state is interpolated to the challenge end.
+ assert.ok(relative(fake(t=>100-.1*t).gshRate,.1)<1e-9&&relative(diagnostics({...r,challengeEnd:undefined,series:r.series.map(m=>({...m,g:100-.1*m.t}))}).gshRate,.1)<1e-9);
+ // A pool that starts empty has no half time.
+ const empty=fake(()=>0);assert.ok(!empty.gshDefined&&!empty.gshCrossed&&empty.tauGSH===null&&Number.isNaN(empty.tauGSHProjected));
+ // Extended redox: induced defenses raise the NQO1 route by the solver's gain.
+ const ex={...r,params:{...r.params,extended:1,ledger:1,nqoQ:1,nrf2:1},challengeEnd:{...r.challengeEnd,defense:.5,synDrop:0,nad:1}},pl={...ex,params:{...ex.params,extended:0}};
+ assert.ok(relative(diagnostics(ex).kNqo,2.5*diagnostics(pl).kNqo)<1e-12);
+ // The ATP nadir includes the challenge-end snapshot when it falls between stored samples.
+ const low=diagnostics({...r,challengeEnd:{...r.challengeEnd,atp:.1}});assert.ok(low.atpNadir===.1&&low.atpNadirTime===30);
+ // Without the spike window the ratio is absent, not an error.
+ assert.ok(Number.isNaN(diagnostics({...r,electro:undefined}).peakToTonic));
 });
 
 test('Dufour-fitted channel set: slow regular pacemaking, burst, silencing, axon follows soma up to 1 µA/cm²',()=>{
