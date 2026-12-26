@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readout,signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
 import {spines} from './spines.js';
-import {simulateNigra,nigraGeometry} from './nigra.js';
+import {simulateNigra,nigraGeometry,NIGRA_DUFOUR} from './nigra.js';
 import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step,simulateSlow,L,C} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
 import {targets,observe,kAutox,nmFlux} from './calibration.js';
@@ -402,4 +402,14 @@ test('per-run regime diagnostics follow their definitions',async()=>{
  const low=diagnostics({...r,challengeEnd:{...r.challengeEnd,atp:.1}});assert.ok(low.atpNadir===.1&&low.atpNadirTime===30);
  // Without the spike window the ratio is absent, not an error.
  assert.ok(Number.isNaN(diagnostics({...r,electro:undefined}).peakToTonic));
+});
+
+test('Dufour-fitted channel set: slow regular pacemaking, burst, silencing, axon follows soma up to 1 µA/cm²',()=>{
+ const tonic=train('tonic',0,'dufour'),burst=train('burst',0,'dufour'),quiet=train('silent',0,'dufour');
+ console.log('Dufour-fitted rates (Hz): tonic / burst mean',tonic.rate,burst.rate);
+ // Dufour et al. 2014, P21–P23: interspike interval 0.72 ± 0.32 s.
+ assert.ok(1/tonic.rate>.4&&1/tonic.rate<1.04);assert.equal(quiet.rate,0);assert.ok(burst.rate>tonic.rate&&burst.rate<12);
+ const r=simulateNigra({duration:4000,params:NIGRA_DUFOUR,protocol:()=>1e-3});assert.ok(Math.abs(r.spikes.length-r.soma.length)<=1&&r.rate>tonic.rate);
+ assert.ok(simulateNigra({duration:6000,d2:0,params:NIGRA_DUFOUR}).rate>1.5*tonic.rate);
+ const a=simulate({membrane:'dufour'},{frames:false});assert.ok(relative(a.firing.rate,tonic.rate)<1e-12&&Number.isFinite(a.final.e));
 });

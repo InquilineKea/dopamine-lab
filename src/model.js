@@ -1,10 +1,11 @@
 import morph from './morphologies.js';
 import {R,redoxDefaults,redoxFields,freeIron,phaseFactors,enzymeExtent,initRedox,slowStep,slowGeometry} from './redox.js';
 import {simulateDA} from './electro.js';
-import {simulateNigra,nigraGeometry} from './nigra.js';
+import {simulateNigra,nigraGeometry,NIGRA_DUFOUR} from './nigra.js';
 import {calibration} from './calibrationFit.js';
-// Membrane model that produces the spikes: 'one' = one-compartment Kuznetsova reduction, 'multi' = 150-compartment reconstructed SNc neuron (nigra.js).
-const membrane=k=>k==='multi'?o=>simulateNigra({...o,profile:true}):simulateDA;
+// Membrane model that produces the spikes: 'one' = one-compartment Kuznetsova reduction, 'multi' = 150-compartment reconstructed SNc neuron (nigra.js). 'dufour' = the same neuron with the channel set fitted to Dufour et al. 2014.
+export const isMulti=k=>k==='multi'||k==='dufour';
+const membrane=k=>isMulti(k)?o=>simulateNigra({...o,profile:true,params:k==='dufour'?NIGRA_DUFOUR:undefined}):simulateDA;
 export const defaults = {...redoxDefaults,load:1, release:1, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
 export const fields = {
  ...redoxFields,
@@ -38,7 +39,7 @@ export const L={atpPerDA:.8,atpPerDAT:2/3,atpPerCa:1,atpPerGSH:2,hLeak:.5,caSpik
 export const C={...calibration.fit};
 const C1={vmat:1,mao:1,aldh:1,ox:1};
 export const cal=(p)=>p.calibrated?C:C1;
-export const coupled=(geom,p)=>!!geom.sec&&p.membrane==='multi';
+export const coupled=(geom,p)=>!!geom.sec&&isMulti(p.membrane);
 // Published transport constants (see sources.js). Concentrations in terminals follow Best et al.: per tissue share 1/rho of one release site.
 export const K={Dfree:763,cyto:.27,alphaStr:.21,lambdaStr:1.54,alphaSnc:.30,lambdaSnc:1.58,vmaxStr:4.1,kmStr:.21,kSnc:.12,kNs:.007,pr:.06,n0:3000,rho:.104,q:9800,vref:60.7,d1:1,d2:.01};
 K.fRel=K.pr*K.n0/(K.vref*602.2/K.rho); // fraction of the reference vesicular store released per spike and site
