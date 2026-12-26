@@ -7,7 +7,7 @@ import {simulate,simulateSlow,defaults,geometry} from '../src/model.js';
 import {FRACTIONS,NQOQ,STRESS,combos,params,regional} from '../src/p187s.js';
 export {FRACTIONS,NQOQ,STRESS,combos,params};
 export function one(job,hours){
- const p={...params(job.f,job.q,job.combo,job.cal||0),duration:hours*3600};
+ const p={...params(job.f,job.q,job.combo,job.cal||0),...job.extra,duration:hours*3600};
  if(job.slow){const r=simulateSlow(p,{hours});return {...job,final:{b:r.final.b,g:r.final.g,nad:r.final.nad,atp:r.final.atp,mito:r.final.mito},series:r.series.filter((_,k)=>k%20===0).map(m=>({hour:m.hour,b:m.b,g:m.g}))};}
  const r=simulate(p,{frames:false,state:true});
  return {...job,final:regional(r.geom,r.state),flux:Object.fromEntries(Object.entries(r.flux).filter(([k])=>k!=='cycle')),series:r.series.filter((_,k,all)=>k%5===0||k===all.length-1).map(m=>({hour:m.t/3600,b:m.b,g:m.g,nad:m.nad,atp:m.atp,mito:m.mito,q:m.q}))};

@@ -6,7 +6,7 @@ import {calibration} from './calibrationFit.js';
 // Membrane model that produces the spikes: 'one' = one-compartment Kuznetsova reduction, 'multi' = 150-compartment reconstructed SNc neuron (nigra.js). 'dufour' = the same neuron with the channel set fitted to Dufour et al. 2014.
 export const isMulti=k=>k==='multi'||k==='dufour';
 const membrane=k=>isMulti(k)?o=>simulateNigra({...o,profile:true,params:k==='dufour'?NIGRA_DUFOUR:undefined}):simulateDA;
-export const defaults = {...redoxDefaults,load:1, release:1, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
+export const defaults = {...redoxDefaults,load:1, release:1, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, dopalAdduct:1, dopalHold:0, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
 export const fields = {
  ...redoxFields,
  c:{label:'Cytosolic dopamine',unit:'µM',diff:206}, v:{label:'Vesicular dopamine',unit:'µM equivalent',diff:0},
@@ -216,7 +216,9 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
   for(const k of ['an','ag','ap','ar'])w[k][i]*=s.a[i];
   add('aNQO1',w.an[i],i);add('aGST',w.ag[i],i);add('aAdduct',w.ap[i],i);add('aSequester',w.ar[i],i);
   if(p.extended&&nodes[i].region==='soma')s.pigment[i]+=dt*w.ar[i];
-  w.al[i]=.4*kc.aldh*p.aldh/(1+s.l[i]/10);w.lp[i]=.001*p.adduction;
+  w.lp[i]=.001*p.adduction*p.dopalAdduct;
+  // dopalHold moves the change in the protein route out of ALDH, so the DOPAL level the calibration was fitted to stays close (ALDH saturates, so not exactly).
+  w.al[i]=Math.max(0,.4*kc.aldh*p.aldh-(p.dopalHold?.001*p.adduction*(p.dopalAdduct-1):0))/(1+s.l[i]/10);
   src[i]=w.ma[i];sink[i]=w.al[i]+w.lp[i];
  }
  solve('l',fields.l.diff);

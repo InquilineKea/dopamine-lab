@@ -360,6 +360,26 @@ test('P187S live case: wild type and mutant use the sweep settings and differ on
  for(const k of ['all','soma','bouton'])assert.ok(Number.isFinite(r.wt[k].b)&&Number.isFinite(r.mutant[k].bq));
  assert.ok(r.mutant.all.bq>r.wt.all.bq,'less working NQO1 leaves more quinone adducts at rate 1×');
 });
+test('DOPAL-to-protein rate: held clearance leaves DOPAL unchanged and the adduct pool scales with the rate',async()=>{
+ const {params,regional,rescale,ranges,DOPAL_MAX}=await import('./p187s.js'),{readFileSync}=await import('node:fs');
+ const run=(cal,extra)=>{const r=simulate({...params(1,1,[],cal),...extra,duration:60},{frames:false,state:true});return {all:regional(r.geom,r.state).all,l:r.state.l};};
+ const base=run(1,{}),same=run(1,{dopalAdduct:1,dopalHold:1});assert.equal(same.all.bl,base.all.bl,'hold is inert at the model rate');
+ for(const m of [.01,4]){const x=run(1,{dopalAdduct:m,dopalHold:1});
+  assert.ok(Math.abs(x.all.bl/base.all.bl/m-1)<.01,`calibrated pool scales as m at ${m}`);
+  for(let i=0;i<x.l.length;i+=37)assert.ok(Math.abs(x.l[i]-base.l[i])<=.05*Math.max(base.l[i],1e-9),'DOPAL level within 5%');
+  for(const k of ['bq','bh','g','atp'])assert.ok(Math.abs(x.all[k]-base.all[k])<=1e-5*Math.abs(base.all[k]),k+' unchanged');
+  const r=rescale(base.all,m,1);assert.ok(Math.abs(r.b-x.all.b)<.01*x.all.b);}
+ const d0=run(0,{}),d4=run(0,{dopalAdduct:4});assert.ok(Math.abs(rescale(d0.all,4,0).bl/d4.all.bl-1)<.01,'default-rate rescale');
+ assert.ok(DOPAL_MAX>4&&DOPAL_MAX<5);
+ for(const f of ['p187s.json','p187s-cal.json']){const data=JSON.parse(readFileSync(new URL(f,import.meta.url))),rows=ranges(data),one=rows.find(r=>r.m===1),w=data.runs.find(r=>!r.slow&&!r.combo.length&&r.q===1&&r.f===1).final.all;
+  assert.ok(Math.abs(one.share.bl-w.bl/w.b)<1e-3,'m = 1 reproduces the stored run');assert.equal(rows[0].share.bl,0);
+  for(const r of rows){assert.ok(Math.abs(r.share.bl+r.share.bq+r.share.bh-1)<1e-9);for(const x of r.ratio)assert.ok(x.min<=x.max&&x.min>.99);}
+  const check=JSON.parse(readFileSync(new URL('p187s-dopal-check.json',import.meta.url))).runs.filter(r=>!!r.cal===!!data.calibrated);assert.equal(check.length,12);
+  for(const r of check){const s=data.runs.find(x=>!x.slow&&x.q===r.q&&x.f===r.f&&x.combo.join()===r.combo.join()).final.all,x=r.final.all;
+   assert.ok(Math.abs(rescale(s,r.m,data.calibrated).bl/x.bl-1)<(data.calibrated?.06:1e-3),'rescaled DOPAL pool matches the full run');
+   for(const k of ['bq','bh','atp'])assert.ok(Math.abs(s[k]/x[k]-1)<.01,k+' within 1% of the full run');}
+  if(data.calibrated)assert.ok(Math.max(...rows.flatMap(r=>r.ratio.map(x=>x.max)))<1.005,'calibrated: mutant stays within 0.5% at every DOPAL rate');}
+});
 test('calibrated preset reaches its published targets at rest and leaves the default rates alone',()=>{
  const off=observe(simulate({duration:120,recovery:0},{frames:false,state:true})),on=observe(simulate({calibrated:1,duration:120,recovery:0},{frames:false,state:true}));
  // Off by default: the uncalibrated reference state is unchanged.
