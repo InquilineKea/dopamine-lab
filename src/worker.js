@@ -11,7 +11,7 @@ onmessage=({data:{id,type,params,mode,slow,tissue}})=>{
     if(link){postMessage({id,type:'progress',text:`Neuron run at DAT ${dat}× (sweep ${j+1} / ${datSweep.length})`});neuron=fromNeuron(simulate({...np,dat:np.dat*dat},{frames:false}),reference(np));run={...cfg,fill:cfg.fill*neuron.fill,rel:neuron.rel,tonicHz:neuron.tonicHz};}
     const row=experiment({...run,dat:link?np.dat*dat:dat},(i,n)=>postMessage({id,type:'progress',text:`3-D tissue: DAT ${dat}× · trial ${i} / ${n} (sweep ${j+1} / ${datSweep.length})`}));
     rows.push({...row,sweep:dat,neuron,perDamage:neuron?row.S/neuron.damageRatio:NaN});});
-   postMessage({id,type:'tissueResult',rows,input:JSON.stringify(link?{tissue,params:np}:{tissue})});return;}
+   postMessage({id,type:'tissueResult',rows,input:JSON.stringify(link?{tissue,params:{...defaults,...params}}:{tissue})});return;}
   const p={...defaults,...params};
   if(type==='slow'){
    postMessage({id,type:'progress',text:'Solving reduced hours-to-days model and NRF2-off control…'});
