@@ -66,7 +66,8 @@ export function trial(params={},opts={}){
  const young=[],trace=[],rec=opts.record||Math.max(1,Math.round(.002/dt)),warmSteps=Math.round(p.warm/dt);let slice=null,sliceAt=opts.sliceAt??Math.round((tb+(p.burstN-1)/p.burstHz)/dt)+hand+1,baseN=0;
  const bind=(b,kon,koff,c)=>{const k=kon*c+koff,eq=kon*c/k;return eq+(b-eq)*Math.exp(-k*dt);};
  for(let k=0;k<steps;k++){
-  if(ev[k])for(const {i,burst} of ev[k]){const a=opts.exchange?opts.exchange.release(p.fill):amt;if(opts.exchange&&a<=0)continue;released++;emitted+=a;fieldMass+=a;if(i===0&&burst)actualHits++;
+  const q=ev[k]&&opts.exchange?opts.exchange.release(p.fill,ev[k].length):amt;
+  if(ev[k])for(const {i,burst} of ev[k]){const a=q;if(opts.exchange&&a<=0)continue;released++;emitted+=a;fieldMass+=a;if(i===0&&burst)actualHits++;
    if(p.hybrid)young.push({x:sites[i],k,amt:a});else deposit(g,sites[i],a,0);}
   const taken=diffuse(g,dt,vmax);removed+=taken;fieldMass-=taken;opts.exchange?.advance(dt,taken,fieldMass/T.L**3);const t=(k+1)*dt;
   for(const q of probes){let avg=sample(g,q.x),pk=avg;for(const y of young){const r=dist(q.x,y.x),a1=(k-y.k)*dt,a2=a1+dt,ts=r*r/(6*T.D);avg+=nearIntegral(y.amt,r,a1,a2)/dt;pk+=near(y.amt,r,ts>a1&&ts<=a2?ts:a2);}
