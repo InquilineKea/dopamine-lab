@@ -2,7 +2,7 @@
 
 **Preliminary, AI-assisted work; not peer reviewed.** The model, the tests and
 this README were written by the Devin coding agent between 2026-12-13 and
-2026-12-26; every commit that carries content is the agent's. The human
+2026-12-26; apart from this disclosure, every commit that carries content is the agent's. The human
 contribution was the specification and the choice of published anchors. The 25
 numerical tests are the agent's own checks, not independent validation, and the
 scientific scope below is the honest limit of the work.
