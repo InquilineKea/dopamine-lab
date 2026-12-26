@@ -4,15 +4,8 @@
 // Every run: burst firing, extended mechanisms and stoichiometric ledger on, no recovery.
 import {fork} from 'node:child_process';import {writeFileSync} from 'node:fs';import {fileURLToPath} from 'node:url';
 import {simulate,simulateSlow,defaults,geometry} from '../src/model.js';
-export const FRACTIONS=[.02,.05,.15,.4,1],NQOQ=[0,.1,1];
-// Stressor levels: GSH and VMAT2 are the spec's; the 3× reactive iron pool is an assumption.
-export const STRESS={gsh:{gsh:.5},vmat:{vmat:.75},iron:{iron:3}};
-export const combos=[[],['gsh'],['vmat'],['iron'],['gsh','vmat'],['gsh','iron'],['vmat','iron'],['gsh','vmat','iron']];
-export const params=(f,q,combo,calibrated=0)=>({...defaults,calibrated,firing:'burst',extended:1,ledger:1,recovery:0,nqo:f,nqoQ:q,...Object.assign({},...combo.map(k=>STRESS[k]))});
-const regions=['soma','dendrite','axon','bouton'],keys=['b','bq','bl','bh','g','gsx','gssg','nad','atp','mito','q','a','h','c','v','freeFe'];
-function regional(geom,s){const o={};for(const r of [...regions,'all']){let vol=0;const m=Object.fromEntries(keys.map(k=>[k,0]));
- for(let i=0;i<geom.n;i++)if(r==='all'||geom.nodes[i].region===r){vol+=geom.volume[i];for(const k of keys)m[k]+=s[k][i]*geom.volume[i];}
- if(vol){for(const k of keys)m[k]/=vol;o[r]=m;}}return o;}
+import {FRACTIONS,NQOQ,STRESS,combos,params,regional} from '../src/p187s.js';
+export {FRACTIONS,NQOQ,STRESS,combos,params};
 export function one(job,hours){
  const p={...params(job.f,job.q,job.combo,job.cal||0),duration:hours*3600};
  if(job.slow){const r=simulateSlow(p,{hours});return {...job,final:{b:r.final.b,g:r.final.g,nad:r.final.nad,atp:r.final.atp,mito:r.final.mito},series:r.series.filter((_,k)=>k%20===0).map(m=>({hour:m.hour,b:m.b,g:m.g}))};}

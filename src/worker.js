@@ -1,4 +1,5 @@
 import {exchangeFactory} from './coupling.js';
+import {liveCase} from './p187s.js';
 import {experiment,datSweep,fromNeuron} from './tissue.js';
 import {simulateSlow,simulate,defaults,buffers,spikeWindow as window4,train} from './model.js';
 const spikeWindow=(p,v,e)=>{const w=window4(p,v,e),t=train(p.firing,p.drive,p.membrane);const plain=t=>({onset:Array.from(t.onset),spikes:Array.from(t.spikes),start:t.start,period:t.period});w.train=plain(t);w.rest=plain(train('tonic',0,p.membrane));return w;};
@@ -13,6 +14,7 @@ onmessage=({data:{id,type,params,mode,slow,tissue}})=>{
     const row=experiment({...run,dat:link?np.dat*dat:dat},(i,n)=>postMessage({id,type:'progress',text:`3-D tissue: DAT ${dat}× · trial ${i} / ${n} (sweep ${j+1} / ${datSweep.length})`}),{exchangeFactory:exchange});
     rows.push({...row,sweep:dat,neuron,perDamage:neuron?row.S/neuron.damageRatio:NaN});});
    postMessage({id,type:'tissueResult',rows,input:JSON.stringify(link?{tissue,params:{...defaults,...params}}:{tissue})});return;}
+  if(type==='p187s'){const t0=performance.now(),result=liveCase(params,simulate,text=>postMessage({id,type:'progress',text}));postMessage({id,type:'p187sResult',result:{...result,seconds:(performance.now()-t0)/1000}});return;}
   const p={...defaults,...params};
   if(type==='slow'){
    postMessage({id,type:'progress',text:'Solving reduced hours-to-days model and NRF2-off control…'});
