@@ -331,3 +331,12 @@ test('postsynaptic readout: kinase contrast and AMPA left 10 and 30 min after th
  // The layer is optional: the default call is unchanged and has no tail.
  const plain=signaling({...args('burst'),record:1});assert.equal(plain.after.length,0);assert.equal(plain.end.stable,1);
 });
+
+test('P187S sweep analysis: divergence boundary and stressor ratios',async()=>{
+ const {boundary,manifold}=await import('./p187s.js');
+ // Ratio 1.2 at f = .1 and 1.0 at f = 1: the 10% crossing is halfway in log f.
+ const b=boundary([{f:.1,ratio:1.2},{f:1,ratio:1}]);assert.ok(Math.abs(b.f-Math.sqrt(.1))<1e-9);
+ const none=boundary([{f:.02,ratio:1.04},{f:1,ratio:1}]);assert.ok(none.below&&Math.abs(none.max-1.04)<1e-12);
+ const run=(combo,f,b)=>({combo,q:1,f,final:{all:{b}}}),data={fractions:[.1,1],runs:[run([],.1,3),run([],1,2),run(['gsh'],.1,8),run(['gsh'],1,4)]};
+ const m=manifold(data,{q:1});assert.equal(m.length,2);assert.equal(m[1].stress,2);assert.equal(m[1].points[0].ratio,2);assert.ok(m[0].boundary.f>.1&&m[0].boundary.f<1);
+});
