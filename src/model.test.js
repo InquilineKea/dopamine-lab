@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
 import {spines} from './spines.js';
 import {simulateNigra,nigraGeometry} from './nigra.js';
-import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow} from './model.js';
+import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
 const relative=(a,b)=>Math.abs(a-b)/Math.max(Math.abs(b),1e-12);
 test('finite-volume tree diffusion conserves total amount and nonnegativity',()=>{
@@ -185,4 +185,42 @@ test('extended redox mechanisms: off is identical, binding, partition, conservat
  assert.throws(()=>simulateSlow({}, {hours:500}));assert.throws(()=>simulateSlow({}, {hours:24,schedule:'x'}));
  const pre=simulateSlow(stress,{hours:24,schedule:'precondition'}),pulse=simulateSlow(stress,{hours:24,schedule:'pulse'});
  console.log('Slow 6 h damage NRF2 on/off',on.final.b,off.final.b,'24 h precondition/pulse',pre.final.b,pulse.final.b,'dt error',relative(on.final.b,half.final.b));
+});
+test('unified cell and two-pool vesicles: mapping, local profiles, resting equivalence, gradient and directions',()=>{
+ const G=geometry(2,MEZA),E=nigraGeometry(),o={frames:false};
+ assert.ok(G.sec&&G.sec[0]===0&&G.nodes.every((x,i)=>i===0||x.parent<i));
+ // Every electrical compartment owns chemistry nodes, and the mapped volume equals the electrical volume.
+ const vol=new Float64Array(E.n);for(let i=0;i<G.real;i++){assert.ok(G.sec[i]>=0&&G.sec[i]<E.n);vol[G.sec[i]]+=G.volume[i];}
+ for(let i=G.real;i<G.n;i++)assert.equal(G.sec[i],-1);
+ assert.ok(vol.every(x=>x>0));assert.ok(relative(vol.reduce((a,b)=>a+b,0),E.sections.reduce((a,b)=>a+b.volume,0))<.02);
+ assert.equal(geometry(2).sec,null);
+ // Per-compartment profile sums to the whole-cell ATP estimate; requesting it does not change the spikes.
+ const pr=simulateNigra({duration:2000,profile:true}),plain=simulateNigra({duration:2000});
+ assert.deepEqual(pr.spikes,plain.spikes);
+ const total=pr.profile.atp.reduce((a,x,i)=>a+x*E.sections[i].volume,0)/E.sections.reduce((a,b)=>a+b.volume,0);
+ assert.ok(relative(total,pr.atp)<.02,`profile ${total} vs whole cell ${pr.atp}`);
+ assert.ok(pr.profile.ca.every(x=>x>=0)&&pr.profile.rate.every(x=>x>=0));
+ // Unified cell: local load follows firing.
+ const u={neuron:MEZA,membrane:'multi'},rest=simulate(u),fast=simulate({...u,drive:2.5}),nofb=simulate({...u,drive:2.5,caMito:0},o);
+ const k=rest.series.findLastIndex(x=>x.t<defaults.duration),at=(r,f,i=0)=>r.frames[k][f][i];
+ assert.ok(relative(at(rest,'ca'),1)<1e-6&&at(fast,'ca')>2,'somatic Ca2+ load rises with firing');
+ assert.ok(at(fast,'pump')>2*at(rest,'pump')&&at(fast,'atp')<at(rest,'atp')-.05);
+ assert.ok(at(rest,'atp')>.75&&at(rest,'atp')<.9,'resting pacemaking uses about a fifth of the assumed capacity');
+ assert.ok(at(fast,'h')>at(rest,'h'));assert.ok(fast.final.soma>nofb.final.soma&&nofb.final.soma>rest.final.soma);
+ assert.equal(at(rest,'pump',G.n-1),0);
+ console.log('Unified cell soma, rest vs 2.5 uA/cm2: ATP fraction',at(rest,'atp'),at(fast,'atp'),'Ca ratio',at(fast,'ca'),'pump uM/s',at(rest,'pump'),at(fast,'pump'));
+ // With the other reconstructions or the one-compartment membrane nothing is coupled.
+ const c=simulate({neuron:MEZA},o);assert.ok(relative(c.final.c,simulate({},o).final.c)<.01);
+ // Two-pool vesicles start at the one-pool state and stay near it.
+ const one=simulate({},o),two=simulate({vesicle:'two'},o);
+ // The one-pool reference drifts by about 2% over the run; the capacity term holds the two-pool store closer to its starting value.
+ for(const f of ['c','v'])assert.ok(relative(two.series[5][f],one.series[5][f])<.03&&relative(two.final[f],one.final[f])<.1,`${f}: ${two.final[f]} vs ${one.final[f]}`);
+ assert.ok(relative(two.final.b,one.final.b)<.1&&relative(two.final.e,one.final.e)<.05);
+ assert.ok(relative(two.final.grad,U.grad0)<.01&&relative(two.final.vr,U.ready*two.final.v)<.02);
+ // Collapsing the gradient empties the store; slow refill depletes the releasable pool and lowers extracellular dopamine.
+ const off=simulate({vesicle:'two',vatpase:0},o);assert.ok(off.final.grad<1e-3&&off.final.v<.05*two.final.v&&off.final.c>2*two.final.c&&off.final.b>two.final.b);
+ const slow=simulate({vesicle:'two',refill:.2},o);assert.ok(slow.final.vr<.8*two.final.vr&&slow.final.e<two.final.e);
+ const low=simulate({vesicle:'two',vmat:.2},o);assert.ok(low.final.c>two.final.c&&low.final.v<two.final.v&&low.final.b<simulate({vmat:.2},o).final.b,'a partly empty store loads faster than in the one-pool model');
+ for(const r of [off,slow,low,fast])for(const m of r.series)for(const x of Object.values(m))assert.ok(Number.isFinite(x)&&x>=0);
+ console.log('Two-pool damage ratio to reference: VMAT2 0.2x',low.final.b/two.final.b,'(one pool',simulate({vmat:.2},o).final.b/one.final.b,') V-ATPase off',off.final.b/two.final.b);
 });

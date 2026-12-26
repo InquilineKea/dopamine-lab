@@ -62,7 +62,7 @@ All scenarios begin from the same reference after 600 s of pacemaker pre-equilib
 
 Chemistry: backward Euler finite-volume tree solver, 0.25 s steps, lagged nonlinear sinks, sequential transfers, no nonnegative clipping. Extracellular pools: backward Euler with the saturable DAT term solved exactly. Membrane models: exponential Euler for gates, forward Euler for voltage, 0.02 ms (dopamine neuron) and 0.01 ms (MSN); one 20 s spike window is repeated.
 
-Fourteen tests (`npm test`, about two minutes; output in `test-results.txt`) cover conservation, uniform states, positivity, reference reproducibility, pathway directions, route accounting, time and space convergence, pacemaking/bursting/depolarization block, MSN firing, tonic extracellular dopamine with release balanced by reuptake, and molecule conservation of the quantal kernel. These are numerical checks, not biological validation.
+Twenty-three tests (`npm test`, about five minutes; output in `test-results.txt`) cover conservation, uniform states, positivity, reference reproducibility, pathway directions, route accounting, time and space convergence, pacemaking/bursting/depolarization block, MSN firing, tonic extracellular dopamine with release balanced by reuptake, and molecule conservation of the quantal kernel. These are numerical checks, not biological validation.
 
 ## Structure
 
@@ -101,6 +101,28 @@ The spine's Ca²⁺ can follow measured geometry. `src/spines.js` holds the neck
 The median mouse spine is given the calibrated Ca²⁺ transient. Other spines differ by their computed decay time and by head volume: the rise per event scales as (reference volume / head volume) to the power 1 (same Ca²⁺ entry in every spine, the default), 1/3 (entry proportional to head surface) or 0 (entry proportional to head volume). "Well-mixed pool" restores the single pool without geometry.
 
 Limits: these are cortical pyramidal-cell spines, not striatal MSN spines. The diffusion coefficient, buffer capacity and pump rate behind the decay times are hypothetical values from that repository. Geometry changes only Ca²⁺; receptor numbers, dopamine access and protein concentrations are identical in every spine. In this reduced model the sign of plasticity depends on dopamine only within a band of Ca²⁺ dose: with the default entry assumption, spines with large heads see too little Ca²⁺ to change and spines with small heads potentiate whatever the dopamine timing.
+
+## Unified cell and two-pool vesicles (optional)
+
+Both are off by default; with them off every earlier result is unchanged.
+
+**Unified cell** (`membrane:'multi'` with `neuron:'Meza2018'`). The chemistry mesh is built from the same Meza et al. (2018) reconstruction that the 150-compartment membrane model uses, and each chemistry node reads the electrical compartment it lies in (`geom.sec`). `simulateNigra({profile:true})` returns, per compartment, the ATP needed to extrude Na⁺ entry (µM/s of that compartment's volume), mean Ca²⁺ and the number of spikes that reach it. In `step()`:
+
+- Local ATP fraction: supply is `(0.02 + 4·restCost/2500)` s⁻¹ and demand `cost/2500` s⁻¹, so pacemaking leaves the fraction near 0.8 and faster firing lowers it. The fourfold headroom and the 2.5 mM pool are assumptions.
+- Mitochondrial peroxide production is multiplied by `1 + caMito·(Ca/Ca_soma,rest − 1)`. The direction follows Guzman et al. (2010); the gain is assumed.
+- Somatodendritic release uses the spikes that reach each compartment.
+
+The striatal terminal sample is not part of the reconstruction and carries no local membrane cost. The channels are the effective set of `sampledopamineneuron`, so these gradients are model output, not measurements.
+
+**Two-pool vesicles** (`vesicle:'two'`). Reserve and releasable pools (one sixth releasable at rest), release only from the releasable pool, reserve-to-releasable transfer, and VMAT2 loading proportional to a V-ATPase proton gradient and to free capacity (75% full at rest):
+
+```
+loading  = k_VMAT · C/(3 + C) · ATP_rest · (G/0.8) · (1 − 0.75·V/V_rest)/0.25
+dG/dt    = 0.6 · pump · ATP/ATP_rest · (1 − G) − 0.05 · G − 0.08 · loading/loading_rest
+transfer = out_rest · refill · (reserve/reserve_rest) · (1 − ready/capacity)/0.25
+```
+
+The structure and the 0.6, 0.05, 0.8 and 0.75 values come from the VMAT2 lab of `sampledopamineneuron`, which labels them illustrative. They are rescaled here so the starting state equals the one-pool model. Consequences: V-ATPase off collapses the gradient (20 s time constant) and empties the stores; at 0.2× VMAT2 the partly emptied store loads faster, so damage rises less than in the one-pool model.
 
 ## Extended redox mechanisms (exploratory)
 
