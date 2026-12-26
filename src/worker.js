@@ -1,7 +1,7 @@
 import {simulateSlow,simulate,defaults,buffers,spikeWindow as window4,train} from './model.js';
 const spikeWindow=(p,v,e)=>{const w=window4(p,v,e),t=train(p.firing,p.drive,p.membrane);const plain=t=>({onset:Array.from(t.onset),spikes:Array.from(t.spikes),start:t.start,period:t.period});w.train=plain(t);w.rest=plain(train('tonic',0,p.membrane));return w;};
 let referenceCache=new Map();
-const referenceParams=(p)=>({duration:p.duration,recovery:p.recovery,oxidation:p.oxidation,adduction:p.adduction,diffusion:p.diffusion,neuron:p.neuron,membrane:p.membrane,extended:p.extended,hDiff:p.hDiff});
+const referenceParams=(p)=>({duration:p.duration,recovery:p.recovery,oxidation:p.oxidation,adduction:p.adduction,diffusion:p.diffusion,neuron:p.neuron,membrane:p.membrane,vesicle:p.vesicle,extended:p.extended,hDiff:p.hDiff});
 const reference=(p)=>{const key=JSON.stringify(referenceParams(p));if(!referenceCache.has(key)){const run=simulate(referenceParams(p));run.electro=spikeWindow(run.params,run.series[0].v,run.series[0].e);if(referenceCache.size>=6)referenceCache.delete(referenceCache.keys().next().value);referenceCache.set(key,run);}return referenceCache.get(key);};
 onmessage=({data:{id,type,params,mode,slow}})=>{
  try{

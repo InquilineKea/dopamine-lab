@@ -16,15 +16,15 @@ export function nigraGeometry(){
  if(geometry)return geometry;
  const sections=[],ends=[];let volume=0;
  nigraTrace.paths.forEach((path,branch)=>{
-  let start=0,length=0,resistance=0,area=0,parent=ends[nigraTrace.parents[branch]]??-1;
+  let start=0,length=0,resistance=0,area=0,vol=0,parent=ends[nigraTrace.parents[branch]]??-1;
   for(let j=1;j<path.length;j++){
    const a=path[j-1],b=path[j],d=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
-   length+=d;area+=Math.PI*d*(a[3]+b[3])/2;resistance+=d/(523.6*a[3]*b[3]);volume+=Math.PI*d*(a[3]*a[3]+a[3]*b[3]+b[3]*b[3])/12;
+   length+=d;area+=Math.PI*d*(a[3]+b[3])/2;resistance+=d/(523.6*a[3]*b[3]);{const dv=Math.PI*d*(a[3]*a[3]+a[3]*b[3]+b[3]*b[3])/12;volume+=dv;vol+=dv;}
    if(j!==path.length-1&&(branch===0||length<(branch===59?40:70)))continue;
    if(!length)continue;
    const link=parent<0?0:2/(resistance+sections[parent].resistance);
-   sections.push({branch,parent,link,resistance,length,cap:area*.01,dist:parent<0?0:sections[parent].dist+sections[parent].length/2+length/2,points:path.slice(start,j+1)});
-   parent=sections.length-1;start=j;length=area=resistance=0;
+   sections.push({branch,parent,link,resistance,length,volume:vol,cap:area*.01,dist:parent<0?0:sections[parent].dist+sections[parent].length/2+length/2,points:path.slice(start,j+1)});
+   parent=sections.length-1;start=j;length=area=resistance=vol=0;
   }
   ends.push(parent);
  });
@@ -36,12 +36,14 @@ export function nigraGeometry(){
 // protocol(tMs) returns injected current density in mA/cm² as for the one-compartment model; it is converted to a somatic current in pA with the
 // whole-cell capacitance (1 µA/cm² at 1 µF/cm² = 1 pA/pF). d2: gain of the D2-autoreceptor feedback (0 removes it). Spikes are the times (s) at which
 // the distal axon compartment crosses −5 mV; soma holds the somatic crossings.
-export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000,d2:d2gain=1}={}){
+// profile: also return, per compartment, the mean ATP needed to extrude Na⁺ entry (µM/s of that compartment's volume), mean Ca²⁺ signal (model units;
+// axonal compartments carry no Ca²⁺ channel and report 0) and the rate of upward −5 mV crossings (Hz).
+export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000,d2:d2gain=1,profile=false}={}){
  const G=nigraGeometry(),n=G.n,S=G.sections,F=()=>new Float64Array(n);
  const v=F().fill(-63),m=F(),h=F(),k=F(),a=F(),b=F(),l=F(),hc=F(),ca=F().fill(.12),g=F(),rhs=F(),last=F().fill(-1e4),gn=F(),gl=F(),cap=F(),link=F(),par=new Int32Array(n),ax=new Uint8Array(n);
  const i0=idx(-63);for(let i=0;i<n;i++){m[i]=T.m[i0];h[i]=T.h[i0];k[i]=T.k[i0];a[i]=T.a[i0];b[i]=T.b[i0];l[i]=T.l[i0];hc[i]=T.hcn[i0];cap[i]=S[i].cap;link[i]=S[i].link;par[i]=S[i].parent;ax[i]=S[i].branch>=58?1:0;}
  const spikes=[],soma=[],trace=[],steps=Math.round((duration+warmup)/DT),recEvery=record?Math.max(1,Math.round(record/DT)):0;
- let localDA=0,d2=0,naCharge=0;
+ let localDA=0,d2=0,naCharge=0;const naSec=profile?F():null,caSec=profile?F():null,hits=profile?F():null,lastAny=profile?F().fill(-1e4):null;
  for(let j=0;j<steps;j++){
   const t=j*DT-warmup;
   if(j%10===0){localDA*=.995;d2+=(d2gain*localDA/(2+localDA)-d2)/140;}
@@ -69,12 +71,14 @@ export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000
    const nv=(rhs[i]+(i?link[i]*v[par[i]]:0))/g[i];
    if(nv>=-5&&v[i]<-5&&now-last[i]>2&&(i===0||i===G.axon)){last[i]=now;if(i===0){localDA+=1;if(count)soma.push(t/1000);}else if(count)spikes.push(t/1000);}
    // Na⁺ entry at the voltage the implicit step solved for, so it matches the current the cable equation used.
-   if(count)naCharge+=(gn[i]*(55-nv)-gl[i]*nv)*DT;
+   if(count){const q=(gn[i]*(55-nv)-gl[i]*nv)*DT;naCharge+=q;if(profile){naSec[i]+=q;if(!ax[i])caSec[i]+=ca[i];if(nv>=-5&&v[i]<-5&&now-lastAny[i]>2){lastAny[i]=now;hits[i]++;}}}
    v[i]=nv;
   }
   if(count&&recEvery&&j%recEvery===0)trace.push({t:t/1000,v:v[0],va:v[G.axon],vd:v[G.distal],ca:1000*ca[0]});
  }
  // Na⁺ entry (pA·ms = fC) -> ATP at one ATP per three Na⁺ extruded, in µM/s of whole-cell volume (µm³ = fL). The model has no explicit pump.
  const atp=naCharge/96485.3/3/G.volume*1e6/(duration/1000);
- return {spikes,soma,trace,rate:spikes.length/(duration/1000),atp,d2};
+ const out={spikes,soma,trace,rate:spikes.length/(duration/1000),atp,d2};
+ if(profile){const sec=duration/1000,counted=Math.round(duration/DT);out.profile={atp:naSec.map((q,i)=>q/96485.3/3/S[i].volume*1e6/sec),ca:caSec.map(x=>x/counted),rate:hits.map(x=>x/sec)};}
+ return out;
 }
