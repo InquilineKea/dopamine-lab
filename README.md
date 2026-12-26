@@ -80,6 +80,7 @@ Twenty-eight model tests and seven coupling tests (`npm test`, about five minute
 - `src/worker.js`: simulation, matched reference, buffer experiments and sensitivity.
 - `src/main.jsx`: workbench and documentation.
 - `src/sources.js`: citations, parameters and intervention mapping.
+- `src/diagnostics.js`: per-run regime diagnostics (below).
 - `src/model.test.js`: numerical tests.
 - `vendor/devin-ds-kit.tgz`: bundled UI kit dependency, installed by `npm ci` as
   `@devin/ds-kit`. It is a pre-bundled React component library with no published
@@ -136,6 +137,21 @@ transfer = out_rest · refill · (reserve/reserve_rest) · (1 − ready/capacity
 ```
 
 The structure and the 0.6, 0.05, 0.8 and 0.75 values come from the VMAT2 lab of `sampledopamineneuron`, which labels them illustrative. They are rescaled here so the starting state equals the one-pool model. Consequences: V-ATPase off collapses the gradient (20 s time constant) and empties the stores; at 0.2× VMAT2 the partly emptied store loads faster, so damage rises less than in the one-pool model.
+
+## Regime diagnostics per run
+
+The Overview tab ends with a table computed from the finished run and its matched reference by `src/diagnostics.js`. The same values are written to `diagnostics` and `referenceDiagnostics` in "Export run". Nothing is fitted.
+
+| Diagnostic | Definition | Convention or assumption |
+|---|---|---|
+| DAT screening length | √(D*·Km/Vmax), with Vmax scaled by the DAT slider | Low-concentration limit of saturable uptake; tissue constants from `src/tissue.js` |
+| Peak-to-tonic ratio | P99.5 / P50 of extracellular dopamine | Well-mixed striatal compartment over the 4 s spike-resolved window, vesicle content taken at the start of the run. The tissue tab reports the spatial value |
+| Quinone Damköhler number | k·r²/D | r = 0.35 µm is an assumed varicosity radius, not read from the reconstruction. k is evaluated at the bouton GSH and NADPH at the exact end of the challenge (with extended redox, also scaled by the bouton-mean condensate and induced-defense factors, as in the solver). Reported for all quinone sinks and for the NQO1-on-quinone route alone (zero unless the ledger and its unmeasured rate are on) |
+| GSH half time | First time bouton GSH is at or below half its value at the start of the run | If not reached, the export gives `tauGSHProjected` = half the pool divided by the net loss rate over the challenge, a linear extrapolation; `gshCrossed` says which. With no net loss it is `null`; if the pool starts empty, `gshDefined` is false and no time is given |
+| ATP nadir | Lowest bouton ATP availability and its time | Over challenge and recovery |
+| DOPAL / quinone adducts | Ratio of retained damage equivalents at the end | Retained, not cumulative; generated equivalents, not measured protein loss |
+
+Not implemented from the specification: the quinone saturation ratio (NQO1 is first order here, so there is no Km), and Pareto frontiers across working-NQO1 fractions (the P187S sweep recorded no specificity). The exposure-delay question is answered in the P187S tab: the mutant-to-wild-type ratio does not change between 1 h and 6 h. With the tissue cube linked to the neuron run, the tissue table gives specificity per molecule released, per ATP, per µM equivalent of total damage and per µM equivalent of quinone adducts for each DAT level.
 
 ## Extracellular tissue in 3-D (separate model)
 

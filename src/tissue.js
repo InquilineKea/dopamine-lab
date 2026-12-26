@@ -113,5 +113,5 @@ export const datSweep=[.5,1,2];
 export function fromNeuron(run,base){
  // State at the end of the challenge (last sample not after it); callers pass runs without recovery so that sample is exact. With two-pool vesicles only the releasable pool counts.
  const end=r=>r.series.filter(m=>m.t<=run.params.duration+1e-6).at(-1)||r.series[0],k=run.params.vesicle==='two'?'vr':'v',sum=r=>r.flux.atpVmat+r.flux.atpDat+r.flux.atpCa+r.flux.atpGsh+r.flux.atpMaint,a=end(run),b=end(base);
- return {fill:b[k]>0?Math.max(0,a[k]/b[k]):0,pool:k==='vr'?'releasable':'total',rel:run.params.release,tonicHz:run.params.firing==='burst'?run.firing.tonic:run.firing.rate,damage:a.b,damageRatio:a.b/b.b,atpRatio:run.params.ledger&&sum(base)>0?sum(run)/sum(base):NaN};
+ return {fill:b[k]>0?Math.max(0,a[k]/b[k]):0,pool:k==='vr'?'releasable':'total',rel:run.params.release,tonicHz:run.params.firing==='burst'?run.firing.tonic:run.firing.rate,damage:a.b,damageQ:a.bq,damageDopal:a.bl,damageRatio:a.b/b.b,atpRatio:run.params.ledger&&sum(base)>0?sum(run)/sum(base):NaN};
 }
