@@ -485,6 +485,9 @@ test('named conclusions: all hold on the stored runs; changing assumed rates fai
  assert.deepEqual(failed({}),[],'a failing name here means a stated conclusion no longer matches the stored runs');
  assert.deepEqual(failed({m:1,yq:1,yh:1,ox:1}),[]);
  assert.deepEqual(failed({m:0,yh:.01}),['calibrated-mutant-invisible','calibrated-mutant-invisible-boutons','calibrated-dopal-dominates','calibrated-quinone-negligible','default-mutant-visible']);
+ assert.deepEqual(failed({yq:10}),['calibrated-quinone-negligible','quinone-routing-shift-calibrated','quinone-routing-shift-default'],'range claims check the lowest case too');
+ const lower={...sets,cal:{...sets.cal,runs:sets.cal.runs.map(r=>r.slow||r.f===1?r:{...r,final:Object.fromEntries(Object.entries(r.final).map(([k,v])=>[k,{...v,b:v.b*.9}]))})}};
+ assert.ok(evaluate(lower).filter(c=>!c.ok).map(c=>c.id).includes('calibrated-mutant-invisible'),'a decrease also breaks a no-effect claim');
  assert.deepEqual(failed({m:.01}),['calibrated-dopal-dominates','calibrated-quinone-negligible','default-mutant-visible']);
  const hi=evaluate(sets,{ox:38}),lo=evaluate(sets,{});assert.deepEqual(hi.filter(c=>c.fixed).map(c=>c.value),lo.filter(c=>c.fixed).map(c=>c.value),'conclusions about stored runs ignore what-if');
  const broken={...sets,cal:{...sets.cal,runs:sets.cal.runs.map(r=>r.slow?r:{...r,final:Object.fromEntries(Object.entries(r.final).map(([k,v])=>[k,{...v,atp:1}]))})}};
