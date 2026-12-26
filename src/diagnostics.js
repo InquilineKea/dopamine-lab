@@ -21,7 +21,7 @@ export function diagnostics(run){
  // GSH: time for bouton GSH to fall to half its value at the start of the run. If it does not within the run, the net loss rate over the challenge is extrapolated linearly.
  const g0=first.g;let cross=null;if(g0>0)for(let i=1;i<s.length;i++)if(s[i].g<=.5*g0){const a=s[i-1],b=s[i];cross=a.t+(a.g-.5*g0)/(a.g-b.g)*(b.t-a.t);break;}
  const rate=p.duration>0?(g0-end.g)/p.duration:0,projected=!(g0>0)?NaN:rate>0?.5*g0/rate:Infinity;
- let nadir=first;for(const m of s)if(m.atp<nadir.atp)nadir=m;
+ let nadir=first;for(const m of [...s,end])if(m.atp<nadir.atp)nadir=m;
  const last=s.at(-1);
  return {
   lDAT:screening(p.dat),peakToTonic:p50>0?p995/p50:NaN,ecsP50:p50,ecsP995:p995,

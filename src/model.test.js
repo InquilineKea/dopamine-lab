@@ -398,6 +398,8 @@ test('per-run regime diagnostics follow their definitions',async()=>{
  // Extended redox: induced defenses raise the NQO1 route by the solver's gain.
  const ex={...r,params:{...r.params,extended:1,ledger:1,nqoQ:1,nrf2:1},challengeEnd:{...r.challengeEnd,defense:.5,synDrop:0,nad:1}},pl={...ex,params:{...ex.params,extended:0}};
  assert.ok(relative(diagnostics(ex).kNqo,2.5*diagnostics(pl).kNqo)<1e-12);
+ // The ATP nadir includes the challenge-end snapshot when it falls between stored samples.
+ const low=diagnostics({...r,challengeEnd:{...r.challengeEnd,atp:.1}});assert.ok(low.atpNadir===.1&&low.atpNadirTime===30);
  // Without the spike window the ratio is absent, not an error.
  assert.ok(Number.isNaN(diagnostics({...r,electro:undefined}).peakToTonic));
 });
