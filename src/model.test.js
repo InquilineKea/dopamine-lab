@@ -299,6 +299,9 @@ test('3-D tissue: hybrid near field matches free diffusion, conserves mass, and 
  const late=trial({tonicHz:0,burstN:10,delay:2}),lateE=experiment({trials:4,tonicHz:0,burstN:10,delay:2});
  assert.ok(late.released>0&&late.slice&&late.p50===0&&lateE.tonic===0&&Number.isNaN(lateE.ratio)&&lateE.da>0&&lateE.dwT[0]>0);
  assert.equal(trial({tonicHz:0,burstN:10,delay:2,sync:0}).hit,0);
+ // Common random numbers: a later burst keeps the same pre-tag tonic releases, so the pre-burst trace is identical.
+ const early=trial({delay:.1,cloud:0}),later=trial({delay:2,cloud:0});
+ assert.deepEqual(later.trace.filter(r=>r.t<.3),early.trace.filter(r=>r.t<.3));
  // A longer glutamate-to-burst delay leaves less eligibility for the same dopamine.
  assert.ok(experiment({trials:4,delay:1}).dwT[0]<e.dwT[0]);
 });

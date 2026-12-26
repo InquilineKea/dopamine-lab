@@ -56,8 +56,10 @@ export function trial(params={},opts={}){
  const cloud=opts.cloud===0?[]:Array.from({length:opts.cloud||200},()=>[R()*T.L,R()*T.L,R()*T.L]),samples=[],before=[];
  // Spike times (in steps) per site: regular tonic firing with a random phase, plus the burst.
  const ev=Array.from({length:steps+1},()=>null),push=(k,i)=>k>=0&&k<steps&&!!(ev[k]||(ev[k]=[])).push(i),tb=p.warm+p.delay;let hit=0,released=0;
- if(!opts.single)for(let i=0;i<na;i++){if(p.tonicHz>0)for(let t=R()/p.tonicHz;t<p.warm+span;t+=1/p.tonicHz)if(R()<T.pr)push(Math.round(t/dt),i);else R();
-  if(R()<p.sync)for(let j=0;j<p.burstN;j++)if(R()<T.pr&&push(Math.round((tb+j/p.burstHz)/dt),i)&&i===0)hit++;}
+ // Tonic and burst draws use their own streams, so a longer run or a different burst leaves earlier tonic releases unchanged.
+ const RB=rng(p.seed*7919+101);
+ if(!opts.single)for(let i=0;i<na;i++){const RT=rng(p.seed*7919+1009*(i+2));if(p.tonicHz>0)for(let t=RT()/p.tonicHz;t<p.warm+span;t+=1/p.tonicHz)if(RT()<T.pr)push(Math.round(t/dt),i);
+  const on=RB()<p.sync;for(let j=0;j<Math.max(10,p.burstN);j++)if(RB()<T.pr&&on&&j<p.burstN&&push(Math.round((tb+j/p.burstHz)/dt),i)&&i===0)hit++;}
  else push(0,0);
  const kon1=p.koff1/T.kd1,kon2=p.koff2/T.kd2,b0=c0/(c0+T.kd1);for(const q of probes){q.b1=b0;q.b2=c0/(c0+T.kd2);}
  const young=[],trace=[],rec=opts.record||Math.max(1,Math.round(.002/dt)),warmSteps=Math.round(p.warm/dt);let slice=null,sliceAt=opts.sliceAt??Math.round((tb+(p.burstN-1)/p.burstHz)/dt)+hand+1,baseN=0;
