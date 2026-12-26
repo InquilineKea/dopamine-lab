@@ -351,6 +351,15 @@ test('P187S calibrated sweep: same grid as the default sweep; mutant shows in qu
  for(const r of manifold(cal,{q:1,key:'bq'}))assert.ok(r.points[0].ratio>1.7&&r.points[0].ratio<2.2);
  const wt=cal.runs.find(r=>!r.slow&&!r.combo.length&&r.q===1&&r.f===1).final.all;assert.ok(wt.bl/wt.b>.99&&wt.bq/wt.b<1e-4);
 });
+test('P187S live case: wild type and mutant use the sweep settings and differ only in the working fraction',async()=>{
+ const {liveCase,params}=await import('./p187s.js'),seen=[];
+ const fake=(p,o)=>{seen.push([p,o]);return simulate({...p,duration:20},o);};
+ const r=liveCase({f:.05,q:1,combo:['gsh','iron'],calibrated:1,minutes:10},fake);
+ assert.equal(seen.length,2);const [[wt],[mu,opt]]=seen;assert.ok(opt.state&&opt.frames===false);
+ assert.deepEqual({...mu,nqo:1},wt);assert.deepEqual(wt,{...params(1,1,['gsh','iron'],1),duration:600});assert.equal(mu.nqo,.05);
+ for(const k of ['all','soma','bouton'])assert.ok(Number.isFinite(r.wt[k].b)&&Number.isFinite(r.mutant[k].bq));
+ assert.ok(r.mutant.all.bq>r.wt.all.bq,'less working NQO1 leaves more quinone adducts at rate 1×');
+});
 test('calibrated preset reaches its published targets at rest and leaves the default rates alone',()=>{
  const off=observe(simulate({duration:120,recovery:0},{frames:false,state:true})),on=observe(simulate({calibrated:1,duration:120,recovery:0},{frames:false,state:true}));
  // Off by default: the uncalibrated reference state is unchanged.

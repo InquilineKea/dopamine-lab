@@ -8,6 +8,7 @@ import {diagnostics,diagnosticRow} from './diagnostics.js';
 import {RedoxTab} from './redox.jsx';
 import {TissueTab} from './tissue.jsx';
 import {P187STab} from './p187s.jsx';
+import {spawn} from './spawn.js';
 import {CalibrationTab} from './calibration.jsx';
 import {FiringTab} from './panels.jsx';
 import {SignalingTab} from './signaling.jsx';
@@ -147,7 +148,7 @@ function App(){
  const worker=useRef(null),seq=useRef(0),running=useRef(false);
  function start(type,params=p,other={}){
   if(running.current){worker.current?.terminate();worker.current=null;}
-  if(!worker.current)worker.current=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
+  if(!worker.current)worker.current=spawn();
   const id=++seq.current;running.current=true;setBusy(true);setError(null);
   worker.current.onmessage=({data})=>{if(data.id!==seq.current)return;
    if(data.type==='progress')setStatus(data.text);

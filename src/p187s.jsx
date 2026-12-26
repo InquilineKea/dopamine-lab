@@ -1,18 +1,50 @@
-import React,{useState} from 'react';
+import React,{useState,useRef,useEffect} from 'react';
 import {LineChart,Line,Legend,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer,ReferenceLine} from 'recharts';
 import base from './p187s.json';
 import calibrated from './p187s-cal.json';
 const sets={default:base,calibrated};
-import {manifold} from './p187s.js';
+import {manifold,pick,comboLabel,combos,LIVE_MINUTES} from './p187s.js';
+import {spawn} from './spawn.js';
 const colors=['#8fa3ad','#35c2b0','#e0a43a','#e36a5c','#7c8cf0','#b678d8','#d98a4a','#f04f7a'];
 const regions=[['all','Whole neuron'],['soma','Soma'],['dendrite','Dendrites'],['axon','Axon'],['bouton','Boutons']].filter(([k])=>k==='all'||base.runs.some(r=>!r.slow&&r.final[k]));
 const keys=[['b','Total protein damage proxy'],['bq','Quinone protein adducts'],['bl','DOPAL protein adducts'],['bh','Oxidative protein damage'],['gsx','GSH lost as exported conjugates'],['q','Dopamine-o-quinone']];
 const fmt=x=>Number.isFinite(x)?x.toFixed(x>=10?1:2):'—';
 const edge=b=>b.f?`f ≈ ${b.f.toFixed(2)}`:`none (at most ×${fmt(b.max)})`;
 // Selections persist while the tab is unmounted.
-const saved={q:1,region:'all',key:'b',rates:'default'};
+const saved={q:1,region:'all',key:'b',rates:'default',f:.02,combo:0,minutes:10,live:null};
 const pickRun=(runs,q,f)=>runs.find(r=>r.combo.length===3&&r.q===q&&r.f===f);
 const save=(name,body)=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([body],{type:'application/json'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+// Live run of one case: mutant and wild type on the tree model in a worker, for minutes instead of the sweep's 6 h.
+function LiveCase({data,q,region,rates}){
+ const [f,setF0]=useState(saved.f),[combo,setCombo0]=useState(saved.combo),[minutes,setMinutes0]=useState(saved.minutes),[live,setLive0]=useState(saved.live),[busy,setBusy]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState(null);
+ const worker=useRef(null),seq=useRef(0),t0=useRef(0),[elapsed,setElapsed]=useState(0);
+ const setF=v=>{saved.f=v;setF0(v);},setCombo=v=>{saved.combo=v;setCombo0(v);},setMinutes=v=>{saved.minutes=v;setMinutes0(v);},setLive=v=>{saved.live=v;setLive0(v);};
+ const stop=()=>{worker.current?.terminate();worker.current=null;seq.current++;setBusy(false);setProgress('');};
+ useEffect(()=>()=>{worker.current?.terminate();worker.current=null;},[]);
+ useEffect(()=>{if(!busy)return;const h=setInterval(()=>setElapsed((performance.now()-t0.current)/1000),500);return()=>clearInterval(h);},[busy]);
+ const run=()=>{stop();const id=++seq.current,w=worker.current=spawn();t0.current=performance.now();setElapsed(0);setBusy(true);setError(null);
+  w.onmessage=({data:m})=>{if(m.id!==seq.current)return;if(m.type==='progress')setProgress(m.text);else{if(m.type==='p187sResult')setLive(m.result);else setError(m.message||'The run failed.');stop();}};
+  w.onerror=e=>{setError(e.message||'The run failed.');stop();};
+  w.postMessage({id,type:'p187s',params:{f,q,combo:combos[combo],calibrated:rates==='calibrated'?1:0,minutes}});};
+ const same=live&&live.f===f&&live.q===q&&live.combo.join()===combos[combo].join()&&live.minutes===minutes&&!!live.calibrated===(rates==='calibrated');
+ const pre=k=>{const m=pick(data,{combo:live.combo,q:live.q,f:live.f}),w=pick(data,{combo:live.combo,q:live.q,f:1});return m&&w?m.final[region]?.[k]/w.final[region]?.[k]:NaN;};
+ const sci=x=>Number.isFinite(x)?(x!==0&&(Math.abs(x)<1e-3||Math.abs(x)>=1e4)?x.toExponential(2):x.toPrecision(4)):'—',ratio=x=>Number.isFinite(x)?'×'+x.toFixed(3):'—';
+ return <section className="panel"><div className="panel-heading"><div><h2>Run one case now</h2><p>Solves the chosen mutant and its wild type in your browser on the same reconstructed-tree model and settings as the sweep, for minutes instead of {data.hours} h</p></div></div><div className="inset">
+  <div className="controls-row" style={{display:'flex',gap:16,flexWrap:'wrap',margin:'12px 0',alignItems:'flex-end'}}>
+   <label>Working NQO1 fraction f<br/><select aria-label="Working NQO1 fraction" value={f} disabled={busy} onChange={e=>setF(+e.target.value)}>{data.fractions.filter(x=>x<1).map(x=><option key={x} value={x}>{x}</option>)}</select></label>
+   <label>Stressors<br/><select aria-label="Stressors" value={combo} disabled={busy} onChange={e=>setCombo(+e.target.value)}>{combos.map((c,k)=><option key={k} value={k}>{comboLabel(c)}</option>)}</select></label>
+   <label>Simulated time<br/><select aria-label="Simulated time" value={minutes} disabled={busy} onChange={e=>setMinutes(+e.target.value)}>{LIVE_MINUTES.map(m=><option key={m} value={m}>{m} min (about {Math.round(m*2.2)} s to compute)</option>)}</select></label>
+   <button onClick={run} disabled={busy}>{busy?'Running…':'Run this case'}</button>{busy&&<button onClick={stop}>Cancel</button>}
+  </div>
+  <p className="caption">Uses the NQO1 rate, sweep dataset (default or calibrated rates) and region selected above. Compute times are rough and depend on your device.</p>
+  {busy&&<p className="note" role="status">{progress||'Starting…'} {elapsed.toFixed(0)} s elapsed</p>}
+  {error&&<p className="warning" role="alert">{error}</p>}
+  {live&&<><div className="table-scroll" style={same?undefined:{opacity:.55}}><table><thead><tr><th>Quantity ({regions.find(([k])=>k===region)?.[1]})</th><th>Wild type, {live.minutes} min</th><th>f = {live.f}, {live.minutes} min</th><th>Mutant / wild type, live at {live.minutes} min</th><th>Mutant / wild type, precomputed at {data.hours} h</th></tr></thead><tbody>
+   {keys.map(([k,l])=>{const w=live.wt[region]?.[k],m=live.mutant[region]?.[k];return <tr key={k}><td>{l}</td><td>{sci(w)}</td><td>{sci(m)}</td><td>{ratio(m/w)}</td><td>{same?ratio(pre(k)):'—'}</td></tr>;})}
+  </tbody></table></div>
+  <p className="caption">{same?'':'These results are for earlier settings; run again to update. '}Last run: f = {live.f}, {comboLabel(live.combo)}, NQO1 rate {live.q}×, {live.calibrated?'calibrated':'default'} rates, {live.minutes} simulated minutes, computed in {live.seconds.toFixed(0)} s. Values are volume-weighted means in µM (damage in generated µM equivalents, not measured protein loss). The live and precomputed ratios differ because damage accumulates and turns over for {data.hours} h in the sweep; a short run is not a substitute for it. {live.q===0?'At rate 0 the sweep ran only f = 0.02 and f = 1, so other fractions have no precomputed value.':''}</p></>}
+ </div></section>;
+}
 export function P187STab(){
  const [q,setQ0]=useState(saved.q),[region,setRegion0]=useState(saved.region),[key,setKey0]=useState(saved.key),[rates,setRates0]=useState(saved.rates),data=sets[rates],cal=rates==='calibrated',wt0=data.runs.find(r=>!r.slow&&!r.combo.length&&r.q===1&&r.f===1).final.all;
  const setQ=v=>{saved.q=v;setQ0(v);},setRegion=v=>{saved.region=v;setRegion0(v);},setKey=v=>{saved.key=v;setKey0(v);},setRates=v=>{saved.rates=v;setRates0(v);};
@@ -38,5 +70,6 @@ export function P187STab(){
   {cal&&<p className="note"><strong>With calibrated rates the mutant is invisible in total damage.</strong> In unstressed wild type at rate 1×, whole-neuron total damage is {(100*wt0.bl/wt0.b).toFixed(1)}% DOPAL adducts, which NQO1 does not touch, and quinone adducts are {(100*wt0.bq/wt0.b).toPrecision(2)}% of it; across all {tree.length} tree runs the DOPAL share is at least {(Math.floor(1e3*Math.min(...tree.map(r=>r.final.all.bl/r.final.all.b)))/10).toFixed(1)}% and the quinone share at most {(100*Math.max(...tree.map(r=>r.final.all.bq/r.final.all.b))).toPrecision(2)}%. Select "Quinone protein adducts" to see that the mutant still raises that component by a similar proportion as with default rates. The DOPAL share rests on the assumed DOPAL-to-protein rate.</p>}
   <div style={{height:300,minWidth:0}} role="img" aria-label="Selected quantity relative to wild type against working NQO1 fraction"><ResponsiveContainer width="100%" height="100%"><LineChart data={chart} margin={{top:12,right:18,bottom:22,left:12}}><CartesianGrid stroke="var(--border)" strokeDasharray="3 3"/><XAxis dataKey="f" type="number" scale="log" domain={[data.fractions[0],1]} ticks={data.fractions} label={{value:'Working NQO1 fraction f (log scale)',position:'insideBottom',offset:-14}} tick={{fontSize:11}}/><YAxis domain={[lo=>Math.min(lo,.98),hi=>Math.max(hi,1.12)]} tickFormatter={v=>'×'+v.toFixed(2)} width={58} tick={{fontSize:11}}/><Tooltip formatter={v=>'×'+(+v).toFixed(3)} labelFormatter={v=>'f = '+v}/><Legend verticalAlign="top" wrapperStyle={{fontSize:10}}/><ReferenceLine y={1.1} stroke="var(--text-muted)" strokeDasharray="4 4"/>{rows.map((r,j)=><Line key={r.label} dataKey={'c'+j} name={r.label} stroke={colors[j]} dot={{r:2}} isAnimationActive={false}/>)}</LineChart></ResponsiveContainer></div>
   <p className="caption">Dashed line: 10% above wild type. {slow?`The three-volume column repeats the sweep with the hours-to-days model (soma, dendrite and bouton as well-mixed volumes, mean firing, bouton value), to show where dropping diffusion and individual spikes changes the answer.`:''}</p>
- </div></section></>;
+ </div></section>
+ <LiveCase data={data} q={q} region={region} rates={rates}/></>;
 }
