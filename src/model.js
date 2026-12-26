@@ -49,12 +49,14 @@ const density={soma:.3,dendrite:.15,axon:.35,terminal:.35,bouton:1};
 function mezaNodes(dx){
  const S=nigraGeometry().sections,nodes=[],last=[];let dend=0,axon=0;
  S.forEach((sec,k)=>{
-  const P=sec.points,region=sec.branch===0?'soma':sec.branch>=58?'axon':'dendrite';
-  if(k===0){const R=Math.cbrt(3*sec.volume/(4*Math.PI)),m=P[P.length>>1];nodes.push({parent:-1,px:m[0],py:m[1],volume:sec.volume,area:1,len:1,region,zone:0,density:density.soma,distance:0,radius:R,sec:0});last[0]=0;return;}
+  const P0=sec.points,region=sec.branch===0?'soma':sec.branch>=58?'axon':'dendrite';
+  if(k===0){const R=Math.cbrt(3*sec.volume/(4*Math.PI)),m=P0[P0.length>>1];nodes.push({parent:-1,px:m[0],py:m[1],volume:sec.volume,area:1,len:1,region,zone:0,density:density.soma,distance:0,radius:R,sec:0});last[0]=0;return;}
+  // Traced points can be more than 10 µm apart: interpolate so that no chemistry volume is longer than 2·dx.
+  const P=[P0[0]];for(let j=1;j<P0.length;j++){const a=P0[j-1],b=P0[j],c=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])/dx));for(let i=1;i<=c;i++)P.push(a.map((x,k)=>x+(b[k]-x)*i/c));}
   let q=last[sec.parent],len=0,vol=0;
   for(let j=1;j<P.length;j++){
    const a=P[j-1],b=P[j],d=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),ra=Math.max(.15,a[3]/2),rb=Math.max(.15,b[3]/2);len+=d;vol+=Math.PI*d*(ra*ra+ra*rb+rb*rb)/3;
-   if(len<2*dx&&j!==P.length-1)continue;if(!len)continue;
+   if(len<dx&&j!==P.length-1)continue;if(!len)continue;
    nodes.push({parent:q,px:b[0],py:b[1],volume:vol,area:vol/len,len,region,zone:0,density:density[region],distance:nodes[q].distance+len,radius:Math.sqrt(vol/len/Math.PI),sec:k});
    q=nodes.length-1;if(region==='axon')axon+=len;else dend+=len;len=vol=0;
   }

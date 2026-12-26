@@ -193,6 +193,7 @@ test('unified cell and two-pool vesicles: mapping, local profiles, resting equiv
  const vol=new Float64Array(E.n);for(let i=0;i<G.real;i++){assert.ok(G.sec[i]>=0&&G.sec[i]<E.n);vol[G.sec[i]]+=G.volume[i];}
  for(let i=G.real;i<G.n;i++)assert.equal(G.sec[i],-1);
  assert.ok(vol.every(x=>x>0));assert.ok(relative(vol.reduce((a,b)=>a+b,0),E.sections.reduce((a,b)=>a+b.volume,0))<.02);
+ assert.ok(G.nodes.slice(1).every(x=>x.len<=4+1e-9),'no chemistry volume longer than 2·dx');
  assert.equal(geometry(2).sec,null);
  // Per-compartment profile sums to the whole-cell ATP estimate; requesting it does not change the spikes.
  const pr=simulateNigra({duration:2000,profile:true}),plain=simulateNigra({duration:2000});
