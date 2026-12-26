@@ -26,7 +26,8 @@ export function exchangeFactory(run,base,{boutonVolume=.2,chemDt=.02}={}){
    // n sites releasing in the same step get equal quanta, set by the store before any of them.
    release(fill,n=1){
     const available=amount(pool),ratio=available/(volume*reference),want=n*T.q0*fill*ratio*T.cmol,take=Math.min(available,Math.max(0,want));
-    if(!take)return 0;
+    // Release is quantal: a store that cannot supply one molecule per site releases nothing.
+    if(!(take/T.cmol/n>=1))return 0;
     const f=take/available;
     for(let i=0;i<geom.n;i++)if(geom.zone[i]===1&&geom.up[i]>0){const loss=s[pool][i]*f;s.v[i]-=loss;if(pool==='vr')s.vr[i]-=loss;}
     released+=take/T.cmol;

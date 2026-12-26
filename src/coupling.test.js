@@ -76,3 +76,8 @@ test('simultaneous releases get equal quanta; DAT ATP follows what is returned',
  close(off.perATP*m(off).emitted*L.atpPerDA,off.S,1e-9);
  close(on.perATP*(m(on).emitted*L.atpPerDA+m(on).returned*L.atpPerDAT),on.S,1e-9);
 });
+
+test('a store that cannot supply one molecule per site releases nothing and stays untouched',()=>{
+ const x=exchangeFactory(base,base)();x.release(1e12);const v=x.report().debited;
+ assert.equal(x.release(1,5),0);assert.equal(x.report().debited,v);
+});
