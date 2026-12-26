@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {readout,signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
 import {spines} from './spines.js';
 import {simulateNigra,nigraGeometry} from './nigra.js';
-import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step,simulateSlow,L} from './model.js';
+import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step,simulateSlow,L,C} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
+import {targets,observe,kAutox,nmFlux} from './calibration.js';
+import {calibration} from './calibrationFit.js';
 const relative=(a,b)=>Math.abs(a-b)/Math.max(Math.abs(b),1e-12);
 test('finite-volume tree diffusion conserves total amount and nonnegativity',()=>{
  const g=geometry(),w=workspace(g.n),c=new Float64Array(g.n),zero=new Float64Array(g.n),out=new Float64Array(g.n);c[g.n-1]=100;
@@ -339,4 +341,25 @@ test('P187S sweep analysis: divergence boundary and stressor ratios',async()=>{
  const none=boundary([{f:.02,ratio:1.04},{f:1,ratio:1}]);assert.ok(none.below&&Math.abs(none.max-1.04)<1e-12);
  const run=(combo,f,b)=>({combo,q:1,f,final:{all:{b}}}),data={fractions:[.1,1],runs:[run([],.1,3),run([],1,2),run(['gsh'],.1,8),run(['gsh'],1,4)]};
  const m=manifold(data,{q:1});assert.equal(m.length,2);assert.equal(m[1].stress,2);assert.equal(m[1].points[0].ratio,2);assert.ok(m[0].boundary.f>.1&&m[0].boundary.f<1);
+});
+test('calibrated preset reaches its published targets at rest and leaves the default rates alone',()=>{
+ const off=observe(simulate({duration:120,recovery:0},{frames:false,state:true})),on=observe(simulate({calibrated:1,duration:120,recovery:0},{frames:false,state:true}));
+ // Off by default: the uncalibrated reference state is unchanged.
+ assert.equal(defaults.calibrated,0);assert.ok(off.cSoma>1&&off.dopal<.1);
+ const t=Object.fromEntries(targets.map(x=>[x.id,x.value]));
+ assert.ok(relative(on.cSoma,t.cSoma)<.05,'somatic cytosolic dopamine at the 0.1 µM detection limit');
+ assert.ok(relative(on.store,calibration.refStore)<.05,'store kept at reference size');
+ assert.ok(relative(on.dopal,t.dopal)<.1,'DOPAL at 3% of dopamine');
+ // Autoxidation: 0.24 µM H₂O₂ per hour from 20 µM dopamine.
+ assert.ok(relative(.001*C.ox,.24/20/3600)<1e-4&&relative(kAutox*20*3600,.24)<1e-12);
+ // Steady: the fitted state does not drift over the run.
+ const later=observe(simulate({calibrated:1,duration:600,recovery:0},{frames:false,state:true}));
+ for(const k of ['cSoma','store','dopal'])assert.ok(relative(later[k],on[k])<.03,k+' drifts');
+ // Oxidation falls by orders of magnitude; the calibrated flux is below what neuromelanin build-up would need.
+ assert.ok(on.oxFlux<off.oxFlux/1000&&nmFlux()[0]>on.oxFlux&&nmFlux()[1]>nmFlux()[0]);
+ // Check rows use regional fluxes: somatic oxidation is the calibrated constant times somatic cytosolic dopamine.
+ assert.ok(relative(on.oxFlux,.001*C.ox*on.cSoma)<.02&&on.conjFlux>0&&relative(on.cysLife[1],10*on.cysLife[0])<1e-12);
+ // The diffusion-reach table follows the calibrated ALDH rate.
+ const dopal=p=>reach({...defaults,...p}).find(x=>x.name==='DOPAL');
+ assert.ok(relative(dopal({calibrated:1}).tau,1/(.4*C.aldh+.001))<1e-12&&dopal({calibrated:1}).tau>50*dopal({}).tau);
 });

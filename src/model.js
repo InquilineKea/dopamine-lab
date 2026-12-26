@@ -2,9 +2,10 @@ import morph from './morphologies.js';
 import {R,redoxDefaults,redoxFields,freeIron,phaseFactors,enzymeExtent,initRedox,slowStep,slowGeometry} from './redox.js';
 import {simulateDA} from './electro.js';
 import {simulateNigra,nigraGeometry} from './nigra.js';
+import {calibration} from './calibrationFit.js';
 // Membrane model that produces the spikes: 'one' = one-compartment Kuznetsova reduction, 'multi' = 150-compartment reconstructed SNc neuron (nigra.js).
 const membrane=k=>k==='multi'?o=>simulateNigra({...o,profile:true}):simulateDA;
-export const defaults = {...redoxDefaults,load:1, release:1, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
+export const defaults = {...redoxDefaults,load:1, release:1, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
 export const fields = {
  ...redoxFields,
  c:{label:'Cytosolic dopamine',unit:'µM',diff:206}, v:{label:'Vesicular dopamine',unit:'µM equivalent',diff:0},
@@ -32,6 +33,11 @@ export const U={atpPool:2500,headroom:4,grad0:.8,pumpRate:.6,gradLeak:.05,gradUs
 // per spike caSpike (µM), which in the unified cell is scaled by each compartment's mean Ca²⁺ (proportional to its L-type influx, so it continues when the cell is silenced); maintenance cost maint (µM ATP/s) per 1× of extra expressed capacity; GSSG reduction constant kGR (s⁻¹); the cysteine-limited ceiling of
 // de novo GSH synthesis jCys (µM/s) and its feedback constant kSyn (s⁻¹).
 export const L={atpPerDA:.8,atpPerDAT:2/3,atpPerCa:1,atpPerGSH:2,hLeak:.5,caSpike:1,maint:.5,kGR:.5,jCys:.1,kSyn:.001};
+// Calibrated preset (off by default). Fitted by scripts/calibrate.mjs; targets, residuals and limits are in src/calibration.json and the Calibration tab.
+// vmat, mao, aldh multiply the reference rate constants; ox scales the illustrative 1e-3 /s autoxidation constant; seed only starts the pre-equilibration near steady state.
+export const C={...calibration.fit};
+const C1={vmat:1,mao:1,aldh:1,ox:1};
+export const cal=(p)=>p.calibrated?C:C1;
 export const coupled=(geom,p)=>!!geom.sec&&p.membrane==='multi';
 // Published transport constants (see sources.js). Concentrations in terminals follow Best et al.: per tissue share 1/rho of one release site.
 export const K={Dfree:763,cyto:.27,alphaStr:.21,lambdaStr:1.54,alphaSnc:.30,lambdaSnc:1.58,vmaxStr:4.1,kmStr:.21,kSnc:.12,kNs:.007,pr:.06,n0:3000,rho:.104,q:9800,vref:60.7,d1:1,d2:.01};
@@ -124,7 +130,7 @@ export function solveTree(geom,old,source,sink,diff,dt,out,work) {
  out[0]=r[0]/d[0];for(let i=1;i<n;i++)out[i]=(r[i]+w[i]*out[parent[i]])/d[i];
 }
 const blank=(n)=>new Float64Array(n);
-export function newState(geom){const s={};for(const k of Object.keys(fields))s[k]=blank(geom.n);s.ez=new Float64Array([.02,.017]);s.em=new Float64Array(2);s.v0=blank(geom.n);s.vm0=blank(geom.n);s.a0=blank(geom.n);for(let i=0;i<geom.n;i++){const a=geom.nodes[i];s.c[i]=2.65;s.v[i]=a.region==='bouton'?77:83*a.density;s.e[i]=s.ez[a.zone];}s.g.fill(2000);s.atp.fill(1);s.nad.fill(1);s.mito.fill(1);s.grad.fill(U.grad0);s.ca.fill(1);return s;}
+export function newState(geom,p=defaults){const s={};for(const k of Object.keys(fields))s[k]=blank(geom.n);s.ez=new Float64Array([.02,.017]);s.em=new Float64Array(2);s.v0=blank(geom.n);s.vm0=blank(geom.n);s.a0=blank(geom.n);for(let i=0;i<geom.n;i++){const a=geom.nodes[i];s.c[i]=2.65;s.v[i]=a.region==='bouton'?77:83*a.density;s.e[i]=s.ez[a.zone];}s.g.fill(2000);s.atp.fill(1);s.nad.fill(1);s.mito.fill(1);s.grad.fill(U.grad0);s.ca.fill(1);if(p.calibrated&&C.seed)for(let i=0;i<geom.n;i++){const r=C.seed[geom.nodes[i].region];if(r){s.c[i]=r.c;s.l[i]=r.l;s.v[i]*=r.v;}}return s;}
 export function workspace(n){const w={d:blank(n),r:blank(n),w:blank(n),src:blank(n),sink:blank(n),out:blank(n)};for(const k of ['pf','qn','gs','gr','g0','rel','vm','ma','ox','qg','qy','qa','qp','qc','an','ag','ap','ar','al','lp','hp','hg','hc','hd','synth','eff','dat','release','leak','enzyme','gain','fe','phaseG','phaseP'])w[k]=blank(n);return w;}
 const cycleKeys=['synthesis','vmat','leak','release','dat','mao','oxidation','ecsLoss'];
 const sumsKeys=['synthesis','vmat','mao','oxidation','qGSH','qCys','qAscorbate','qAdduct','cyclization','aNQO1','aGST','aAdduct','aSequester','aldh','lAdduct','peroxiredoxin','gpx','catalase','hDamage','turnover','enzymeOx','mitoPeroxide','qNQO1','gshSynth','gshExport','gshRecycled','atpVmat','atpDat','atpCa','atpGsh','atpMaint'];
@@ -139,7 +145,7 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
  // Action potentials: every somatic spike reaches all release sites; each site releases the expected quantal amount.
  const tr=active?train(p.firing,p.drive,p.membrane):train('tonic',0,p.membrane);
  const spikes=averaged?tr.rate*dt:spikesBetween(tr,t,t+dt),frac=K.fRel*p.release*spikes,released=[0,0];
- const led=!!p.ledger,two=p.vesicle==='two',cp=coupled(geom,p),prof=cp?tr.profile:null,rest=cp||two||led?train('tonic',0,p.membrane):null,sec=geom.sec;
+ const led=!!p.ledger,two=p.vesicle==='two',kc=cal(p),cp=coupled(geom,p),prof=cp?tr.profile:null,rest=cp||two||led?train('tonic',0,p.membrane):null,sec=geom.sec;
  const caRef=cp?rest.profile.ca[0]:1;
  for(let i=0;i<n;i++){
   if(p.extended){
@@ -176,9 +182,9 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
   const feed=1/(1+p.feedback*s.b[i]/10);
   // Two-pool mode: ATP acts on loading through the proton gradient, and loading slows as the store approaches capacity (75% full at rest).
   const drive=two?s.a0[i]*s.grad[i]/U.grad0*Math.max(0,1-U.fill0*s.v[i]/(s.v0[i]||1))/(1-U.fill0):at;
-  w.vm[i]=1.967222*p.vmat*den*drive*feed/(3+s.c[i])/(p.extended?1+s.synOlig[i]/20:1);
-  w.ma[i]=.0027778*p.mao;
-  w.ox[i]=.001*p.oxidation*w.fe[i];
+  w.vm[i]=1.967222*kc.vmat*p.vmat*den*drive*feed/(3+s.c[i])/(p.extended?1+s.synOlig[i]/20:1);
+  w.ma[i]=.0027778*kc.mao*p.mao;
+  w.ox[i]=.001*kc.ox*p.oxidation*w.fe[i];
   w.synth[i]=.0075833*den*(1+(p.load-1)*target)*1.53/(1+s.c[i]/5);
   src[i]=w.synth[i]+w.leak[i]+w.dat[i];sink[i]=w.vm[i]+w.ma[i]+w.ox[i];
   cyc('leak',w.leak[i],i);cyc('release',w.rel[i],i);cyc('dat',w.dat[i],i);cyc('ecsLoss',exchange&&z===1?0:alpha[z]*K.kNs*s.ez[z],i);cyc('synthesis',w.synth[i],i);
@@ -209,7 +215,7 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
   for(const k of ['an','ag','ap','ar'])w[k][i]*=s.a[i];
   add('aNQO1',w.an[i],i);add('aGST',w.ag[i],i);add('aAdduct',w.ap[i],i);add('aSequester',w.ar[i],i);
   if(p.extended&&nodes[i].region==='soma')s.pigment[i]+=dt*w.ar[i];
-  w.al[i]=.4*p.aldh/(1+s.l[i]/10);w.lp[i]=.001*p.adduction;
+  w.al[i]=.4*kc.aldh*p.aldh/(1+s.l[i]/10);w.lp[i]=.001*p.adduction;
   src[i]=w.ma[i];sink[i]=w.al[i]+w.lp[i];
  }
  solve('l',fields.l.diff);
@@ -257,13 +263,17 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
 function mean(geom,s,key,region=null){let a=0,b=0;for(let i=0;i<geom.n;i++)if(!region||geom.nodes[i].region===region){a+=s[key][i]*geom.volume[i];b+=geom.volume[i];}return b?a/b:0;}
 export function metrics(geom,s,t){const m={t};for(const k of Object.keys(fields))m[k]=mean(geom,s,k,'bouton');m.esnc=s.ez[0];if(s.em[1]){m.e=s.em[0]/s.em[1];s.em.fill(0);}m.d1=m.e/(m.e+K.d1);m.d2=m.e/(m.e+K.d2);m.whole=mean(geom,s,'b');m.soma=mean(geom,s,'b','soma');m.axon=mean(geom,s,'b','axon');m.dendrite=mean(geom,s,'b','dendrite');return m;}
 const initialCache=new Map();
+export const clearInitial=()=>initialCache.clear();
 // Pre-equilibration uses the one-pool store. With the unified cell or two-pool vesicles it runs with the chosen membrane model, so the run starts at rest.
 export function initialState(geom,dt=.25,p=defaults){
- const special=coupled(geom,p)||p.vesicle==='two',led=p.ledger?1:0,q={...defaults,ledger:led,membrane:special?p.membrane:defaults.membrane};
- const key=geom.cell.name+':'+geom.dx+':'+dt+(special?':'+p.membrane:'')+(led?':ledger':'');
- if(!initialCache.has(key)){const s=newState(geom),w=workspace(geom.n);for(let t=-600;t<0;t+=dt)step(geom,s,q,dt,t,w);
+ const special=coupled(geom,p)||p.vesicle==='two',led=p.ledger?1:0,cb=p.calibrated?1:0,q={...defaults,ledger:led,calibrated:cb,membrane:special?p.membrane:defaults.membrane};
+ const key=geom.cell.name+':'+geom.dx+':'+dt+(special?':'+p.membrane:'')+(led?':ledger':'')+(cb?':cal'+JSON.stringify(C):'');
+ if(!initialCache.has(key)){const s=newState(geom,q),w=workspace(geom.n);
+  // Calibrated preset: the store turns over in hours, so the state is first relaxed for 2 h with mean firing.
+  if(cb)for(let t=-7800;t<-600;t+=5)step(geom,s,q,5,t,w,null,true);
+  for(let t=-600;t<0;t+=dt)step(geom,s,q,dt,t,w);
   // Reference store and loading flux of each node, used to normalize the two-pool model.
-  s.v0.set(s.v);for(let i=0;i<geom.n;i++){s.vr[i]=U.ready*s.v[i];s.a0[i]=s.atp[i];s.vm0[i]=1.967222*geom.nodes[i].density*s.atp[i]/(3+s.c[i])*s.c[i];}for(const k of ['bq','bl','bh','b','em','gsx'])s[k].fill(0);initialCache.set(key,s);}
+  s.v0.set(s.v);for(let i=0;i<geom.n;i++){s.vr[i]=U.ready*s.v[i];s.a0[i]=s.atp[i];s.vm0[i]=1.967222*cal(q).vmat*geom.nodes[i].density*s.atp[i]/(3+s.c[i])*s.c[i];}for(const k of ['bq','bl','bh','b','em','gsx'])s[k].fill(0);initialCache.set(key,s);}
  return Object.fromEntries(Object.entries(initialCache.get(key)).map(([k,v])=>[k,v.slice()]));
 }
 export function simulate(params={},options={}){
@@ -281,7 +291,7 @@ export function simulate(params={},options={}){
  const tr=train(p.firing,p.drive,p.membrane),base=train('tonic',0,p.membrane);
  return {params:p,series,frames,flux,...(options.state?{state:s}:{}),final:series.at(-1),geom,dt,firing:{rate:tr.rate,atp:tr.atp,tonic:base.rate}};
 }
-export function reach(p=defaults){const g=p.gsh,D=K.Dfree*K.cyto*p.diffusion,Dh=fields.h.diff*p.diffusion*p.hDiff;return [{name:'Dopamine-o-quinone',D,k:Object.values(quinoneSinks(p,2000*g)).reduce((a,b)=>a+b,0)+(p.ledger?p.nqoQ*quinoneRates(p.ph).gsh*2000*p.nqo:0)},{name:'Aminochrome',D,k:.2*p.nqo+.05*p.gst*g+.02*p.adduction+.001},{name:'DOPAL',D,k:.4*p.aldh+.001*p.adduction},{name:'Hydrogen peroxide',D:Dh,k:1.5*p.prx+.4*p.gpx*g+.1*p.cat+.001*p.iron*p.adduction}].map(x=>({...x,L:Math.sqrt(x.D/x.k),tau:1/x.k}));}
+export function reach(p=defaults){const g=p.gsh,D=K.Dfree*K.cyto*p.diffusion,Dh=fields.h.diff*p.diffusion*p.hDiff;return [{name:'Dopamine-o-quinone',D,k:Object.values(quinoneSinks(p,2000*g)).reduce((a,b)=>a+b,0)+(p.ledger?p.nqoQ*quinoneRates(p.ph).gsh*2000*p.nqo:0)},{name:'Aminochrome',D,k:.2*p.nqo+.05*p.gst*g+.02*p.adduction+.001},{name:'DOPAL',D,k:.4*cal(p).aldh*p.aldh+.001*p.adduction},{name:'Hydrogen peroxide',D:Dh,k:1.5*p.prx+.4*p.gpx*g+.1*p.cat+.001*p.iron*p.adduction}].map(x=>({...x,L:Math.sqrt(x.D/x.k),tau:1/x.k}));}
 // Rice & Cragg (2008) Eq. 1: concentration after one quantum released at a point into tissue with volume fraction alpha and tortuosity lambda.
 export function quantal(r,t,region='str',dat=1,q=K.q){const str=region==='str',alpha=str?K.alphaStr:K.alphaSnc,lam=str?K.lambdaStr:K.lambdaSnc,D=K.Dfree/(lam*lam),k=(str?K.vmaxStr/K.kmStr:K.kSnc)*dat+K.kNs;return q/602.2/(alpha*Math.pow(4*Math.PI*D*t,1.5))*Math.exp(-r*r/(4*D*t)-k*t);}
 // Spike-resolved view: membrane potential and the striatal extracellular pool at 1 ms, vesicular store held at v.
@@ -314,5 +324,5 @@ export function simulateSlow(params={},cfg={},options={}){
   const end=schedule==='constant'?total:Math.min(...[3600,21600,25200,total].filter(x=>x>t+1e-8));
   const stepDt=Math.min(dt,total-t,end-t);step(geom,s,{...p,load},stepDt,t,w,null,true);t=Math.min(total,t+stepDt);
  }
- return {params:p,cfg:{hours,schedule},series,final:series.at(-1),dt,method:'Three regional volumes; mean firing; uncalibrated kinetics'};
+ return {params:p,cfg:{hours,schedule},series,final:series.at(-1),dt,method:'Three regional volumes; mean firing; '+(p.calibrated?'VMAT2, MAO, ALDH and autoxidation rates calibrated, damage rates uncalibrated':'uncalibrated kinetics')};
 }
