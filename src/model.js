@@ -38,8 +38,8 @@ export const L={atpPerDA:.8,atpPerDAT:2/3,atpPerCa:1,atpPerGSH:2,hLeak:.5,caSpik
 // vmat, mao, aldh multiply the reference rate constants; ox scales the illustrative 1e-3 /s autoxidation constant; seed only starts the pre-equilibration near steady state.
 export const C={...calibration.fit};
 const C1={vmat:1,mao:1,aldh:1,ox:1};
-// Upper bound on dopamine oxidation (p.oxBound, only with p.calibrated): the multiple of the calibrated oxidation flux that would build neuromelanin
-// at the upper measured rate if every oxidized dopamine molecule became pigment. The buffer-chemistry constant in C.ox is the lower bound.
+// Neuromelanin-implied dopamine oxidation (p.oxBound, only with p.calibrated): the multiple of the calibrated oxidation flux that would build neuromelanin
+// at the upper measured rate if every oxidized dopamine molecule became pigment. It is the least oxidation that accounts for the pigment, not a ceiling; the buffer-chemistry constant in C.ox is lower still.
 export const OX_BOUND=calibration.nmFlux[1]/calibration.after.oxFlux;
 const CB={...C,ox:C.ox*OX_BOUND};
 export const cal=(p)=>p.calibrated?(p.oxBound?CB:C):C1;

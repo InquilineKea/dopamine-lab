@@ -5,7 +5,7 @@ import {fork} from 'node:child_process';import {writeFileSync} from 'node:fs';im
 import {one} from './p187s-sweep.mjs';
 export const MULT=[1e-4,.01,4];
 // Damage-yield checks (5th argument 'yields'): each yield alone at both ends of the shown range, then the corner where the mutant matters most.
-// Oxidation at the neuromelanin upper bound (5th argument 'nm'), calibrated only: alone, and where the mutant matters most.
+// Oxidation at the neuromelanin-implied rate (5th argument 'nm'), calibrated only: alone, and where the mutant matters most.
 export const NM=[{oxBound:1},{oxBound:1,dopalAdduct:1e-4,peroxideDamage:.01}];
 export const YIELDS=[{quinoneAdduct:.1},{quinoneAdduct:100},{peroxideDamage:.01},{peroxideDamage:100},{dopalAdduct:1e-4,quinoneAdduct:10,peroxideDamage:.01}];
 if(process.argv[1]===fileURLToPath(import.meta.url)){

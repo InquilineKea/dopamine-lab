@@ -43,7 +43,7 @@ export function sinkShares(run,region='all'){
  return {q:k.qp/(k.qg+k.qy+k.qa+k.qp+k.qc+nq),h:hd/(1.5*v.nad+.4*v.g/2000+.1+hd)};
 }
 const sat=(y,s)=>y/(1+s*(y-1));
-// ox multiplies dopamine oxidation (calibrated runs only: 1 = buffer-chemistry lower bound, OX_BOUND = neuromelanin upper bound). Quinone is far below
+// ox multiplies dopamine oxidation (calibrated runs only: 1 = buffer chemistry, OX_BOUND = neuromelanin-implied rate). Quinone is far below
 // its sinks' capacity in these runs, so quinone adducts scale in proportion; the peroxide made by autoxidation is neglected.
 export {OX_BOUND};
 export function rescaleYields(run,{m=1,yq=1,yh=1,ox=1},calibrated,region='all'){
