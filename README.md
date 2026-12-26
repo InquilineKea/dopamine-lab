@@ -1,5 +1,12 @@
 # Dopamine lab
 
+**Preliminary, AI-assisted work; not peer reviewed.** The model, the tests and
+this README were written by the Devin coding agent between 2026-12-13 and
+2026-12-26; every commit that carries content is the agent's. The human
+contribution was the specification and the choice of published anchors. The 25
+numerical tests are the agent's own checks, not independent validation, and the
+scientific scope below is the honest limit of the work.
+
 Interactive reaction–diffusion workbench inspired by the Rapamycin News discussion:
 https://www.rapamycin.news/t/5938/33
 
@@ -24,7 +31,7 @@ npm run build
 npm run preview -- --port 4173
 ```
 
-Tests: `npm test` (about two minutes). No backend, accounts, analytics, or remote data fetching.
+Tests: `npm test` (about five minutes). No backend, accounts, analytics, or remote data fetching.
 
 ## What is implemented
 
@@ -74,7 +81,11 @@ Twenty-seven tests (`npm test`, about five minutes; output in `test-results.txt`
 - `src/main.jsx`: workbench and documentation.
 - `src/sources.js`: citations, parameters and intervention mapping.
 - `src/model.test.js`: numerical tests.
-- `vendor/devin-ds-kit.tgz`: bundled UI kit dependency.
+- `vendor/devin-ds-kit.tgz`: bundled UI kit dependency, installed by `npm ci` as
+  `@devin/ds-kit`. It is a pre-bundled React component library with no published
+  source, so it cannot be rebuilt from source. [vendor/README.md](vendor/README.md)
+  inventories it: hash, file list, exports, and what was and was not checked. The
+  model and its tests do not import it.
 
 Model output uses µM equivalents for protein damage; it does not quantify specific damaged proteins, axon loss, human neurons, or clinical risk. Source code is supplied for inspection and extension.
 
