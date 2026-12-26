@@ -105,10 +105,10 @@ export function signaling({type='d1',input='pair',delay=.6,duration=130,train,re
 
 // Readout for a paired protocol: acute kinase contrast against two controls, and what is left of the postsynaptic AMPA change 10 and 30 min after
 // the last burst. Controls: the same cortical input under pacemaker firing, and the same firing without cortical input.
-// The firing pattern ends with the protocol so that the tail is a true post-burst window.
+// The selected firing ends with the sidebar challenge, or with the protocol if that is shorter, so that the tail is a true post-burst window.
 export function readout({minutes=[10,30],...args}){
- const dur=args.duration||130,run=o=>signaling({...args,...o,p:{...args.p,...(o.p||{}),duration:dur},consolidate:true,tail:60*Math.max(...minutes),record:1});
- const sum=r=>({pkaPeak:r.peak.pka,pkaMean:r.mean.pka,ckPeak:r.peak.act,ckMean:r.mean.act,end:r.end.post,tag:r.end.tag,
+ const dur=args.duration||130,run=o=>signaling({...args,...o,p:{...args.p,...(o.p||{}),duration:Math.min(args.p.duration,dur)},consolidate:true,tail:60*Math.max(...minutes),record:1});
+ const sum=r=>({pkaPeak:r.peak.pka,pkaMean:r.mean.pka,ckPeak:r.peak.act,ckMean:r.mean.act,end:r.end.post,endStable:r.end.stable,tag:r.end.tag,
   at:minutes.map(m=>{const a=r.after.find(x=>x.t>=60*m-1e-6);return {minutes:m,post:a.post,stable:a.stable};}),after:r.after,
   retained:minutes.map(m=>{const a=r.after.find(x=>x.t>=60*m-1e-6);return Math.abs(r.end.post-1)>1e-3?(a.post-1)/(r.end.post-1):NaN;})});
  const test=sum(run({})),pace=sum(run({train:args.rest||args.train,p:{firing:'tonic'}})),noGlu=sum(run({input:'none'})),ratio=(a,b)=>b>0?a/b:NaN;

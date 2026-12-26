@@ -325,6 +325,9 @@ test('postsynaptic readout: kinase contrast and AMPA left 10 and 30 min after th
  assert.ok(Math.abs(b.test.at[1].post-b.test.at[1].stable)<.02);assert.ok(t.test.end<.9&&t.test.at[1].post>.95);
  // No cortical input: nothing induced, nothing left.
  assert.ok(Math.abs(b.noGlu.end-1)<.01&&Math.abs(b.noGlu.at[1].post-1)<.01);
+ // Means are over every step: 1 Hz spikes alone leave CaMKII almost inactive on average, and a challenge shorter than the protocol ends the bursts with it.
+ const post=readout({...args('burst'),input:'post'});assert.ok(post.test.ckMean<.02,`${post.test.ckMean}`);
+ const short=readout({...args('burst'),p:{...defaults,firing:'burst',duration:5}});assert.ok(Math.abs(short.contrast.pkaFiring-1)<.2&&short.test.end<1);
  // The layer is optional: the default call is unchanged and has no tail.
  const plain=signaling({...args('burst'),record:1});assert.equal(plain.after.length,0);assert.equal(plain.end.stable,1);
 });
