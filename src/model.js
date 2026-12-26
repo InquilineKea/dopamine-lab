@@ -29,7 +29,7 @@ export const U={atpPool:2500,headroom:4,grad0:.8,pumpRate:.6,gradLeak:.05,gradUs
 // Stoichiometric ledger (optional, p.ledger). ATP prices, in ATP per molecule: VMAT2 exchanges 2 H⁺ per dopamine and the V-ATPase pumps about 2.5 H⁺ per ATP
 // (0.8 per dopamine loaded); DAT cotransports 2 Na⁺ per dopamine and the Na⁺/K⁺-ATPase extrudes 3 Na⁺ per ATP (0.67); the plasma-membrane Ca²⁺ pump uses 1 per Ca²⁺;
 // glutathione synthesis uses 2 per GSH. ASSUMED magnitudes: vesicular proton leak costs hLeak × the resting loading cost per unit VMAT2 capacity; total Ca²⁺ entry
-// per spike caSpike (µM); maintenance cost maint (µM ATP/s) per 1× of extra expressed capacity; GSSG reduction constant kGR (s⁻¹); the cysteine-limited ceiling of
+// per spike caSpike (µM), which in the unified cell is scaled by each compartment's mean Ca²⁺ (proportional to its L-type influx, so it continues when the cell is silenced); maintenance cost maint (µM ATP/s) per 1× of extra expressed capacity; GSSG reduction constant kGR (s⁻¹); the cysteine-limited ceiling of
 // de novo GSH synthesis jCys (µM/s) and its feedback constant kSyn (s⁻¹).
 export const L={atpPerDA:.8,atpPerDAT:2/3,atpPerCa:1,atpPerGSH:2,hLeak:.5,caSpike:1,maint:.5,kGR:.5,jCys:.1,kSyn:.001};
 export const coupled=(geom,p)=>!!geom.sec&&p.membrane==='multi';
@@ -237,7 +237,8 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false){
    const lost=Math.max(0,2000*p.gsh-s.g[i]-2*s.gssg[i]);w.gs[i]=Math.min(L.jCys*p.jcys,L.kSyn*lost);
    const back=s.gssg[i]*(-Math.expm1(-dt*L.kGR*p.regen*w.gain[i]*s.nad[i]));s.gssg[i]-=back;w.gr[i]=recycle=back/dt;w.g0[i]=s.g[i];
    src[i]=w.gs[i]+2*w.gr[i];sink[i]=(w.qg[i]+w.ag[i]+2*w.hg[i])/Math.max(s.g[i],1e-12);
-   const aV=L.atpPerDA*(w.vm[i]+L.hLeak*p.vmat*(s.vm0[i]||w.vm[i])),aD=L.atpPerDAT*w.dat[i],aCa=L.atpPerCa*L.caSpike*(kk>=0?rest.rate*s.ca[i]:spikes/dt),aG=L.atpPerGSH*w.gs[i];
+   // The proton leak is what the V-ATPase must replace, so in two-pool mode it follows the pump and the gradient: none with the pump off.
+   const aV=L.atpPerDA*(w.vm[i]+L.hLeak*p.vmat*(s.vm0[i]||w.vm[i])*(two?p.vatpase*s.grad[i]/U.grad0:1)),aD=L.atpPerDAT*w.dat[i],aCa=L.atpPerCa*L.caSpike*(kk>=0?rest.rate*s.ca[i]:spikes/dt),aG=L.atpPerGSH*w.gs[i];
    const aM=L.maint*(['vmat','aldh','nqo','regen','gst','prx','gpx','cat'].reduce((a,k)=>a+Math.max(0,p[k]-1),0)+w.gain[i]-1);
    add('atpVmat',aV,i);add('atpDat',aD,i);add('atpCa',aCa,i);add('atpGsh',aG,i);add('atpMaint',aM,i);add('gshSynth',w.gs[i],i);add('gshRecycled',2*w.gr[i],i);
    demand=(aV+aD+aCa+aG+aM)/U.atpPool;
@@ -280,7 +281,7 @@ export function simulate(params={},options={}){
  const tr=train(p.firing,p.drive,p.membrane),base=train('tonic',0,p.membrane);
  return {params:p,series,frames,flux,final:series.at(-1),geom,dt,firing:{rate:tr.rate,atp:tr.atp,tonic:base.rate}};
 }
-export function reach(p=defaults){const g=p.gsh,D=K.Dfree*K.cyto*p.diffusion,Dh=fields.h.diff*p.diffusion*p.hDiff;return [{name:'Dopamine-o-quinone',D,k:Object.values(quinoneSinks(p,2000*g)).reduce((a,b)=>a+b,0)},{name:'Aminochrome',D,k:.2*p.nqo+.05*p.gst*g+.02*p.adduction+.001},{name:'DOPAL',D,k:.4*p.aldh+.001*p.adduction},{name:'Hydrogen peroxide',D:Dh,k:1.5*p.prx+.4*p.gpx*g+.1*p.cat+.001*p.iron*p.adduction}].map(x=>({...x,L:Math.sqrt(x.D/x.k),tau:1/x.k}));}
+export function reach(p=defaults){const g=p.gsh,D=K.Dfree*K.cyto*p.diffusion,Dh=fields.h.diff*p.diffusion*p.hDiff;return [{name:'Dopamine-o-quinone',D,k:Object.values(quinoneSinks(p,2000*g)).reduce((a,b)=>a+b,0)+(p.ledger?p.nqoQ*quinoneRates(p.ph).gsh*2000*p.nqo:0)},{name:'Aminochrome',D,k:.2*p.nqo+.05*p.gst*g+.02*p.adduction+.001},{name:'DOPAL',D,k:.4*p.aldh+.001*p.adduction},{name:'Hydrogen peroxide',D:Dh,k:1.5*p.prx+.4*p.gpx*g+.1*p.cat+.001*p.iron*p.adduction}].map(x=>({...x,L:Math.sqrt(x.D/x.k),tau:1/x.k}));}
 // Rice & Cragg (2008) Eq. 1: concentration after one quantum released at a point into tissue with volume fraction alpha and tortuosity lambda.
 export function quantal(r,t,region='str',dat=1,q=K.q){const str=region==='str',alpha=str?K.alphaStr:K.alphaSnc,lam=str?K.lambdaStr:K.lambdaSnc,D=K.Dfree/(lam*lam),k=(str?K.vmaxStr/K.kmStr:K.kSnc)*dat+K.kNs;return q/602.2/(alpha*Math.pow(4*Math.PI*D*t,1.5))*Math.exp(-r*r/(4*D*t)-k*t);}
 // Spike-resolved view: membrane potential and the striatal extracellular pool at 1 ms, vesicular store held at v.

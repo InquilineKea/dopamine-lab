@@ -133,9 +133,9 @@ The structure and the 0.6, 0.05, 0.8 and 0.75 values come from the VMAT2 lab of 
 | Item | Price | Basis |
 |---|---|---|
 | Vesicle loading | 0.8 ATP per dopamine | VMAT2 exchanges 2 H⁺ per dopamine; V-ATPase pumps about 2.5 H⁺ per ATP |
-| Vesicular proton leak | 0.5 × resting loading cost × VMAT2 multiplier | assumed |
+| Vesicular proton leak | 0.5 × resting loading cost × VMAT2 multiplier; in two-pool mode also × V-ATPase × gradient/0.8 | assumed |
 | DAT reuptake | 0.67 ATP per dopamine | 2 Na⁺ per dopamine; 3 Na⁺ per ATP |
-| Ca²⁺ clearance | 1 ATP per Ca²⁺; 1 µM total Ca²⁺ per spike (scaled by local Ca²⁺ in the unified cell) | stoichiometry of the plasma-membrane pump; entry assumed |
+| Ca²⁺ clearance | 1 ATP per Ca²⁺; 1 µM total Ca²⁺ per spike; in the unified cell scaled by each compartment's mean Ca²⁺, which is proportional to L-type influx and continues when the cell is silenced | stoichiometry of the plasma-membrane pump; entry assumed |
 | GSH synthesis | 2 ATP per GSH | GCL + GS |
 | Extra expression | 0.5 µM/s per 1× above baseline of VMAT2, ALDH, NQO1, GSH regeneration, GST, PRX, GPx, catalase, and of induced defenses | assumed |
 

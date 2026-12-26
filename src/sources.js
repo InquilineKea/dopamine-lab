@@ -54,7 +54,7 @@ export const parameters=[
  ['Diffusion in cytosol: GSH / H₂O₂','163 / 386 µm²/s','GSH scaled from dopamine by mass^(−1/3); H₂O₂ from a free-solution value near 1430 µm²/s × 0.27. Neither was checked against a primary source in this build'],
  ['Diffusion in extracellular space','D* = 763/λ² = 322 (striatum), 306 (SNc) µm²/s','Rice & Cragg 2008 Table 1'],
  ['Density multipliers','soma 0.3, dendrite 0.15, axon 0.35, bouton 1','Illustrative scaling of VMAT and synthesis'],
- ['GSH pool / regeneration','2000 µM × GSH / 0.01 s⁻¹ × regen × NADPH','Illustrative pool and lumped synthesis/recycling; GSSG not explicit'],
+ ['GSH pool / regeneration','2000 µM × GSH / 0.01 s⁻¹ × regen × NADPH','Illustrative pool and lumped synthesis/recycling; GSSG not explicit. With the stoichiometric ledger on this is replaced by explicit GSSG, permanent loss to conjugation and capped de novo synthesis (assumed 0.1 µM/s)'],
  ['Protein turnover','ln(2)/(6 hours) × turnover × ATP','Illustrative; degraded adducted proteins are replaced, not chemically un-adducted'],
  ['ATP / NADPH recovery','0.02 s⁻¹ × energy / 0.02 s⁻¹ × regen','Dimensionless phenomenological pools, not ATP/NADPH concentrations'],
  ['Optional injury feedback','VMAT divided by (1+B/10); ATP loss 0.005 B s⁻¹','Exploratory only; off by default, not fitted'],
