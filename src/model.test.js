@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
 import {spines} from './spines.js';
 import {simulateNigra,nigraGeometry} from './nigra.js';
-import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step} from './model.js';
+import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step,simulateSlow} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
 const relative=(a,b)=>Math.abs(a-b)/Math.max(Math.abs(b),1e-12);
 test('finite-volume tree diffusion conserves total amount and nonnegativity',()=>{
@@ -233,4 +233,9 @@ test('two-pool leakage and release exactly account for the change in stored dopa
   assert.ok(w.rel.some(x=>x>0));
   for(let i=0;i<geom.n;i++)assert.ok(Math.abs(before[i]+dt*w.vm[i]-s.v[i]-dt*(w.leak[i]+w.rel[i]))<1e-10,'store loss must reach either cytosol or extracellular pool');
  }
+});
+test('proton gradient is stable at the 5 s step of the hours-to-days solver',()=>{
+ const q={vesicle:'two',vatpase:.05,vmat:3},coarse=simulateSlow(q,{hours:1},{dt:5}),fine=simulateSlow(q,{hours:1},{dt:.25}),tail=coarse.series.slice(-50).map(x=>x.grad);
+ assert.ok(Math.min(...tail)>.9*Math.max(...tail),'no alternation between zero and a finite gradient');
+ assert.ok(relative(coarse.final.grad,fine.final.grad)<.02&&relative(coarse.final.b,fine.final.b)<.05);
 });

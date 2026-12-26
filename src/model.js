@@ -178,7 +178,9 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false){
  for(let i=0;i<n;i++){
   for(const k of ['vm','ma','ox'])w[k][i]*=s.c[i];
   s.v[i]+=dt*w.vm[i];
-  if(two){const pr=U.pumpRate*p.vatpase*s.atp[i]/(s.a0[i]||1);s.grad[i]=Math.max(0,(s.grad[i]+dt*(pr-U.gradUse*w.vm[i]/(s.vm0[i]||1)))/(1+dt*(pr+U.gradLeak)));}
+  if(two){const pr=U.pumpRate*p.vatpase*s.atp[i]/(s.a0[i]||1);
+   // Loading is proportional to the gradient, so its proton use is taken implicitly; an explicit term oscillates at the 5 s step of the slow solver.
+   const use=s.grad[i]>0?U.gradUse*w.vm[i]/(s.vm0[i]||1)/s.grad[i]:0;s.grad[i]=(s.grad[i]+dt*pr)/(1+dt*(pr+U.gradLeak+use));}
   add('synthesis',w.synth[i],i);add('vmat',w.vm[i],i);add('mao',w.ma[i],i);add('oxidation',w.ox[i],i);cyc('vmat',w.vm[i],i);cyc('mao',w.ma[i],i);cyc('oxidation',w.ox[i],i);
   const k=quinoneSinks(p,s.g[i],w.kq);k.qg*=w.phaseG[i];k.qp*=w.phaseP[i];w.qg[i]=k.qg;w.qy[i]=k.qy;w.qa[i]=k.qa;w.qp[i]=k.qp;w.qc[i]=k.qc;
   src[i]=w.ox[i]+w.enzyme[i];sink[i]=k.qg+k.qy+k.qa+k.qp+k.qc;
