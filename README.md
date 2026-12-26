@@ -144,7 +144,9 @@ The **Extracellular tissue (3-D)** tab solves dopamine in a 20 µm periodic cube
 
 **Specificity.** A glutamate tag gives a spine an eligibility that decays with 1 s. ΔW is the eligibility-weighted rise of D1 occupancy. The target spine is 0.2 to 1 µm from one release site; off-target tagged spines are 2, 4 and 8 µm from it; an untagged neighbour has no eligibility and so ΔW = 0 by construction (its D1 rise is reported instead). S = ΔW(target) − max(0, worst off-target). The tab also reports the DAT screening length, the 99.5th/50th percentile concentration ratio, D1 and D2 radii of one release, and S per molecule and per ATP.
 
-Not done: this cube is not coupled to the neuron of the other tabs (no vesicle depletion, no return of dopamine to the cytosol), so damage per unit specificity is not available and S per ATP is proportional to S per molecule. ΔW is not the kinase model of the Signaling tab.
+**Link to the neuron (one way, optional).** With "Take release from the neuron in the sidebar" on, the worker reruns the neuron model at each DAT level (`fromNeuron()` in `src/tissue.js`) and passes to the cube: bouton vesicle content at the end of the challenge relative to the reference neuron (scales molecules per release), the release-probability multiplier, DAT capacity and the firing rate. The table then adds the neuron's bouton damage relative to reference, `S / damage ratio`, and, with the ledger on, ATP spent relative to reference. The damage is an uncalibrated model equivalent, so this ranks settings and is not a measured cost.
+
+Not done: dopamine taken up in the cube is not fed back into the neuron (the neuron keeps its own extracellular compartment), the burst in the cube is set by the tab's controls and not by the neuron's firing pattern, and ΔW is not the kinase model of the Signaling tab.
 
 ## Stoichiometric ATP and thiol ledger (optional)
 
