@@ -39,6 +39,7 @@ export const parameters=[
  ['Non-DAT extracellular loss','0.007 s⁻¹ × e','Rice & Cragg 2008 Table 1'],
  ['Action potentials','Kuznetsova 2010 conductances, one compartment; pacemaker about 2.2 Hz, in doublets','Published kinetics; reduction to one compartment is ours'],
  ['Action potentials, 150 compartments (optional)','Meza 2018 reconstruction, 1 µF/cm², 150 Ω·cm; pacemaker about 4.1 Hz; D2-autoreceptor feedback','Measured morphology; effective channels from sampledopamineneuron, not fitted to recordings; no depolarization block'],
+ ['Action potentials, 150 compartments fitted to Dufour 2014 (optional)','Same reconstruction; channel densities and kinetics fitted to rat SNc group means (Dufour et al. 2014) with the A-type K⁺ and SK forms of Meza et al. 2018; pacemaker about 1.26 Hz','Rat means on a mouse cell; time constant and rebound delay too short; some fitted values implausible; not valid above about 1 µA/cm²'],
  ['Dopamine synthesis','0.00758 µM/s (27.3 µM/h) × density × load × 1.53/(1+c/5)','Best 2009 steady-state flux; feedback form illustrative'],
  ['MAO / dopamine oxidation','0.00278 s⁻¹ (10 /h) × MAO / 0.001 s⁻¹ × iron × oxidation','MAO from Best 2009 steady state; oxidation rate illustrative'],
  ['DAQ cyclization','0.15 s⁻¹ at pH 7.4, scaled by the free-amine fraction (pKa 9.6, assumed)','Tse et al. 1976, as used in da-detox-qc'],
