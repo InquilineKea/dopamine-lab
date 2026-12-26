@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
 import {spines} from './spines.js';
 import {simulateNigra,nigraGeometry} from './nigra.js';
-import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U} from './model.js';
+import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
 const relative=(a,b)=>Math.abs(a-b)/Math.max(Math.abs(b),1e-12);
 test('finite-volume tree diffusion conserves total amount and nonnegativity',()=>{
@@ -223,4 +223,14 @@ test('unified cell and two-pool vesicles: mapping, local profiles, resting equiv
  const low=simulate({vesicle:'two',vmat:.2},o);assert.ok(low.final.c>two.final.c&&low.final.v<two.final.v&&low.final.b<simulate({vmat:.2},o).final.b,'a partly empty store loads faster than in the one-pool model');
  for(const r of [off,slow,low,fast])for(const m of r.series)for(const x of Object.values(m))assert.ok(Number.isFinite(x)&&x>=0);
  console.log('Two-pool damage ratio to reference: VMAT2 0.2x',low.final.b/two.final.b,'(one pool',simulate({vmat:.2},o).final.b/one.final.b,') V-ATPase off',off.final.b/two.final.b);
+});
+
+test('two-pool leakage and release exactly account for the change in stored dopamine',()=>{
+ const geom=geometry(8),p={...defaults,vesicle:'two',release:3,leak:8};
+ for(const dt of [.25,5]){
+  const s=initialState(geom,.25,p),w=workspace(geom.n),before=s.v.slice();
+  step(geom,s,p,dt,0,w,null,true);
+  assert.ok(w.rel.some(x=>x>0));
+  for(let i=0;i<geom.n;i++)assert.ok(Math.abs(before[i]+dt*w.vm[i]-s.v[i]-dt*(w.leak[i]+w.rel[i]))<1e-10,'store loss must reach either cytosol or extracellular pool');
+ }
 });

@@ -150,9 +150,10 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false){
    // Release draws only on the releasable pool (6× the per-spike fraction of the whole store, so resting release is unchanged); the reserve refills it.
    const r6=re/U.ready,vr0=U.ready*s.v0[i],cap=vr0/U.fill0,res0=s.v0[i]-vr0;
    let ready=s.vr[i]/(1+dt*le),reserve=Math.max(0,s.v[i]-s.vr[i])/(1+dt*le);
+   w.leak[i]=le*(ready+reserve);
    const gone=Math.min(ready,r6/(1+re)*ready);ready-=gone;w.rel[i]=gone/dt;
    const out0=(K.fRel*rest.rate*geom.rel[i]/U.ready+.011111111)*vr0,move=Math.min(reserve,dt*out0*p.refill*(res0>0?reserve/res0:0)*Math.max(0,1-ready/cap)/(1-U.fill0));
-   ready+=move;reserve-=move;s.vr[i]=ready;s.v[i]=ready+reserve;w.leak[i]=le*s.v[i];
+   ready+=move;reserve-=move;s.vr[i]=ready;s.v[i]=ready+reserve;
   }else{s.v[i]/=1+dt*le+re;w.leak[i]=le*s.v[i];w.rel[i]=re*s.v[i]/dt;}
   released[zone[i]]+=w.rel[i]*volume[i];
  }
