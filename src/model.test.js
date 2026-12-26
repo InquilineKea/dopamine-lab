@@ -451,3 +451,15 @@ test('Dufour-fitted channel set: slow regular pacemaking, burst, silencing, axon
  assert.ok(simulateNigra({duration:6000,d2:0,params:NIGRA_DUFOUR}).rate>1.5*tonic.rate);
  const a=simulate({membrane:'dufour'},{frames:false});assert.ok(relative(a.firing.rate,tonic.rate)<1e-12&&Number.isFinite(a.final.e));
 });
+
+test('damage yields are inert at 1, act on their own route, and the rescaled P187S ranges match full runs',async()=>{
+ const {readFileSync}=await import('node:fs'),P=await import('./p187s.js'),{simulate,defaults}=await import('./model.js');
+ const run=x=>simulate({...defaults,extended:1,ledger:1,recovery:0,duration:120,...x}).final,a=run({}),b=run({quinoneAdduct:1,peroxideDamage:1}),q=run({quinoneAdduct:10}),h=run({peroxideDamage:10});
+ for(const k of Object.keys(a))if(typeof a[k]==='number')assert.equal(a[k],b[k]);
+ assert.ok(q.bq>5*a.bq&&q.bq<10*a.bq&&Math.abs(q.bl/a.bl-1)<.05);assert.ok(h.bh>9*a.bh&&h.bh<=10.001*a.bh&&Math.abs(h.bq/a.bq-1)<.01);
+ const ck=JSON.parse(readFileSync(new URL('./p187s-yield-check.json',import.meta.url)));assert.equal(ck.runs.length,40);
+ for(const cal of [true,false]){const d=JSON.parse(readFileSync(new URL(cal?'./p187s-cal.json':'./p187s.json',import.meta.url))),rs=ck.runs.filter(r=>!!r.cal===cal),est=r=>P.rescaleYields(P.pick(d,{combo:r.combo,q:r.q,f:r.f}),{m:r.m,yq:r.yq,yh:r.yh},cal).b;
+  for(const r of rs){assert.ok(Math.abs(est(r)/r.final.all.b-1)<(cal?.02:.14));if(r.f===1)continue;const w=rs.find(x=>x.f===1&&x.m===r.m&&x.yq===r.yq&&x.yh===r.yh&&x.combo.join()===r.combo.join());assert.ok(Math.abs(est(r)/est(w)-r.final.all.b/w.final.all.b)<.02);}
+  const base=P.yieldRanges(d,1).find(r=>r.yh===1).cells.find(c=>c.yq===1),old=P.ranges(d).find(r=>r.m===1).ratio;assert.ok(Math.abs(base.max-Math.max(...old.map(x=>x.max)))<1e-9);
+  if(cal){assert.ok(Math.max(...P.yieldRanges(d,1).flatMap(r=>r.cells.map(c=>c.max)))<1.001);assert.ok(Math.max(...P.yieldRanges(d,0).flatMap(r=>r.cells.map(c=>c.max)))>1.3);}}
+});

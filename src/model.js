@@ -6,7 +6,7 @@ import {calibration} from './calibrationFit.js';
 // Membrane model that produces the spikes: 'one' = one-compartment Kuznetsova reduction, 'multi' = 150-compartment reconstructed SNc neuron (nigra.js). 'dufour' = the same neuron with the channel set fitted to Dufour et al. 2014.
 export const isMulti=k=>k==='multi'||k==='dufour';
 const membrane=k=>isMulti(k)?o=>simulateNigra({...o,profile:true,params:k==='dufour'?NIGRA_DUFOUR:undefined}):simulateDA;
-export const defaults = {...redoxDefaults,load:1, release:1, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, dopalAdduct:1, dopalHold:0, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
+export const defaults = {...redoxDefaults,load:1, release:1, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, dopalAdduct:1, dopalHold:0, quinoneAdduct:1, peroxideDamage:1, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
 export const fields = {
  ...redoxFields,
  c:{label:'Cytosolic dopamine',unit:'µM',diff:206}, v:{label:'Vesicular dopamine',unit:'µM equivalent',diff:0},
@@ -198,7 +198,7 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
    // Loading is proportional to the gradient, so its proton use is taken implicitly; an explicit term oscillates at the 5 s step of the slow solver.
    const use=s.grad[i]>0?U.gradUse*w.vm[i]/(s.vm0[i]||1)/s.grad[i]:0;s.grad[i]=(s.grad[i]+dt*pr)/(1+dt*(pr+U.gradLeak+use));w.pf[i]=pr*(1-s.grad[i]);}
   add('synthesis',w.synth[i],i);add('vmat',w.vm[i],i);add('mao',w.ma[i],i);add('oxidation',w.ox[i],i);cyc('vmat',w.vm[i],i);cyc('mao',w.ma[i],i);cyc('oxidation',w.ox[i],i);
-  const k=quinoneSinks(p,s.g[i],w.kq);k.qg*=w.phaseG[i];k.qp*=w.phaseP[i];w.qg[i]=k.qg;w.qy[i]=k.qy;w.qa[i]=k.qa;w.qp[i]=k.qp;w.qc[i]=k.qc;
+  const k=quinoneSinks(p,s.g[i],w.kq);k.qg*=w.phaseG[i];k.qp*=w.phaseP[i]*p.quinoneAdduct;w.qg[i]=k.qg;w.qy[i]=k.qy;w.qa[i]=k.qa;w.qp[i]=k.qp;w.qc[i]=k.qc;
   // Ledger: optional two-electron reduction of the quinone back to dopamine by NQO1, as a multiple of the GSH conjugation rate at 2 mM GSH. Hypothetical: NQO1's established substrate is aminochrome.
   w.qn[i]=led?p.nqoQ*w.kq.gsh*2000*p.nqo*w.gain[i]*s.nad[i]:0;
   src[i]=w.ox[i]+w.enzyme[i];sink[i]=k.qg+k.qy+k.qa+k.qp+k.qc+w.qn[i];
@@ -208,7 +208,7 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
   for(const k of ['qg','qy','qa','qp','qc','qn'])w[k][i]*=s.q[i];
   s.c[i]+=dt*(w.qa[i]+w.qn[i]);add('qNQO1',w.qn[i],i);
   add('qGSH',w.qg[i],i);add('qCys',w.qy[i],i);add('qAscorbate',w.qa[i],i);add('qAdduct',w.qp[i],i);add('cyclization',w.qc[i],i);
-  w.an[i]=.2*p.nqo*w.gain[i]*s.nad[i]/(1+s.a[i]);w.ag[i]=.05*p.gst*w.gain[i]*s.g[i]/2000;w.ap[i]=.02*p.adduction;w.ar[i]=.001;
+  w.an[i]=.2*p.nqo*w.gain[i]*s.nad[i]/(1+s.a[i]);w.ag[i]=.05*p.gst*w.gain[i]*s.g[i]/2000;w.ap[i]=.02*p.adduction*p.quinoneAdduct;w.ar[i]=.001;
   src[i]=w.qc[i];sink[i]=w.an[i]+w.ag[i]+w.ap[i]+w.ar[i];
  }
  solve('a',fields.a.diff);
@@ -224,7 +224,7 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
  solve('l',fields.l.diff);
  for(let i=0;i<n;i++){
   w.al[i]*=s.l[i];w.lp[i]*=s.l[i];add('aldh',w.al[i],i);add('lAdduct',w.lp[i],i);
-  w.hp[i]=1.5*p.prx*w.gain[i]*s.nad[i];w.hg[i]=.4*p.gpx*w.gain[i]*s.g[i]/2000;w.hc[i]=.1*p.cat;w.hd[i]=R.fenton*w.fe[i]*p.adduction;
+  w.hp[i]=1.5*p.prx*w.gain[i]*s.nad[i];w.hg[i]=.4*p.gpx*w.gain[i]*s.g[i]/2000;w.hc[i]=.1*p.cat;w.hd[i]=R.fenton*w.fe[i]*p.adduction*p.peroxideDamage;
   // Unified cell: mitochondrial peroxide output follows the local Ca²⁺ signal relative to the pacemaking soma (direction: Guzman et al. 2010; gain assumed).
   const mito=(p.extended?R.mitoROS*p.mitoROS*(1+9*(1-s.mito[i])):.002*(1+4*(1-s.atp[i])))*(cp?Math.max(0,1+p.caMito*(s.ca[i]-1)):1);
   add('mitoPeroxide',mito,i);src[i]=w.ma[i]+w.ox[i]+.05*s.a[i]+mito;
