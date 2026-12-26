@@ -1,6 +1,7 @@
 import React from 'react';
 import {calibration as cal} from './calibrationFit.js';
 import {targets} from './calibration.js';
+const mult=x=>!Number.isFinite(x)?'—':x>=100?x.toFixed(0):x>=1e-4?+x.toPrecision(3)+'':x.toExponential(1);
 const sig=x=>!Number.isFinite(x)?'—':x===0?'0':Math.abs(x)>=100?x.toFixed(0):Math.abs(x)>=.01?+x.toPrecision(3)+'':x.toExponential(1).replace('e-','×10⁻').replace(/⁻(\d+)/,(_,d)=>'⁻'+[...d].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join(''));
 const range=a=>`${sig(a[0])} to ${sig(a[1])}`;
 const save=(name,body)=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([body],{type:'application/json'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
@@ -27,13 +28,13 @@ export function CalibrationTab({on,onToggle}){
  </div></section>
  <section className="panel"><div className="panel-heading"><div><h2>Fitted rates</h2><p>Multipliers on the default rate constants, applied only when calibrated rates are on</p></div></div><div className="inset">
   <div className="table-scroll"><table><thead><tr><th>Rate</th><th>Calibrated / default</th><th>Determined by</th></tr></thead><tbody>
-   {rates.map(([l,k,why])=><tr key={k}><td>{l}</td><td>×{sig(f[k])}</td><td>{why}</td></tr>)}
+   {rates.map(([l,k,why])=><tr key={k}><td>{l}</td><td>×{mult(f[k])}</td><td>{why}</td></tr>)}
   </tbody></table></div>
   <p className="note"><strong>What is and is not identified.</strong> Cytosolic dopamine alone fixes only a combination of VMAT2 uptake and MAO; the two are separated by the added constraint that the store keeps its reference size, which is a modelling choice. The cytosolic value is an upper bound, so VMAT2 uptake could be higher still. The autoxidation constant is bracketed, not known: the buffer value is a lower bound, and building neuromelanin at the measured rate would need {sig(cal.nmFlux[0]/a.oxFlux)} to {sig(cal.nmFlux[1]/a.oxFlux)} times the calibrated oxidation flux even if every oxidized dopamine became pigment. Iron-catalysed and enzymatic oxidation are the likely difference and are not calibrated.</p>
  </div></section>
  <section className="panel"><div className="panel-heading"><div><h2>What calibration does to the damage proxy</h2><p>Bouton mean after 600 s at rest, µM damage equivalents</p></div></div><div className="inset">
   <div className="table-scroll"><table><thead><tr><th>Route</th><th>Default rates</th><th>Calibrated rates</th><th>Calibrated / default</th></tr></thead><tbody>
-   {dmg.map(([k,l])=><tr key={k}><td>{l}</td><td>{sig(b.damage[k])}</td><td>{sig(a.damage[k])}</td><td>×{sig(a.damage[k]/b.damage[k])}</td></tr>)}
+   {dmg.map(([k,l])=><tr key={k}><td>{l}</td><td>{sig(b.damage[k])}</td><td>{sig(a.damage[k])}</td><td>×{mult(a.damage[k]/b.damage[k])}</td></tr>)}
   </tbody></table></div>
   <p className="note"><strong>The ranking of routes flips, and it rests on an unmeasured rate.</strong> Quinone adducts fall because cytosolic dopamine and its oxidation constant both fall. DOPAL adducts rise because matching the tissue DOPAL level needs ALDH clearance about {sig(1/f.aldh)} times slower, while the DOPAL-to-protein rate (0.001 s⁻¹) is still an assumption. No published measurement found so far constrains that rate, the quinone or peroxide damage yields, or the 6 h protein turnover. Earlier results, including the P187S sweep, were computed with the default rates and are unchanged.</p>
  </div></section></>;

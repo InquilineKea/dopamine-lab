@@ -324,5 +324,5 @@ export function simulateSlow(params={},cfg={},options={}){
   const end=schedule==='constant'?total:Math.min(...[3600,21600,25200,total].filter(x=>x>t+1e-8));
   const stepDt=Math.min(dt,total-t,end-t);step(geom,s,{...p,load},stepDt,t,w,null,true);t=Math.min(total,t+stepDt);
  }
- return {params:p,cfg:{hours,schedule},series,final:series.at(-1),dt,method:'Three regional volumes; mean firing; uncalibrated kinetics'};
+ return {params:p,cfg:{hours,schedule},series,final:series.at(-1),dt,method:'Three regional volumes; mean firing; '+(p.calibrated?'VMAT2, MAO, ALDH and autoxidation rates calibrated, damage rates uncalibrated':'uncalibrated kinetics')};
 }
