@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
+import {readout,signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
 import {spines} from './spines.js';
 import {simulateNigra,nigraGeometry} from './nigra.js';
 import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step,simulateSlow,L} from './model.js';
@@ -312,4 +312,19 @@ test('3-D tissue: hybrid near field matches free diffusion, conserves mass, and 
  assert.deepEqual(later.trace.filter(r=>r.t<.3),early.trace.filter(r=>r.t<.3));
  // A longer glutamate-to-burst delay leaves less eligibility for the same dopamine.
  assert.ok(experiment({trials:4,delay:1}).dwT[0]<e.dwT[0]);
+});
+
+test('postsynaptic readout: kinase contrast and AMPA left 10 and 30 min after the protocol',()=>{
+ const args=f=>({type:'d1',input:'pair',train:train(f,0),rest:train(),p:{...defaults,firing:f}}),b=readout(args('burst')),t=readout(args('tonic'));
+ console.log('D1 burst pairing: PKA and CaMKII contrast vs pacemaker',b.contrast.pkaFiring,b.contrast.ckFiring,'AMPA end / 10 min / 30 min',b.test.end,b.test.at[0].post,b.test.at[1].post,'pacemaker pairing',t.test.end,t.test.at[0].post,t.test.at[1].post);
+ // Burst pairing raises both kinases over pacemaker pairing and leaves AMPA above baseline after the decay window; it never falls below baseline.
+ assert.ok(b.contrast.pkaFiring>1.5&&b.contrast.ckFiring>1.5);assert.ok(Math.abs(t.contrast.pkaFiring-1)<1e-9);
+ assert.ok(b.test.end>b.test.at[0].post&&b.test.at[0].post>b.test.at[1].post&&b.test.at[1].post>1.1);assert.ok(b.test.after.every(x=>x.post>=1&&x.stable>=1&&x.stable<=x.post+1e-9));
+ assert.ok(b.test.retained[1]>0&&b.test.retained[1]<1);
+ // The labile part goes: 30 min later the weight is within 2% of its stable part, and a weakly tagged depression has mostly decayed.
+ assert.ok(Math.abs(b.test.at[1].post-b.test.at[1].stable)<.02);assert.ok(t.test.end<.9&&t.test.at[1].post>.95);
+ // No cortical input: nothing induced, nothing left.
+ assert.ok(Math.abs(b.noGlu.end-1)<.01&&Math.abs(b.noGlu.at[1].post-1)<.01);
+ // The layer is optional: the default call is unchanged and has no tail.
+ const plain=signaling({...args('burst'),record:1});assert.equal(plain.after.length,0);assert.equal(plain.end.stable,1);
 });
