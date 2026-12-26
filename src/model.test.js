@@ -363,3 +363,30 @@ test('calibrated preset reaches its published targets at rest and leaves the def
  const dopal=p=>reach({...defaults,...p}).find(x=>x.name==='DOPAL');
  assert.ok(relative(dopal({calibrated:1}).tau,1/(.4*C.aldh+.001))<1e-12&&dopal({calibrated:1}).tau>50*dopal({}).tau);
 });
+test('per-run regime diagnostics follow their definitions',async()=>{
+ const {diagnostics,diagnosticRow,VAR,regime}=await import('./diagnostics.js'),{screening,T}=await import('./tissue.js');
+ const go=q=>{const p={...defaults,...q,duration:30,recovery:10},r=simulate(p,{frames:false});r.electro=spikeWindow(p,r.series[0].v,r.series[0].e);return r;};
+ const r=go({}),d=diagnostics(r);
+ assert.ok(relative(d.lDAT,Math.sqrt(T.D*T.km/T.vmax))<1e-12&&relative(diagnostics(go({dat:.25})).lDAT,2*d.lDAT)<1e-12);
+ const e=r.electro.ecs.map(x=>x.e).sort((a,b)=>a-b);
+ assert.ok(d.peakToTonic>1&&relative(d.peakToTonic,e[Math.floor(.995*e.length)]/e[Math.floor(.5*e.length)])<1e-12);
+ // Damköhler number = k r² / D, and the length scale is r / √Da.
+ assert.ok(relative(d.DaAll,d.kAll*VAR.r**2/d.DQ)<1e-12&&relative(d.reachQ,VAR.r/Math.sqrt(d.DaAll))<1e-12);
+ assert.equal(d.DaNqo,0);
+ const n=diagnostics(go({ledger:1,nqoQ:1}));
+ assert.ok(n.DaNqo>0&&n.DaAll>d.DaAll);
+ // Less GSH means slower quinone removal.
+ assert.ok(diagnostics(go({gsh:.25})).DaAll<d.DaAll);
+ assert.ok(regime(.01).startsWith('well mixed')&&regime(100).startsWith('local')&&regime(NaN)==='not defined');
+ // GSH half time: interpolated when crossed, projected from the net loss rate when not, and absent with no net loss.
+ const fake=g=>diagnostics({...r,series:r.series.map((m,i)=>({...m,g:g(m.t,i)}))});
+ const x=fake(t=>100-2*t);
+ assert.ok(x.gshCrossed&&relative(x.tauGSH,25)<1e-9);
+ const y=fake(t=>100-.1*t);
+ assert.ok(!y.gshCrossed&&y.tauGSH===null&&relative(y.tauGSHProjected,500)<1e-9);
+ const z=fake(()=>100);
+ assert.ok(!z.gshCrossed&&z.tauGSHProjected===Infinity&&diagnosticRow({...r,series:r.series.map(m=>({...m,g:100}))}).tauGSHProjected===null);
+ assert.ok(d.atpNadir<=d.atpStart&&relative(d.dopalOverQuinone,d.dDopal/d.dQuinone)<1e-12);
+ // Without the spike window the ratio is absent, not an error.
+ assert.ok(Number.isNaN(diagnostics({...r,electro:undefined}).peakToTonic));
+});
