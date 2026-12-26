@@ -6,9 +6,21 @@
 // Units: mV, ms, pF, nS per pF, pA. Implicit (backward Euler) cable step of 0.1 ms with a tree solve; gates use exact relaxation fractions.
 import {nigraTrace} from './nigraTrace.js';
 const DT=.1,sig=z=>1/(1+Math.exp(-z)),rate=tau=>1-Math.exp(-DT/tau);
-const NT=2601,T={};for(const k of ['m','ais','h','hRate','k','kRate','a','b','bRate','l','hcn'])T[k]=new Float64Array(NT);
-for(let i=0;i<NT;i++){const v=i/10-140;T.m[i]=sig((v+32)/5.5);T.ais[i]=sig((v+38)/5.5);T.h[i]=sig(-(v+52)/5.8);T.hRate[i]=rate(.65+4.5*sig(-(v+42)/6));
- T.k[i]=sig((v+23)/7.5);T.kRate[i]=rate(1.25+3*sig(-(v+32)/8));T.a[i]=sig((v+43)/8);T.b[i]=sig(-(v+72)/6);T.bRate[i]=rate(18+42*sig(-(v+50)/8));T.l[i]=sig((v+38)/6);T.hcn[i]=sig(-(v+82)/7);}
+// Channel densities (nS/pF) and the kinetic settings that can be refitted. NIGRA_DEFAULT is the original uncalibrated set.
+export const NIGRA_DEFAULT={na:28,k:18,a:1.1,sk:.14,cal:.045,h:.025,leakNa:.021,leak:.034,eLeak:-67,girk:.027,naAx:90,kAx:38,kTau:1,hTau:1,hcnHalf:-82,hcnTau:150,aHalf:-43,bTau:1,caTau:95,skK:.015625,kin:0,aSlope:8,bHalf:-72,bSlope:6,bTau0:20,skN:3};
+// Channel set fitted (CMA-ES) to the P21–P23 group means of Dufour et al. 2014 (eLife 3:e04059, Table 1; rat SNc slices), using the A-type K⁺ and SK forms
+// of Meza et al. 2018 (ModelDB 235320: slowhh3.mod, newkca.mod) in place of the default ones (kin:1, skN:4). Membrane time constant and rebound delay stay short.
+export const NIGRA_DUFOUR={kin:1,skN:4,na:25.02,k:6.223,a:0.06443,sk:0.03001,cal:0.1327,h:0.06772,leakNa:0.001068,leak:0.001945,naAx:23.65,kAx:17.76,kTau:1.17,hTau:0.6676,hcnTau:3008.0,caTau:69.39,skK:0.01014,aSlope:59.3,bSlope:0.7054,bTau0:113.7,eLeak:-76.89,hcnHalf:-89.14,aHalf:-28.52,bHalf:-63.51};
+const NT=2601,tables=new Map();
+function table(P){
+ const key=[P.kTau,P.hTau,P.hcnHalf,P.hcnTau,P.aHalf,P.bTau,P.kin,P.aSlope,P.bHalf,P.bSlope,P.bTau0].join();let T=tables.get(key);if(T)return T;
+ T={};for(const k of ['m','ais','h','hRate','k','kRate','a','aRate','b','bRate','l','hcn'])T[k]=new Float64Array(NT);
+ for(let i=0;i<NT;i++){const v=i/10-140;T.m[i]=sig((v+32)/5.5);T.ais[i]=sig((v+38)/5.5);T.h[i]=sig(-(v+52)/5.8);T.hRate[i]=rate(P.hTau*(.65+4.5*sig(-(v+42)/6)));
+  T.k[i]=sig((v+23)/7.5);T.kRate[i]=rate(P.kTau*(1.25+3*sig(-(v+32)/8)));if(P.kin){T.a[i]=sig((v-P.aHalf)/P.aSlope);T.aRate[i]=rate(2*Math.exp(-(v+50)*(v+50)/550)+1.1);T.b[i]=sig(-(v-P.bHalf)/P.bSlope);T.bRate[i]=rate(P.bTau0);}
+  else{T.a[i]=sig((v-P.aHalf)/8);T.aRate[i]=.1175;T.b[i]=sig(-(v+72)/6);T.bRate[i]=rate(P.bTau*(18+42*sig(-(v+50)/8)));}T.l[i]=sig((v+38)/6);T.hcn[i]=sig(-(v-P.hcnHalf)/7);}
+ T.hcnRate=P.hcnTau===150?.00067:rate(P.hcnTau);
+ if(tables.size>64)tables.clear();tables.set(key,T);return T;
+}
 const idx=v=>Math.max(0,Math.min(NT-1,Math.round(1400+10*v)));
 let geometry;
 // Sections follow the traced paths; long paths are split at traced points after 70 µm (40 µm in the axon). Axial resistance and membrane area are integrated along each taper.
@@ -38,7 +50,8 @@ export function nigraGeometry(){
 // the distal axon compartment crosses −5 mV; soma holds the somatic crossings.
 // profile: also return, per compartment, the mean ATP needed to extrude Na⁺ entry (µM/s of that compartment's volume), mean Ca²⁺ signal (model units;
 // axonal compartments carry no Ca²⁺ channel and report 0) and the rate of upward −5 mV crossings (Hz).
-export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000,d2:d2gain=1,profile=false}={}){
+export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000,d2:d2gain=1,profile=false,params}={}){
+ const P=params?{...NIGRA_DEFAULT,...params}:NIGRA_DEFAULT,T=table(P);
  const G=nigraGeometry(),n=G.n,S=G.sections,F=()=>new Float64Array(n);
  const v=F().fill(-63),m=F(),h=F(),k=F(),a=F(),b=F(),l=F(),hc=F(),ca=F().fill(.12),g=F(),rhs=F(),last=F().fill(-1e4),gn=F(),gl=F(),cap=F(),link=F(),par=new Int32Array(n),ax=new Uint8Array(n);
  const i0=idx(-63);for(let i=0;i<n;i++){m[i]=T.m[i0];h[i]=T.h[i0];k[i]=T.k[i0];a[i]=T.a[i0];b[i]=T.b[i0];l[i]=T.l[i0];hc[i]=T.hcn[i0];cap[i]=S[i].cap;link[i]=S[i].link;par[i]=S[i].parent;ax[i]=S[i].branch>=58?1:0;}
@@ -47,21 +60,21 @@ export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000
  for(let j=0;j<steps;j++){
   const t=j*DT-warmup;
   if(j%10===0){localDA*=.995;d2+=(d2gain*localDA/(2+localDA)-d2)/140;}
-  const girk=.027*d2,leakNa=.021*(1-.25*d2),count=t>=0;
+  const girk=P.girk*d2,leakNa=P.leakNa*(1-.25*d2),count=t>=0;
   for(let i=0;i<n;i++){
    const x=idx(v[i]),vi=v[i],c=cap[i];
    m[i]+=((ax[i]?T.ais[x]:T.m[x])-m[i])*.7135;h[i]+=(T.h[x]-h[i])*T.hRate[x];k[i]+=(T.k[x]-k[i])*T.kRate[x];
    const k2=k[i]*k[i];
    if(ax[i]){
-    const na=90*m[i]*m[i]*m[i]*h[i],gK=38*k2*k2;
+    const na=P.naAx*m[i]*m[i]*m[i]*h[i],gK=P.kAx*k2*k2;
     gn[i]=c*na;
-    g[i]=c*(1/DT+.034+na+gK)+link[i];rhs[i]=c*(vi/DT-.034*67+55*na-90*gK);
+    g[i]=c*(1/DT+P.leak+na+gK)+link[i];rhs[i]=c*(vi/DT+P.leak*P.eLeak+55*na-90*gK);
    }else{
-    a[i]+=(T.a[x]-a[i])*.1175;b[i]+=(T.b[x]-b[i])*T.bRate[x];l[i]+=(T.l[x]-l[i])*.0645;hc[i]+=(T.hcn[x]-hc[i])*.00067;
-    const na=28*m[i]*m[i]*m[i]*h[i],c3=ca[i]*ca[i]*ca[i],gK=18*k2*k2+1.1*a[i]*a[i]*a[i]*b[i]+.14*c3/(.015625+c3)+girk,gca=.045*l[i]*l[i],ih=.025*hc[i];
+    a[i]+=(T.a[x]-a[i])*T.aRate[x];b[i]+=(T.b[x]-b[i])*T.bRate[x];l[i]+=(T.l[x]-l[i])*.0645;hc[i]+=(T.hcn[x]-hc[i])*T.hcnRate;
+    const na=P.na*m[i]*m[i]*m[i]*h[i],c3=P.skN===3?ca[i]*ca[i]*ca[i]:Math.pow(ca[i],P.skN),gK=P.k*k2*k2+P.a*a[i]*a[i]*a[i]*b[i]+P.sk*c3/(P.skK+c3)+girk,gca=P.cal*l[i]*l[i],ih=P.h*hc[i];
     gn[i]=c*na;gl[i]=c*leakNa;
-    ca[i]+=DT*(gca*(115-vi)*.019-ca[i]/95);
-    g[i]=c*(1/DT+.034+na+gK+gca+ih+leakNa)+link[i];rhs[i]=c*(vi/DT-.034*67+55*na-90*gK+115*gca-35*ih);
+    ca[i]+=DT*(gca*(115-vi)*.019-ca[i]/P.caTau);
+    g[i]=c*(1/DT+P.leak+na+gK+gca+ih+leakNa)+link[i];rhs[i]=c*(vi/DT+P.leak*P.eLeak+55*na-90*gK+115*gca-35*ih);
    }
   }
   rhs[0]+=(t>=0?protocol(t):0)*1e3*G.cap;
