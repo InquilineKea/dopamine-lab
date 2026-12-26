@@ -477,3 +477,19 @@ test('oxidation upper bound: off by default, needs calibrated rates, scales oxid
  for(const r of ck.runs){assert.ok(r.cal&&r.ox===1);assert.ok(Math.abs(est(r)/r.final.all.b-1)<.05);if(r.f===1)continue;const w=ck.runs.find(x=>x.f===1&&x.m===r.m&&x.yh===r.yh&&x.combo.join()===r.combo.join());assert.ok(Math.abs(est(r)/est(w)-r.final.all.b/w.final.all.b)<.03);}
  assert.ok(Math.max(...P.yieldRanges(data,1,'all',OX_BOUND).flatMap(r=>r.cells.map(c=>c.max)))<1.01,'upper bound, model DOPAL rate: mutant within 1%');
 });
+
+test('named conclusions: all hold on the stored runs; changing assumed rates fails the expected ones by name',async()=>{
+ const {readFileSync}=await import('node:fs'),{evaluate,CLAIMS}=await import('./claims.js'),{calibration}=await import('./calibrationFit.js'),j=f=>JSON.parse(readFileSync(new URL('./'+f,import.meta.url)));
+ const sets={def:j('p187s.json'),cal:j('p187s-cal.json'),checks:{yields:j('p187s-yield-check.json'),nm:j('p187s-nm-check.json')},calibration},failed=w=>evaluate(sets,w).filter(c=>!c.ok).map(c=>c.id);
+ assert.equal(new Set(CLAIMS.map(c=>c.id)).size,CLAIMS.length);
+ assert.deepEqual(failed({}),[],'a failing name here means a stated conclusion no longer matches the stored runs');
+ assert.deepEqual(failed({m:1,yq:1,yh:1,ox:1}),[]);
+ assert.deepEqual(failed({m:0,yh:.01}),['calibrated-mutant-invisible','calibrated-mutant-invisible-boutons','calibrated-dopal-dominates','calibrated-quinone-negligible','default-mutant-visible']);
+ assert.deepEqual(failed({yq:10}),['calibrated-quinone-negligible','quinone-routing-shift-calibrated','quinone-routing-shift-default'],'range claims check the lowest case too');
+ const lower={...sets,cal:{...sets.cal,runs:sets.cal.runs.map(r=>r.slow||r.f===1?r:{...r,final:Object.fromEntries(Object.entries(r.final).map(([k,v])=>[k,{...v,b:v.b*.9}]))})}};
+ assert.ok(evaluate(lower).filter(c=>!c.ok).map(c=>c.id).includes('calibrated-mutant-invisible'),'a decrease also breaks a no-effect claim');
+ assert.deepEqual(failed({m:.01}),['calibrated-dopal-dominates','calibrated-quinone-negligible','default-mutant-visible']);
+ const hi=evaluate(sets,{ox:38}),lo=evaluate(sets,{});assert.deepEqual(hi.filter(c=>c.fixed).map(c=>c.value),lo.filter(c=>c.fixed).map(c=>c.value),'conclusions about stored runs ignore what-if');
+ const broken={...sets,cal:{...sets.cal,runs:sets.cal.runs.map(r=>r.slow?r:{...r,final:Object.fromEntries(Object.entries(r.final).map(([k,v])=>[k,{...v,atp:1}]))})}};
+ assert.deepEqual(evaluate(broken).filter(c=>!c.ok).map(c=>c.id),['calibrated-atp-dip','atp-independent-of-damage-yields']);
+});
