@@ -1,0 +1,35 @@
+import React,{useState} from 'react';
+import {LineChart,Line,Legend,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer,ReferenceLine} from 'recharts';
+import data from './p187s.json';
+import {manifold} from './p187s.js';
+const colors=['#8fa3ad','#35c2b0','#e0a43a','#e36a5c','#7c8cf0','#b678d8','#d98a4a','#f04f7a'];
+const regions=[['all','Whole neuron'],['soma','Soma'],['dendrite','Dendrites'],['axon','Axon'],['bouton','Boutons']].filter(([k])=>k==='all'||data.runs.some(r=>!r.slow&&r.final[k]));
+const keys=[['b','Total protein damage proxy'],['bq','Quinone protein adducts'],['bh','Oxidative protein damage'],['gsx','GSH lost as exported conjugates'],['q','Dopamine-o-quinone']];
+const fmt=x=>Number.isFinite(x)?x.toFixed(x>=10?1:2):'—';
+const edge=b=>b.f?`f ≈ ${b.f.toFixed(2)}`:`none (at most ×${fmt(b.max)})`;
+const pickRun=(runs,q,f)=>runs.find(r=>r.combo.length===3&&r.q===q&&r.f===f);
+const save=(name,body)=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([body],{type:'application/json'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);};
+export function P187STab(){
+ const [q,setQ]=useState(1),[region,setRegion]=useState('all'),[key,setKey]=useState('b');
+ const hasSlow=data.runs.some(r=>r.slow),rows=manifold(data,{q,region,key}),slow=hasSlow&&['b'].includes(key)?manifold(data,{q,key,slow:true}):null;
+ const chart=data.fractions.map((f,k)=>Object.fromEntries([['f',f],...rows.map((r,j)=>['c'+j,r.points[k].ratio])]));
+ const tree=data.runs.filter(r=>!r.slow),worst=pickRun(tree,1,data.fractions[0]),wt=pickRun(tree,1,1),at=h=>{const k=worst.series.findIndex(m=>m.hour>=h);return worst.series[k].b/wt.series[k].b;};
+ const drift=`×${at(1).toFixed(2)} and ×${at(data.hours).toFixed(2)} at the worst-hit site, all stressors, f = ${data.fractions[0]}, rate 1×`;
+ const gdrop=(100*Math.max(...tree.map(r=>1-r.final.bouton.g/(2000*(r.combo.includes('gsh')?.5:1))))).toFixed(1),ndrop=(100*Math.max(...tree.map(r=>1-r.final.bouton.nad))).toFixed(1);
+ return <>
+ <section className="panel"><div className="panel-heading"><div><h2>NQO1 P187S: working-enzyme fraction × stressors</h2><p>Precomputed on the reconstructed-tree reaction–diffusion model · {data.neuron} · {data.nodes} volumes · {data.hours} h of burst firing per run</p></div><div className="toggle"><button onClick={()=>save('dopamine-lab-p187s-sweep.json',JSON.stringify(data))}>Export sweep</button></div></div><div className="inset">
+  <p className="warning">A sensitivity map, not a prediction. P187S is represented only as a lower fraction f of working NQO1 (f = 1 is wild type). Whether f matters at all depends on an unmeasured rate: NQO1 reducing dopamine-o-quinone. Its established substrate is aminochrome, which is under 0.01% of quinone fate in this model. Injury rates and pool sizes are uncalibrated, damage is in generated equivalents, and nothing here describes people who carry the variant.</p>
+  <div className="controls-row" style={{display:'flex',gap:16,flexWrap:'wrap',margin:'12px 0'}}>
+   <label>NQO1 rate on dopamine-o-quinone (assumed)<br/><select aria-label="NQO1 rate on dopamine-o-quinone" value={q} onChange={e=>setQ(+e.target.value)}>{data.nqoQ.map(v=><option key={v} value={v}>{v===0?'0 (aminochrome only; established substrate)':`${v}× the GSH route`}</option>)}</select></label>
+   <label>Region<br/><select aria-label="Region" value={region} onChange={e=>setRegion(e.target.value)}>{regions.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></label>
+   <label>Quantity at {data.hours} h<br/><select aria-label="Quantity" value={key} onChange={e=>setKey(e.target.value)}>{keys.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></label>
+  </div>
+  <div className="table-scroll"><table><thead><tr><th>Stressors</th><th>Wild type vs unstressed wild type</th>{data.fractions.map(f=><th key={f}>f = {f}</th>)}<th>Divergence boundary (10% above wild type)</th>{slow&&<th>Same boundary, three-volume model</th>}</tr></thead><tbody>
+   {rows.map((r,j)=><tr key={r.label}><td>{r.label}</td><td>×{fmt(r.stress)}</td>{r.points.map(p=><td key={p.f}>{Number.isFinite(p.ratio)?'×'+p.ratio.toFixed(3):'not run'}</td>)}<td>{edge(r.boundary)}</td>{slow&&<td>{edge(slow[j].boundary)}</td>}</tr>)}
+  </tbody></table></div>
+  <p className="caption">Columns f = … give the selected quantity relative to wild type under the same stressors. The boundary is the largest f at which it is 10% above wild type, interpolated in log f between sweep points; "none" means no swept fraction reaches 10%. {q===0?'With the quinone route off, only f = 0.02 and f = 1 were run on the tree.':''} Reactive iron at 3× is an assumed level.</p>
+  <p className="note"><strong>No tipping point in these runs.</strong> The mutant-to-wild-type ratio rises smoothly as f falls and is the same after 1 h as after {data.hours} h ({drift}). GSH stays within {gdrop}% of its starting level and NADPH within {ndrop}% in every run, so no pool collapses and nothing runs away; the "boundary" above is only where a smooth curve crosses 10%.</p>
+  <div style={{height:300,minWidth:0}} role="img" aria-label="Selected quantity relative to wild type against working NQO1 fraction"><ResponsiveContainer width="100%" height="100%"><LineChart data={chart} margin={{top:12,right:18,bottom:22,left:12}}><CartesianGrid stroke="var(--border)" strokeDasharray="3 3"/><XAxis dataKey="f" type="number" scale="log" domain={[data.fractions[0],1]} ticks={data.fractions} label={{value:'Working NQO1 fraction f (log scale)',position:'insideBottom',offset:-14}} tick={{fontSize:11}}/><YAxis domain={['auto','auto']} tickFormatter={v=>'×'+v.toFixed(2)} width={58} tick={{fontSize:11}}/><Tooltip formatter={v=>'×'+(+v).toFixed(3)} labelFormatter={v=>'f = '+v}/><Legend verticalAlign="top" wrapperStyle={{fontSize:10}}/><ReferenceLine y={1.1} stroke="var(--text-muted)" strokeDasharray="4 4"/>{rows.map((r,j)=><Line key={r.label} dataKey={'c'+j} name={r.label} stroke={colors[j]} dot={{r:2}} connectNulls isAnimationActive={false}/>)}</LineChart></ResponsiveContainer></div>
+  <p className="caption">Dashed line: 10% above wild type. {slow?`The three-volume column repeats the sweep with the hours-to-days model (soma, dendrite and bouton as well-mixed volumes, mean firing, bouton value), to show where dropping diffusion and individual spikes changes the answer.`:''}</p>
+ </div></section></>;
+}
