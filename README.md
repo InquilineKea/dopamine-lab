@@ -62,7 +62,7 @@ All scenarios begin from the same reference after 600 s of pacemaker pre-equilib
 
 Chemistry: backward Euler finite-volume tree solver, 0.25 s steps, lagged nonlinear sinks, sequential transfers, no nonnegative clipping. Extracellular pools: backward Euler with the saturable DAT term solved exactly. Membrane models: exponential Euler for gates, forward Euler for voltage, 0.02 ms (dopamine neuron) and 0.01 ms (MSN); one 20 s spike window is repeated.
 
-Twenty-five tests (`npm test`, about five minutes; output in `test-results.txt`) cover conservation, uniform states, positivity, reference reproducibility, pathway directions, route accounting, time and space convergence, pacemaking/bursting/depolarization block, MSN firing, tonic extracellular dopamine with release balanced by reuptake, and molecule conservation of the quantal kernel. These are numerical checks, not biological validation.
+Twenty-six tests (`npm test`, about five minutes; output in `test-results.txt`) cover conservation, uniform states, positivity, reference reproducibility, pathway directions, route accounting, time and space convergence, pacemaking/bursting/depolarization block, MSN firing, tonic extracellular dopamine with release balanced by reuptake, and molecule conservation of the quantal kernel. These are numerical checks, not biological validation.
 
 ## Structure
 
@@ -123,6 +123,27 @@ transfer = out_rest · refill · (reserve/reserve_rest) · (1 − ready/capacity
 ```
 
 The structure and the 0.6, 0.05, 0.8 and 0.75 values come from the VMAT2 lab of `sampledopamineneuron`, which labels them illustrative. They are rescaled here so the starting state equals the one-pool model. Consequences: V-ATPase off collapses the gradient (20 s time constant) and empties the stores; at 0.2× VMAT2 the partly emptied store loads faster, so damage rises less than in the one-pool model.
+
+## Stoichiometric ATP and thiol ledger (optional)
+
+`ledger:1`, off by default; with it off every earlier result is unchanged. It replaces two shortcuts of the base model: VMAT2 loading that costs almost no ATP, and a GSH pool that relaxes back to 2 mM whatever consumed it.
+
+**ATP.** Demand on the local ATP fraction is `(sum of the items below)/2500 µM` per second:
+
+| Item | Price | Basis |
+|---|---|---|
+| Vesicle loading | 0.8 ATP per dopamine | VMAT2 exchanges 2 H⁺ per dopamine; V-ATPase pumps about 2.5 H⁺ per ATP |
+| Vesicular proton leak | 0.5 × resting loading cost × VMAT2 multiplier; in two-pool mode replaced by the protons the V-ATPase actually pumps | assumed |
+| DAT reuptake | 0.67 ATP per dopamine | 2 Na⁺ per dopamine; 3 Na⁺ per ATP |
+| Ca²⁺ clearance | 1 ATP per Ca²⁺; 1 µM total Ca²⁺ per spike; in the unified cell scaled by each compartment's mean Ca²⁺, which is proportional to L-type influx and continues when the cell is silenced | stoichiometry of the plasma-membrane pump; entry assumed |
+| GSH synthesis | 2 ATP per GSH | GCL + GS |
+| Extra expression | 0.5 µM/s per 1× above baseline of VMAT2, ALDH, NQO1, GSH regeneration, GST, PRX, GPx, catalase, and of induced defenses | assumed |
+
+**Thiols.** `GSSG` and cumulative exported conjugate are new fields. Quinone and aminochrome conjugation remove glutathione permanently; GPx converts 2 GSH to GSSG; glutathione reductase returns it with one NADPH (0.5 s⁻¹, assumed); de novo synthesis is `min(0.1·jcys, 0.001·deficit)` µM/s (assumed ceiling). The implicit GSH step books exactly the amount it consumed, so `GSH + 2·GSSG + exported − synthesized` is conserved to rounding.
+
+**NQO1 on the quinone** (`nqoQ`, default 0). Optional two-electron reduction of dopamine-o-quinone to dopamine, spending NADPH and no GSH. It is hypothetical: the established substrate is aminochrome.
+
+Tests assert dopamine and glutathione mass balance per step to 10⁻⁹ and that 2× VMAT2 with damage disabled lowers ATP.
 
 ## Extended redox mechanisms (exploratory)
 

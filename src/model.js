@@ -4,7 +4,7 @@ import {simulateDA} from './electro.js';
 import {simulateNigra,nigraGeometry} from './nigra.js';
 // Membrane model that produces the spikes: 'one' = one-compartment Kuznetsova reduction, 'multi' = 150-compartment reconstructed SNc neuron (nigra.js).
 const membrane=k=>k==='multi'?o=>simulateNigra({...o,profile:true}):simulateDA;
-export const defaults = {...redoxDefaults,load:1, release:1, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
+export const defaults = {...redoxDefaults,load:1, release:1, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
 export const fields = {
  ...redoxFields,
  c:{label:'Cytosolic dopamine',unit:'µM',diff:206}, v:{label:'Vesicular dopamine',unit:'µM equivalent',diff:0},
@@ -13,6 +13,7 @@ export const fields = {
  h:{label:'Hydrogen peroxide',unit:'µM',diff:386}, g:{label:'Reduced glutathione',unit:'µM',diff:163},
  vr:{label:'Releasable vesicular dopamine (two-pool mode)',unit:'µM equivalent',diff:0}, grad:{label:'Vesicular proton gradient (two-pool mode)',unit:'fraction of maximum',diff:0},
  pump:{label:'ATP to extrude Na⁺ entry (unified cell)',unit:'µM/s',diff:0}, ca:{label:'Ca²⁺ signal relative to pacemaking soma (unified cell)',unit:'ratio',diff:0},
+ gssg:{label:'Glutathione disulfide (stoichiometric ledger)',unit:'µM',diff:0}, gsx:{label:'Glutathione lost as exported dopamine conjugates (ledger, cumulative)',unit:'µM',diff:0},
  atp:{label:'ATP availability',unit:'fraction',diff:0}, nad:{label:'NADPH availability',unit:'fraction',diff:0},
  bq:{label:'Quinone protein adducts',unit:'µM damage equivalents',diff:0}, bl:{label:'DOPAL protein adducts',unit:'µM damage equivalents',diff:0},
  bh:{label:'Oxidative protein damage',unit:'µM damage equivalents',diff:0}, b:{label:'Total protein damage proxy',unit:'µM damage equivalents',diff:0}
@@ -25,6 +26,12 @@ export const neurons=[...morph.da.map(n=>n.name),MEZA];
 // Two-pool vesicles: reserve and releasable pools with a V-ATPase proton gradient, after the VMAT2 lab of InquilineKea/sampledopamineneuron
 // (gradient 0.8 and both pools 75% full at rest, releasable pool one sixth of the store; kinetics illustrative there and here).
 export const U={atpPool:2500,headroom:4,grad0:.8,pumpRate:.6,gradLeak:.05,gradUse:.08,fill0:.75,ready:1/6};
+// Stoichiometric ledger (optional, p.ledger). ATP prices, in ATP per molecule: VMAT2 exchanges 2 H⁺ per dopamine and the V-ATPase pumps about 2.5 H⁺ per ATP
+// (0.8 per dopamine loaded); DAT cotransports 2 Na⁺ per dopamine and the Na⁺/K⁺-ATPase extrudes 3 Na⁺ per ATP (0.67); the plasma-membrane Ca²⁺ pump uses 1 per Ca²⁺;
+// glutathione synthesis uses 2 per GSH. ASSUMED magnitudes: vesicular proton leak costs hLeak × the resting loading cost per unit VMAT2 capacity; total Ca²⁺ entry
+// per spike caSpike (µM), which in the unified cell is scaled by each compartment's mean Ca²⁺ (proportional to its L-type influx, so it continues when the cell is silenced); maintenance cost maint (µM ATP/s) per 1× of extra expressed capacity; GSSG reduction constant kGR (s⁻¹); the cysteine-limited ceiling of
+// de novo GSH synthesis jCys (µM/s) and its feedback constant kSyn (s⁻¹).
+export const L={atpPerDA:.8,atpPerDAT:2/3,atpPerCa:1,atpPerGSH:2,hLeak:.5,caSpike:1,maint:.5,kGR:.5,jCys:.1,kSyn:.001};
 export const coupled=(geom,p)=>!!geom.sec&&p.membrane==='multi';
 // Published transport constants (see sources.js). Concentrations in terminals follow Best et al.: per tissue share 1/rho of one release site.
 export const K={Dfree:763,cyto:.27,alphaStr:.21,lambdaStr:1.54,alphaSnc:.30,lambdaSnc:1.58,vmaxStr:4.1,kmStr:.21,kSnc:.12,kNs:.007,pr:.06,n0:3000,rho:.104,q:9800,vref:60.7,d1:1,d2:.01};
@@ -118,9 +125,9 @@ export function solveTree(geom,old,source,sink,diff,dt,out,work) {
 }
 const blank=(n)=>new Float64Array(n);
 export function newState(geom){const s={};for(const k of Object.keys(fields))s[k]=blank(geom.n);s.ez=new Float64Array([.02,.017]);s.em=new Float64Array(2);s.v0=blank(geom.n);s.vm0=blank(geom.n);s.a0=blank(geom.n);for(let i=0;i<geom.n;i++){const a=geom.nodes[i];s.c[i]=2.65;s.v[i]=a.region==='bouton'?77:83*a.density;s.e[i]=s.ez[a.zone];}s.g.fill(2000);s.atp.fill(1);s.nad.fill(1);s.mito.fill(1);s.grad.fill(U.grad0);s.ca.fill(1);return s;}
-export function workspace(n){const w={d:blank(n),r:blank(n),w:blank(n),src:blank(n),sink:blank(n),out:blank(n)};for(const k of ['rel','vm','ma','ox','qg','qy','qa','qp','qc','an','ag','ap','ar','al','lp','hp','hg','hc','hd','synth','eff','dat','release','leak','enzyme','gain','fe','phaseG','phaseP'])w[k]=blank(n);return w;}
+export function workspace(n){const w={d:blank(n),r:blank(n),w:blank(n),src:blank(n),sink:blank(n),out:blank(n)};for(const k of ['pf','qn','gs','gr','g0','rel','vm','ma','ox','qg','qy','qa','qp','qc','an','ag','ap','ar','al','lp','hp','hg','hc','hd','synth','eff','dat','release','leak','enzyme','gain','fe','phaseG','phaseP'])w[k]=blank(n);return w;}
 const cycleKeys=['synthesis','vmat','leak','release','dat','mao','oxidation','ecsLoss'];
-const sumsKeys=['synthesis','vmat','mao','oxidation','qGSH','qCys','qAscorbate','qAdduct','cyclization','aNQO1','aGST','aAdduct','aSequester','aldh','lAdduct','peroxiredoxin','gpx','catalase','hDamage','turnover','enzymeOx','mitoPeroxide'];
+const sumsKeys=['synthesis','vmat','mao','oxidation','qGSH','qCys','qAscorbate','qAdduct','cyclization','aNQO1','aGST','aAdduct','aSequester','aldh','lAdduct','peroxiredoxin','gpx','catalase','hDamage','turnover','enzymeOx','mitoPeroxide','qNQO1','gshSynth','gshExport','gshRecycled','atpVmat','atpDat','atpCa','atpGsh','atpMaint'];
 export function step(geom,s,p,dt,t,w,flux=null,averaged=false){
  w.kq=quinoneRates(p.ph);
  const {n,nodes,volume,zone,up,zoneVol}=geom, {src,sink,out}=w;
@@ -132,7 +139,7 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false){
  // Action potentials: every somatic spike reaches all release sites; each site releases the expected quantal amount.
  const tr=active?train(p.firing,p.drive,p.membrane):train('tonic',0,p.membrane);
  const spikes=averaged?tr.rate*dt:spikesBetween(tr,t,t+dt),frac=K.fRel*p.release*spikes,released=[0,0];
- const two=p.vesicle==='two',cp=coupled(geom,p),prof=cp?tr.profile:null,rest=cp||two?train('tonic',0,p.membrane):null,sec=geom.sec;
+ const led=!!p.ledger,two=p.vesicle==='two',cp=coupled(geom,p),prof=cp?tr.profile:null,rest=cp||two||led?train('tonic',0,p.membrane):null,sec=geom.sec;
  const caRef=cp?rest.profile.ca[0]:1;
  for(let i=0;i<n;i++){
   if(p.extended){
@@ -182,15 +189,17 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false){
   s.v[i]+=dt*w.vm[i];
   if(two){const pr=U.pumpRate*p.vatpase*s.atp[i]/(s.a0[i]||1);
    // Loading is proportional to the gradient, so its proton use is taken implicitly; an explicit term oscillates at the 5 s step of the slow solver.
-   const use=s.grad[i]>0?U.gradUse*w.vm[i]/(s.vm0[i]||1)/s.grad[i]:0;s.grad[i]=(s.grad[i]+dt*pr)/(1+dt*(pr+U.gradLeak+use));}
+   const use=s.grad[i]>0?U.gradUse*w.vm[i]/(s.vm0[i]||1)/s.grad[i]:0;s.grad[i]=(s.grad[i]+dt*pr)/(1+dt*(pr+U.gradLeak+use));w.pf[i]=pr*(1-s.grad[i]);}
   add('synthesis',w.synth[i],i);add('vmat',w.vm[i],i);add('mao',w.ma[i],i);add('oxidation',w.ox[i],i);cyc('vmat',w.vm[i],i);cyc('mao',w.ma[i],i);cyc('oxidation',w.ox[i],i);
   const k=quinoneSinks(p,s.g[i],w.kq);k.qg*=w.phaseG[i];k.qp*=w.phaseP[i];w.qg[i]=k.qg;w.qy[i]=k.qy;w.qa[i]=k.qa;w.qp[i]=k.qp;w.qc[i]=k.qc;
-  src[i]=w.ox[i]+w.enzyme[i];sink[i]=k.qg+k.qy+k.qa+k.qp+k.qc;
+  // Ledger: optional two-electron reduction of the quinone back to dopamine by NQO1, as a multiple of the GSH conjugation rate at 2 mM GSH. Hypothetical: NQO1's established substrate is aminochrome.
+  w.qn[i]=led?p.nqoQ*w.kq.gsh*2000*p.nqo*w.gain[i]*s.nad[i]:0;
+  src[i]=w.ox[i]+w.enzyme[i];sink[i]=k.qg+k.qy+k.qa+k.qp+k.qc+w.qn[i];
  }
  solve('q',fields.q.diff);
  for(let i=0;i<n;i++){
-  for(const k of ['qg','qy','qa','qp','qc'])w[k][i]*=s.q[i];
-  s.c[i]+=dt*w.qa[i];
+  for(const k of ['qg','qy','qa','qp','qc','qn'])w[k][i]*=s.q[i];
+  s.c[i]+=dt*(w.qa[i]+w.qn[i]);add('qNQO1',w.qn[i],i);
   add('qGSH',w.qg[i],i);add('qCys',w.qy[i],i);add('qAscorbate',w.qa[i],i);add('qAdduct',w.qp[i],i);add('cyclization',w.qc[i],i);
   w.an[i]=.2*p.nqo*w.gain[i]*s.nad[i]/(1+s.a[i]);w.ag[i]=.05*p.gst*w.gain[i]*s.g[i]/2000;w.ap[i]=.02*p.adduction;w.ar[i]=.001;
   src[i]=w.qc[i];sink[i]=w.an[i]+w.ag[i]+w.ap[i]+w.ar[i];
@@ -221,13 +230,28 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false){
   s.bl[i]=(s.bl[i]+dt*w.lp[i])/(1+dt*turn);
   s.bh[i]=(s.bh[i]+dt*w.hd[i])/(1+dt*turn);
   s.b[i]=s.bq[i]+s.bl[i]+s.bh[i];add('turnover',turn*s.b[i],i);
-  src[i]=.01*p.regen*w.gain[i]*s.nad[i]*2000*p.gsh;
-  sink[i]=.01*p.regen*w.gain[i]*s.nad[i]+(w.qg[i]+w.ag[i]+2*w.hg[i])/Math.max(s.g[i],1e-12);
   const kk=cp?sec[i]:-1,mt=p.extended?s.mito[i]:1,supply=.02*p.energy*mt+(kk>=0?U.headroom*p.energy*mt*rest.profile.atp[kk]/U.atpPool:0);
-  s.atp[i]=(s.atp[i]+dt*supply)/(1+dt*(supply+(kk>=0?s.pump[i]/U.atpPool:0)+(p.extended?.002*(1-s.mito[i]):0)+.0002*(w.vm[i]+w.synth[i])+p.feedback*.005*s.b[i]));
-  s.nad[i]=(s.nad[i]+dt*.02*p.regen)/(1+dt*(.02*p.regen+.0002*(w.an[i]+w.hg[i]+w.hp[i])));
+  let demand=.0002*(w.vm[i]+w.synth[i]),recycle=w.hg[i];
+  if(led){
+   // Thiols: conjugation removes glutathione for good; peroxide only oxidizes it to GSSG, which NADPH reduces back; only de novo synthesis replaces what is lost.
+   const lost=Math.max(0,2000*p.gsh-s.g[i]-2*s.gssg[i]);w.gs[i]=Math.min(L.jCys*p.jcys,L.kSyn*lost);
+   const back=s.gssg[i]*(-Math.expm1(-dt*L.kGR*p.regen*w.gain[i]*s.nad[i]));s.gssg[i]-=back;w.gr[i]=recycle=back/dt;w.g0[i]=s.g[i];
+   src[i]=w.gs[i]+2*w.gr[i];sink[i]=(w.qg[i]+w.ag[i]+2*w.hg[i])/Math.max(s.g[i],1e-12);
+   // Two-pool mode prices what the V-ATPase actually pumps (w.pf); at rest that is loading plus a leak worth hLeak of it. One-pool mode has no gradient, so the leak share is assumed.
+   const aV=L.atpPerDA*(two?(s.vm0[i]||w.vm[i])*w.pf[i]/U.gradUse:w.vm[i]+L.hLeak*p.vmat*(s.vm0[i]||w.vm[i])),aD=L.atpPerDAT*w.dat[i],aCa=L.atpPerCa*L.caSpike*(kk>=0?rest.rate*s.ca[i]:spikes/dt),aG=L.atpPerGSH*w.gs[i];
+   const aM=L.maint*(['vmat','aldh','nqo','regen','gst','prx','gpx','cat'].reduce((a,k)=>a+Math.max(0,p[k]-1),0)+w.gain[i]-1);
+   add('atpVmat',aV,i);add('atpDat',aD,i);add('atpCa',aCa,i);add('atpGsh',aG,i);add('atpMaint',aM,i);add('gshSynth',w.gs[i],i);add('gshRecycled',2*w.gr[i],i);
+   demand=(aV+aD+aCa+aG+aM)/U.atpPool;
+  }else{
+   src[i]=.01*p.regen*w.gain[i]*s.nad[i]*2000*p.gsh;
+   sink[i]=.01*p.regen*w.gain[i]*s.nad[i]+(w.qg[i]+w.ag[i]+2*w.hg[i])/Math.max(s.g[i],1e-12);
+  }
+  s.atp[i]=(s.atp[i]+dt*supply)/(1+dt*(supply+(kk>=0?s.pump[i]/U.atpPool:0)+(p.extended?.002*(1-s.mito[i]):0)+demand+p.feedback*.005*s.b[i]));
+  s.nad[i]=(s.nad[i]+dt*.02*p.regen)/(1+dt*(.02*p.regen+.0002*(w.an[i]+w.qn[i]+recycle+w.hp[i])));
  }
  solve('g',fields.g.diff);
+ // The implicit step consumed sink × new GSH: book exactly that amount as disulfide and as exported conjugate.
+ if(led)for(let i=0;i<n;i++){const f=s.g[i]/Math.max(w.g0[i],1e-12),x=(w.qg[i]+w.ag[i])*f;s.gssg[i]+=dt*w.hg[i]*f;s.gsx[i]+=dt*x;add('gshExport',x,i);}
  if(p.extended)for(let i=0;i<n;i++)slowStep(s,i,p,dt);
 }
 function mean(geom,s,key,region=null){let a=0,b=0;for(let i=0;i<geom.n;i++)if(!region||geom.nodes[i].region===region){a+=s[key][i]*geom.volume[i];b+=geom.volume[i];}return b?a/b:0;}
@@ -235,11 +259,11 @@ export function metrics(geom,s,t){const m={t};for(const k of Object.keys(fields)
 const initialCache=new Map();
 // Pre-equilibration uses the one-pool store. With the unified cell or two-pool vesicles it runs with the chosen membrane model, so the run starts at rest.
 export function initialState(geom,dt=.25,p=defaults){
- const special=coupled(geom,p)||p.vesicle==='two',q=special?{...defaults,membrane:p.membrane}:defaults;
- const key=geom.cell.name+':'+geom.dx+':'+dt+(special?':'+p.membrane:'');
+ const special=coupled(geom,p)||p.vesicle==='two',led=p.ledger?1:0,q={...defaults,ledger:led,membrane:special?p.membrane:defaults.membrane};
+ const key=geom.cell.name+':'+geom.dx+':'+dt+(special?':'+p.membrane:'')+(led?':ledger':'');
  if(!initialCache.has(key)){const s=newState(geom),w=workspace(geom.n);for(let t=-600;t<0;t+=dt)step(geom,s,q,dt,t,w);
   // Reference store and loading flux of each node, used to normalize the two-pool model.
-  s.v0.set(s.v);for(let i=0;i<geom.n;i++){s.vr[i]=U.ready*s.v[i];s.a0[i]=s.atp[i];s.vm0[i]=1.967222*geom.nodes[i].density*s.atp[i]/(3+s.c[i])*s.c[i];}for(const k of ['bq','bl','bh','b','em'])s[k].fill(0);initialCache.set(key,s);}
+  s.v0.set(s.v);for(let i=0;i<geom.n;i++){s.vr[i]=U.ready*s.v[i];s.a0[i]=s.atp[i];s.vm0[i]=1.967222*geom.nodes[i].density*s.atp[i]/(3+s.c[i])*s.c[i];}for(const k of ['bq','bl','bh','b','em','gsx'])s[k].fill(0);initialCache.set(key,s);}
  return Object.fromEntries(Object.entries(initialCache.get(key)).map(([k,v])=>[k,v.slice()]));
 }
 export function simulate(params={},options={}){
@@ -257,7 +281,7 @@ export function simulate(params={},options={}){
  const tr=train(p.firing,p.drive,p.membrane),base=train('tonic',0,p.membrane);
  return {params:p,series,frames,flux,final:series.at(-1),geom,dt,firing:{rate:tr.rate,atp:tr.atp,tonic:base.rate}};
 }
-export function reach(p=defaults){const g=p.gsh,D=K.Dfree*K.cyto*p.diffusion,Dh=fields.h.diff*p.diffusion*p.hDiff;return [{name:'Dopamine-o-quinone',D,k:Object.values(quinoneSinks(p,2000*g)).reduce((a,b)=>a+b,0)},{name:'Aminochrome',D,k:.2*p.nqo+.05*p.gst*g+.02*p.adduction+.001},{name:'DOPAL',D,k:.4*p.aldh+.001*p.adduction},{name:'Hydrogen peroxide',D:Dh,k:1.5*p.prx+.4*p.gpx*g+.1*p.cat+.001*p.iron*p.adduction}].map(x=>({...x,L:Math.sqrt(x.D/x.k),tau:1/x.k}));}
+export function reach(p=defaults){const g=p.gsh,D=K.Dfree*K.cyto*p.diffusion,Dh=fields.h.diff*p.diffusion*p.hDiff;return [{name:'Dopamine-o-quinone',D,k:Object.values(quinoneSinks(p,2000*g)).reduce((a,b)=>a+b,0)+(p.ledger?p.nqoQ*quinoneRates(p.ph).gsh*2000*p.nqo:0)},{name:'Aminochrome',D,k:.2*p.nqo+.05*p.gst*g+.02*p.adduction+.001},{name:'DOPAL',D,k:.4*p.aldh+.001*p.adduction},{name:'Hydrogen peroxide',D:Dh,k:1.5*p.prx+.4*p.gpx*g+.1*p.cat+.001*p.iron*p.adduction}].map(x=>({...x,L:Math.sqrt(x.D/x.k),tau:1/x.k}));}
 // Rice & Cragg (2008) Eq. 1: concentration after one quantum released at a point into tissue with volume fraction alpha and tortuosity lambda.
 export function quantal(r,t,region='str',dat=1,q=K.q){const str=region==='str',alpha=str?K.alphaStr:K.alphaSnc,lam=str?K.lambdaStr:K.lambdaSnc,D=K.Dfree/(lam*lam),k=(str?K.vmaxStr/K.kmStr:K.kSnc)*dat+K.kNs;return q/602.2/(alpha*Math.pow(4*Math.PI*D*t,1.5))*Math.exp(-r*r/(4*D*t)-k*t);}
 // Spike-resolved view: membrane potential and the striatal extracellular pool at 1 ms, vesicular store held at v.
