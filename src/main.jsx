@@ -3,7 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {Button,Switch,TooltipProvider,setTheme} from '@devin/ds-kit';
 import '@devin/ds-kit/styles.css';
 import {LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer,ReferenceLine} from 'recharts';
-import {defaults,fields,reach,neurons,MEZA,isMulti} from './model.js';
+import {defaults,fields,reach,neurons,MEZA,isMulti,OX_BOUND} from './model.js';
 import {diagnostics,diagnosticRow} from './diagnostics.js';
 import {RedoxTab} from './redox.jsx';
 import {TissueTab} from './tissue.jsx';
@@ -34,7 +34,7 @@ function Regime({run,base}){
 }
 
 const pct=(x)=>`${x>0?'+':''}${x.toFixed(1)}%`;
-const presets=[['Reference',{}],['More dopamine',{load:10}],['Burst firing',{firing:'burst'}],['Calibrated',{calibrated:1}],['Low VMAT2',{vmat:.2}],['Low NQO1',{nqo:.03}],['Combined stress',{load:3,vmat:.3,leak:3,nqo:.03,gsh:.5}],['Buffer rescue',{load:3,vmat:.3,leak:3,nqo:.03,gsh:2,aldh:2,prx:2}]];
+const presets=[['Reference',{}],['More dopamine',{load:10}],['Burst firing',{firing:'burst'}],['Calibrated',{calibrated:1}],['Calibrated, high oxidation',{calibrated:1,oxBound:1}],['Low VMAT2',{vmat:.2}],['Low NQO1',{nqo:.03}],['Combined stress',{load:3,vmat:.3,leak:3,nqo:.03,gsh:.5}],['Buffer rescue',{load:3,vmat:.3,leak:3,nqo:.03,gsh:2,aldh:2,prx:2}]];
 const sections=[
  ['Exploratory microchemistry',[
  ['nm','Somatic neuromelanin capacity',0,4,.1,'Assumed pre-existing somatic iron-binding sites. New aminochrome storage adds sites. No pigment degradation or immune response. Extended mode only.'],
@@ -88,7 +88,7 @@ function initialParams(){
  if([0,120,300,600].includes(q.recovery))out.recovery=q.recovery;
  if(['all','soma','boutons'].includes(q.source))out.source=q.source;
  if(['tonic','burst','silent'].includes(q.firing))out.firing=q.firing;if(neurons.includes(q.neuron))out.neuron=q.neuron;if(['one','multi','dufour'].includes(q.membrane))out.membrane=q.membrane;if(q.vesicle==='two')out.vesicle='two';
- if(q.feedback===1)out.feedback=1;if(q.calibrated===1)out.calibrated=1;if(q.ledger===1)out.ledger=1;if(q.extended===1)out.extended=1;if(q.condensate===0)out.condensate=0;return out;
+ if(q.feedback===1)out.feedback=1;if(q.calibrated===1)out.calibrated=1;if(q.oxBound===1)out.oxBound=1;if(q.ledger===1)out.ledger=1;if(q.extended===1)out.extended=1;if(q.condensate===0)out.condensate=0;return out;
  }catch{return {...defaults,vmat:.5,firing:'burst'};}
 }
 function download(name,content,type='application/json'){const u=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
@@ -169,7 +169,7 @@ function App(){
  const ratio=run?run.final.b/base.final.b:0;
  const local=run?.frames[frame];
  const dataField=['g','atp','nad'].includes(field)?field:field;
- function exportRun(){download('dopamine-experiment.json',JSON.stringify({version:'1.0',warning:run.params.calibrated?'Illustrative model: VMAT2, MAO, ALDH and autoxidation rates are calibrated; damage rates are uncalibrated. Not a medication-risk prediction.':'Illustrative uncalibrated model. Not a medication-risk prediction.',params:run.params,dt:run.dt,geometry:run.geom.nodes,series:run.series,referenceSeries:base.series,fluxes:run.flux,challengeEnd:run.challengeEnd,diagnostics:diagnosticRow(run),referenceDiagnostics:diagnosticRow(base),slowExperiment:slowResult&&slowResult.input===JSON.stringify(run.params)?slowResult:null,counterfactuals:cf,sensitivity},null,2));}
+ function exportRun(){download('dopamine-experiment.json',JSON.stringify({version:'1.0',warning:run.params.calibrated?'Illustrative model: VMAT2, MAO, ALDH and autoxidation rates are calibrated'+(run.params.oxBound?' (oxidation raised to the neuromelanin upper bound)':'')+'; damage rates are uncalibrated. Not a medication-risk prediction.':'Illustrative uncalibrated model. Not a medication-risk prediction.',params:run.params,dt:run.dt,geometry:run.geom.nodes,series:run.series,referenceSeries:base.series,fluxes:run.flux,challengeEnd:run.challengeEnd,diagnostics:diagnosticRow(run),referenceDiagnostics:diagnosticRow(base),slowExperiment:slowResult&&slowResult.input===JSON.stringify(run.params)?slowResult:null,counterfactuals:cf,sensitivity},null,2));}
  function exportCSV(){const keys=Object.keys(run.series[0]);download('dopamine-timecourse.csv',keys.join(',')+'\n'+run.series.map(r=>keys.map(k=>r[k]).join(',')).join('\n'),'text/csv');}
  async function share(){const u=location.origin+location.pathname+'#'+encodeURIComponent(JSON.stringify(p));try{await navigator.clipboard.writeText(u);setNotice('Scenario link copied');}catch{location.hash=encodeURIComponent(JSON.stringify(p));setNotice('Scenario saved in address bar');}setTimeout(()=>setNotice(''),3500);}
  return <TooltipProvider><div className="app"><header className="topbar"><div className="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M8 14h7l6-8m-6 8 6 8M7 14 3 5m4 9-4 9" fill="none" stroke="currentColor" strokeWidth="1.5"/><circle cx="8" cy="14" r="4" fill="currentColor"/><circle cx="21" cy="6" r="2" fill="currentColor"/><circle cx="21" cy="22" r="2" fill="currentColor"/></svg><div><strong>Dopamine lab</strong><span>Spatial redox workbench</span></div></div><div className="header-right"><span className="tag">Research sandbox · v1.0</span><Button variant="ghost" size="sm" onClick={share}>Copy scenario link</Button><Button size="sm" variant="secondary" disabled={!run||busy||stale} onClick={exportRun}>Export run</Button></div></header>
@@ -179,6 +179,7 @@ function App(){
  <p className="caption">{isMulti(p.membrane)&&p.neuron===MEZA?'Unified cell: voltage and chemistry share the Meza2018 reconstruction. Each compartment gets its own Na⁺-pump ATP cost, Ca²⁺ load and spike count.':isMulti(p.membrane)?'Voltage is solved on the Meza2018 cell, chemistry on '+p.neuron+'; only the spike train links them. Choose Meza2018 as the dopamine neuron to unify them.':p.neuron===MEZA?'Chemistry on the Meza2018 cell with the one-compartment membrane; choose the 150-compartment membrane to couple them locally.':''}</p>
  <div className="feedback"><label><span>Stoichiometric ATP and thiol ledger</span><Switch checked={!!p.ledger} onCheckedChange={v=>change('ledger',v?1:0)} aria-label="Stoichiometric ATP and thiol ledger"/></label><small>Optional. Prices vesicle loading, reuptake, Ca²⁺ clearance and GSH synthesis in ATP; conjugated GSH is lost for good. Off preserves the original chemistry.</small></div>
  <div className="feedback"><label><span>Calibrated rates</span><Switch checked={!!p.calibrated} onCheckedChange={v=>change('calibrated',v?1:0)} aria-label="Calibrated rates"/></label><small>Optional. VMAT2, MAO, ALDH and autoxidation rates fitted to published measurements; damage rates stay assumed. The reference run uses the same setting. See Calibration.</small></div>
+ <div className="feedback"><label><span>Oxidation at neuromelanin bound</span><Switch checked={!!p.oxBound&&!!p.calibrated} disabled={!p.calibrated} onCheckedChange={v=>change('oxBound',v?1:0)} aria-label="Oxidation at neuromelanin bound"/></label><small>Optional, needs calibrated rates. Raises dopamine oxidation {OX_BOUND.toFixed(0)}× to the flux that would build neuromelanin at the upper measured rate. Calibrated rates alone use the lower bound from buffer chemistry; the truth is assumed to lie between.</small></div>
  <div className="feedback"><label><span>Extended redox mechanisms</span><Switch checked={!!p.extended} onCheckedChange={v=>change('extended',v?1:0)} aria-label="Extended redox mechanisms"/></label><small>Optional, uncalibrated. Off preserves the original chemistry. See Microchemistry & adaptation.</small></div>
  {sections.map(([title,items],i)=><details key={title} open={i===1||i===2}><summary>{title}</summary><div>{items.map(item=><Slider key={item[0]} item={item} p={p} onChange={change}/>)}</div></details>)}
  <div className="feedback"><label><span>Injury → ATP / VMAT feedback</span><Switch checked={!!p.feedback} onCheckedChange={v=>change('feedback',v?1:0)} aria-label="Exploratory injury feedback"/></label><small>Exploratory, off by default. Amplification strength is not experimentally fitted.</small></div><p className="caption">No medication or supplement doses. No inferred individual genotype.</p></aside>
