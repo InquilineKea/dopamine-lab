@@ -62,3 +62,19 @@ export function positions(geom,seed=7,smooth=true){const N=geom.nodes,n=N.length
   else{const w=rand();d=norm([d0[0]+.28*w[0],d0[1]+.28*w[1],d0[2]+.28*w[2]]);}
   const L=N[i].len||geom.dx;dir[3*i]=d[0];dir[3*i+1]=d[1];dir[3*i+2]=d[2];for(let k=0;k<3;k++)out[3*i+k]=from[k]+L*d[k];}
  return out;}
+
+// Spike times (s) of a run's train in [t0,t1): the onset spikes, then the steady block repeated every `period` (the same reading as spikesBetween in model.js).
+export function spikeTimes(tr,t0,t1){const out=[];if(!tr)return out;for(const x of tr.onset)if(x>=t0&&x<t1)out.push(x);const n=tr.spikes.length;if(!n||!(tr.period>0))return out;
+ for(let k=Math.max(0,Math.floor((t0-tr.start)/tr.period));tr.start+k*tr.period<t1;k++)for(const x of tr.spikes){const t=tr.start+k*tr.period+x;if(t>=t0&&t<t1)out.push(t);}return out;}
+// Fraction of somatic spikes that reach each chemistry node. Known only when the 150-compartment membrane drives a cell with its own electrical compartments (geom.sec); otherwise 1 everywhere, as the model assumes.
+export function spikeReach(geom,tr){const out=new Float32Array(geom.n).fill(1),r=tr?.sectionRate,sec=geom.sec;if(!r||!sec||!(r[sec[0]]>0))return out;for(let i=0;i<geom.n;i++)if(sec[i]>=0)out[i]=Math.min(1,r[sec[i]]/r[sec[0]]);return out;}
+// Path length (µm) from each node back to the root of its own tree (the soma, or the first node of the detached striatal arbor), along the drawn positions.
+export function pathLength(geom,P){const out=new Float32Array(geom.n);for(let i=1;i<geom.n;i++){if(i===geom.real)continue;const q=geom.parent[i];out[i]=out[q]+Math.hypot(P[3*i]-P[3*q],P[3*i+1]-P[3*q+1],P[3*i+2]-P[3*q+2]);}return out;}
+// Display only: dots that travel along the branches, outward and inward, to illustrate microtubule transport. The model has no axonal transport; nothing here reads or changes a model value.
+export function cargo(geom,P,count=260,seed=3){const n=geom.n,L=pathLength(geom,P),kids=new Uint16Array(n),R=rng(seed);for(let i=1;i<n;i++)if(i!==geom.real)kids[geom.parent[i]]++;
+ const tips=[],cum=[];let tot=0;for(let i=1;i<n;i++)if(!kids[i]&&L[i]>0){tips.push(i);tot+=L[i];cum.push(tot);}
+ const pick=()=>{const x=R()*tot;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<x)lo=m+1;else hi=m;}return tips[lo];};
+ const N=tips.length?count:0,tip=new Int32Array(N),s=new Float32Array(N),dir=new Float32Array(N),pos=new Float32Array(3*N);for(let j=0;j<N;j++){tip[j]=pick();s[j]=R()*L[tip[j]];dir[j]=R()<.5?1:-1;}
+ const place=()=>{for(let j=0;j<N;j++){let a=tip[j];while(a!==0&&a!==geom.real&&L[geom.parent[a]]>s[j])a=geom.parent[a];const root=a===0||a===geom.real,q=root?a:geom.parent[a],f=root||L[a]<=L[q]?1:(s[j]-L[q])/(L[a]-L[q]);for(let k=0;k<3;k++)pos[3*j+k]=P[3*q+k]+f*(P[3*a+k]-P[3*q+k]);}};
+ const step=um=>{for(let j=0;j<N;j++){s[j]+=dir[j]*um;if(s[j]<0||s[j]>L[tip[j]]){tip[j]=pick();s[j]=dir[j]>0?0:L[tip[j]];}}place();};place();
+ return {count:N,pos,dir,step,tip,s,length:L};}

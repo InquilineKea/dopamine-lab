@@ -2,7 +2,7 @@
 import React,{useState,useRef,useEffect,useMemo} from 'react';
 import {Button} from '@devin/ds-kit';
 import {T} from './tissue.js';
-import {liveCube,balanceLevel,encode,DA_RANGE,neuronLayers,layerValues,layerRange,positions} from './viewer3d.js';
+import {liveCube,balanceLevel,encode,DA_RANGE,neuronLayers,layerValues,layerRange,positions,spikeTimes,spikeReach,pathLength,cargo} from './viewer3d.js';
 const fmt=x=>!Number.isFinite(x)?'—':x!==0&&Math.abs(x)<1e-3?x.toExponential(1):x.toLocaleString('en-US',{maximumSignificantDigits:3});
 const STOPS=[[.02,.03,.10],[.10,.22,.55],[.10,.62,.66],[.95,.80,.25],[1,.98,.90]];
 const css=`linear-gradient(90deg,${STOPS.map(c=>`rgb(${c.map(v=>Math.round(255*v)).join(',')})`).join(',')})`;
@@ -23,19 +23,19 @@ in vec3 a;uniform mat4 mvp;void main(){gl_Position=mvp*vec4(a,1.);}`;
 const LINE_FS=`#version 300 es
 precision mediump float;uniform vec4 color;out vec4 o;void main(){o=color;}`;
 const PT_VS=`#version 300 es
-in vec3 a;in float size;in float val;uniform mat4 mvp;uniform float pxPerUnit;uniform float minPx;uniform float lift;out float v;out float w;void main(){gl_Position=mvp*vec4(a,1.);gl_Position.z+=lift*size*.5;gl_PointSize=max(minPx,size*pxPerUnit/gl_Position.w);v=val;w=gl_Position.w;}`;
+in vec3 a;in float size;in float val;in float dist;in float gain;uniform mat4 mvp;uniform float pxPerUnit;uniform float minPx;uniform float lift;uniform float ages[8];uniform float wave;out float v;out float w;out float g;void main(){g=0.;for(int k=0;k<8;k++){float t=ages[k]-dist*wave;if(t>=0.)g=max(g,exp(-t/.08));}g*=gain;gl_Position=mvp*vec4(a,1.);gl_Position.z+=lift*size*.5;gl_PointSize=max(minPx,size*pxPerUnit/gl_Position.w);v=val;w=gl_Position.w;}`;
 const PT_FS=`#version 300 es
-precision mediump float;in float v;in float w;uniform float mode;uniform vec2 fog;out vec4 o;${RAMP}
+precision mediump float;in float v;in float w;in float g;uniform float mode;uniform vec2 fog;out vec4 o;${RAMP}
 void main(){vec2 d=gl_PointCoord-.5;float r=length(d);if(r>.5)discard;if(mode<.5){float k=smoothstep(.5,.1,r);o=vec4(mix(vec3(.35,.45,.52),vec3(1.,.95,.7),v)*k*(.35+.65*v),k*(.35+.65*v));}
- else{float l=.45+.55*sqrt(max(0.,1.-4.*r*r));o=vec4(ramp(.18+.82*v)*l*mix(1.,.6,clamp((w-fog.x)/(fog.y-fog.x),0.,1.)),1.);}}`;
+ else{float l=.45+.55*sqrt(max(0.,1.-4.*r*r));o=vec4(mix(ramp(.18+.82*v)*l*mix(1.,.6,clamp((w-fog.x)/(fog.y-fog.x),0.,1.)),vec3(1.,.97,.85)*(.55+.45*l),.9*g),1.);}}`;
 // Each segment is a screen-facing strip from node p to node q, shaded across its width as a cylinder; a lit disc at every node rounds the joints and draws the boutons and the soma.
 const SEG_VS=`#version 300 es
-in vec3 p;in vec3 q;in float side;in float across;in float rad;in float val;uniform mat4 mvp;uniform vec2 view;uniform float pxPerUnit;out float v;out float u;out float w;
+in vec3 p;in vec3 q;in float side;in float across;in float rad;in float val;in float dist;in float gain;uniform mat4 mvp;uniform vec2 view;uniform float pxPerUnit;uniform float ages[8];uniform float wave;out float v;out float u;out float w;out float g;
 void main(){vec4 P=mvp*vec4(p,1.),Q=mvp*vec4(q,1.);vec2 d=(Q.xy/Q.w-P.xy/P.w)*view;float l=length(d);vec2 nr=l>1e-5?vec2(-d.y,d.x)/l:vec2(1.,0.);
- float px=max(.75,rad*pxPerUnit/P.w);gl_Position=P;gl_Position.xy+=nr*side*px*2./view*P.w;v=val;u=across;w=P.w;}`;
+ float px=max(.75,rad*pxPerUnit/P.w);gl_Position=P;gl_Position.xy+=nr*side*px*2./view*P.w;v=val;u=across;w=P.w;g=0.;for(int k=0;k<8;k++){float a=ages[k]-dist*wave;if(a>=0.)g=max(g,exp(-a/.08));}g*=gain;}`;
 const SEG_FS=`#version 300 es
-precision mediump float;in float v;in float u;in float w;uniform vec2 fog;out vec4 o;${RAMP}
-void main(){float l=.45+.55*sqrt(max(0.,1.-u*u));o=vec4(ramp(.18+.82*v)*l*mix(1.,.6,clamp((w-fog.x)/(fog.y-fog.x),0.,1.)),1.);}`;
+precision mediump float;in float v;in float u;in float w;in float g;uniform vec2 fog;out vec4 o;${RAMP}
+void main(){float l=.45+.55*sqrt(max(0.,1.-u*u));o=vec4(mix(ramp(.18+.82*v)*l*mix(1.,.6,clamp((w-fog.x)/(fog.y-fog.x),0.,1.)),vec3(1.,.97,.85)*(.55+.45*l),.9*g),1.);}`;
 const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;};
 const persp=(fov,asp,n,f)=>{const t=1/Math.tan(fov/2),o=new Float32Array(16);o[0]=t/asp;o[5]=t;o[10]=(f+n)/(n-f);o[11]=-1;o[14]=2*f*n/(n-f);return o;};
 const look=(e,c)=>{const z=[e[0]-c[0],e[1]-c[1],e[2]-c[2]],zl=Math.hypot(...z);z.forEach((_,i)=>z[i]/=zl);const up=[0,1,0],x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]],xl=Math.hypot(...x);x.forEach((_,i)=>x[i]/=xl);
@@ -52,10 +52,14 @@ function program(gl,vs,fs){const mk=(t,s)=>{const sh=gl.createShader(t);gl.shade
 const BOX=(()=>{const c=[],e=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];for(const [i,j] of e)for(const k of [i,j])c.push(k&1,(k>>1)&1,(k>>2)&1);return new Float32Array(c);})();
 const cubeLayers=[['da','Extracellular dopamine',`${DA_RANGE[0]} to ${DA_RANGE[1]} µM, log scale`],['d1','D1 receptor occupancy','0 to 1'],['d2','D2 receptor occupancy','0 to 1']];
 const speeds=[[1,'Real time'],[.25,'¼ speed'],[.05,'1/20 speed'],[.01,'1/100 speed']];
+// Spikes of the last 4 s of the firing clock, newest at the right.
+function drawRaster(cv,fr){const dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);if(!w||!h)return;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+ const g=cv.getContext('2d');g.clearRect(0,0,w,h);g.fillStyle='rgba(120,150,170,.18)';g.fillRect(0,h-dpr,w,dpr);g.fillStyle='#f5e9b8';for(const x of fr.recent){const a=fr.t-x;if(a<=4)g.fillRect(Math.round(w*(1-a/4))-dpr,2*dpr,2*dpr,h-4*dpr);}}
 export function Viewer3DTab({run,p,busy,onDat}){
- const canvas=useRef(null),S=useRef({}),[scene,setScene]=useState('cube'),[layer,setLayer]=useState('da'),[nLayer,setNLayer]=useState('q'),[playing,setPlaying]=useState(true),[speed,setSpeed]=useState(.25);
+ const canvas=useRef(null),S=useRef({}),[scene,setScene]=useState('cube'),[layer,setLayer]=useState('da'),[nLayer,setNLayer]=useState('q'),[playing,setPlaying]=useState(true),[speed,setSpeed]=useState(.25),[nSpeed,setNSpeed]=useState(1),[showFire,setShowFire]=useState(true),[showCargo,setShowCargo]=useState(true),raster=useRef(null),[rate,setRate]=useState(null);
  const [hz,setHz]=useState(()=>Math.round(10*Math.min(20,run?.firing?.tonic||4))/10),[block,setBlock]=useState(()=>Math.round(100*Math.max(0,Math.min(1,1-(p?.dat??1))))),[stats,setStats]=useState(null),[frame,setFrame]=useState(0),[err,setErr]=useState(null),[seed,setSeed]=useState(1);
- const ctl=useRef({});ctl.current={scene,layer,nLayer,playing,speed,hz,dat:1-block/100,frame};
+ const ctl=useRef({});ctl.current={scene,layer,nLayer,playing,speed,nSpeed,showFire,showCargo,hz,dat:1-block/100,frame};S.current.raster=raster.current;
+ useEffect(()=>{const id=setInterval(()=>{const f=S.current.fire;if(f)setRate(f.recent.filter(x=>f.t-x<=2).length/2);},250);return ()=>clearInterval(id);},[]);
  const more=x=>x.toLocaleString('en-US',{maximumSignificantDigits:6}),ends=r=>fmt(r[0])===fmt(r[1])?r.map(more):r.map(fmt);
  const frames=run?.frames||[],range=useMemo(()=>frames.length?layerRange(frames,nLayer,run.params):[1e-9,1],[run,nLayer]),fi=Math.min(frame,Math.max(0,frames.length-1));
  // GL setup, once.
@@ -73,7 +77,7 @@ export function Viewer3DTab({run,p,busy,onDat}){
   const wheel=e=>{e.preventDefault();const c=s.cam[ctl.current.scene];c.dist=Math.max(.15,Math.min(8,c.dist*Math.exp(e.deltaY*.0012)));};
   cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('wheel',wheel,{passive:false});
   const bytes=new Uint8Array(8000);let lastT=performance.now(),debt=0,lastStat=0,lastFrame=0;
-  const attr=(loc,b,size)=>{if(loc<0)return;gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);};
+  const attr=(loc,b,size)=>{if(loc<0)return;gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);},konst=(loc,v)=>{if(loc<0)return;gl.disableVertexAttribArray(loc);gl.vertexAttrib1f(loc,v);},quiet=new Float32Array(8).fill(1e6);
   const draw=now=>{if(dead)return;raf=requestAnimationFrame(draw);const c=ctl.current,el=Math.min(.1,(now-lastT)/1000);lastT=now;fit();
    const W=cv.width,H=cv.height,cam=s.cam[c.scene];gl.viewport(0,0,W,H);gl.clearColor(.035,.05,.07,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    const R=c.scene==='cube'?1:(s.radius||1),ctr=c.scene==='cube'?[.5,.5,.5]:(s.center||[0,0,0]),d=cam.dist*R*(c.scene==='cube'?1:2.6)*Math.max(1,H/W),eye=[ctr[0]+d*Math.cos(cam.pitch)*Math.sin(cam.yaw),ctr[1]+d*Math.sin(cam.pitch),ctr[2]+d*Math.cos(cam.pitch)*Math.cos(cam.yaw)];
@@ -86,17 +90,24 @@ export function Viewer3DTab({run,p,busy,onDat}){
     gl.useProgram(s.vol.p);gl.uniformMatrix4fv(s.vol.u.inv,false,invert(mvp));gl.uniform1i(s.vol.u.tex,0);gl.uniform1f(s.vol.u.gain,c.layer==='da'?14:c.layer==='d1'?60:5);gl.uniform1f(s.vol.u.floorV,c.layer==='da'?.3:0);attr(s.vol.a.a,s.quad,2);gl.drawArrays(gl.TRIANGLES,0,3);
     // Release sites: grey at rest, bright for 30 ms (of model time) after a release.
     const v=s.siteV;for(let i=0;i<v.length;i++)v[i]=sim.last[i]<0?0:Math.exp(-(sim.t-sim.last[i])/.03);gl.bindBuffer(gl.ARRAY_BUFFER,s.siteVal);gl.bufferData(gl.ARRAY_BUFFER,v,gl.DYNAMIC_DRAW);
-    gl.useProgram(s.pt.p);gl.uniformMatrix4fv(s.pt.u.mvp,false,mvp);gl.uniform1f(s.pt.u.pxPerUnit,pxPerUnit);gl.uniform1f(s.pt.u.minPx,3);gl.uniform1f(s.pt.u.mode,0);gl.uniform1f(s.pt.u.lift,0);gl.uniform2f(s.pt.u.fog,0,1e9);attr(s.pt.a.a,s.sitePos,3);attr(s.pt.a.size,s.siteSize,1);attr(s.pt.a.val,s.siteVal,1);gl.drawArrays(gl.POINTS,0,v.length);
+    gl.useProgram(s.pt.p);gl.uniformMatrix4fv(s.pt.u.mvp,false,mvp);gl.uniform1f(s.pt.u.pxPerUnit,pxPerUnit);gl.uniform1f(s.pt.u.minPx,3);gl.uniform1f(s.pt.u.mode,0);gl.uniform1f(s.pt.u.lift,0);gl.uniform2f(s.pt.u.fog,0,1e9);konst(s.pt.a.dist,0);konst(s.pt.a.gain,0);attr(s.pt.a.a,s.sitePos,3);attr(s.pt.a.size,s.siteSize,1);attr(s.pt.a.val,s.siteVal,1);gl.drawArrays(gl.POINTS,0,v.length);
     if(now-lastStat>200){lastStat=now;setStats(sim.stats());}
    }
    if(c.scene==='neuron'&&s.segN){gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
+    // Live firing: the run's own spike train replayed on a clock. Each spike lights the cell from the soma outward; the flash lasts about 0.1 s and takes 50 ms to reach the farthest tip so that it can be seen (neither is a model quantity).
+    const fr=s.fire;if(fr&&c.playing){const t1=fr.t+el*c.nSpeed;for(const x of spikeTimes(fr.train,fr.t,t1))fr.recent.push(x);fr.t=t1;while(fr.recent.length&&fr.t-fr.recent[0]>6)fr.recent.shift();}
+    const ages=new Float32Array(quiet);if(fr&&c.showFire){const r=fr.recent.slice(-8);for(let k=0;k<r.length;k++)ages[k]=(fr.t-r[k])/c.nSpeed;}const wave=.05/(s.maxLen||1);
+    if(fr&&s.raster)drawRaster(s.raster,fr);
     // Node discs first, without depth, so the shaded strips cover them along a branch and they show only at bends, tips and boutons; the soma is drawn again last, one radius nearer the camera in depth, so it covers the branch ends that run to its centre but not geometry in front of it.
     gl.disable(gl.DEPTH_TEST);
-    gl.useProgram(s.pt.p);gl.uniformMatrix4fv(s.pt.u.mvp,false,mvp);gl.uniform1f(s.pt.u.pxPerUnit,pxPerUnit);gl.uniform1f(s.pt.u.minPx,1.5);gl.uniform1f(s.pt.u.mode,1);gl.uniform1f(s.pt.u.lift,0);gl.uniform2f(s.pt.u.fog,d-R,d+R);attr(s.pt.a.a,s.nodeP,3);attr(s.pt.a.size,s.nodeS,1);attr(s.pt.a.val,s.nodeV,1);gl.drawArrays(gl.POINTS,0,s.nodeN);
+    gl.useProgram(s.pt.p);gl.uniformMatrix4fv(s.pt.u.mvp,false,mvp);gl.uniform1f(s.pt.u.pxPerUnit,pxPerUnit);gl.uniform1f(s.pt.u.minPx,1.5);gl.uniform1f(s.pt.u.mode,1);gl.uniform1f(s.pt.u.lift,0);gl.uniform2f(s.pt.u.fog,d-R,d+R);gl.uniform1fv(s.pt.u['ages[0]'],ages);gl.uniform1f(s.pt.u.wave,wave);attr(s.pt.a.dist,s.nodeD,1);attr(s.pt.a.gain,s.nodeG,1);attr(s.pt.a.a,s.nodeP,3);attr(s.pt.a.size,s.nodeS,1);attr(s.pt.a.val,s.nodeV,1);gl.drawArrays(gl.POINTS,0,s.nodeN);
     gl.enable(gl.DEPTH_TEST);
-    gl.useProgram(s.seg.p);gl.uniformMatrix4fv(s.seg.u.mvp,false,mvp);gl.uniform2f(s.seg.u.view,W,H);gl.uniform1f(s.seg.u.pxPerUnit,pxPerUnit);gl.uniform2f(s.seg.u.fog,d-R,d+R);
+    gl.useProgram(s.seg.p);gl.uniformMatrix4fv(s.seg.u.mvp,false,mvp);gl.uniform2f(s.seg.u.view,W,H);gl.uniform1f(s.seg.u.pxPerUnit,pxPerUnit);gl.uniform2f(s.seg.u.fog,d-R,d+R);gl.uniform1fv(s.seg.u['ages[0]'],ages);gl.uniform1f(s.seg.u.wave,wave);attr(s.seg.a.dist,s.segD,1);attr(s.seg.a.gain,s.segG,1);
     attr(s.seg.a.p,s.segP,3);attr(s.seg.a.q,s.segQ,3);attr(s.seg.a.side,s.segS,1);attr(s.seg.a.across,s.segU,1);attr(s.seg.a.rad,s.segR,1);attr(s.seg.a.val,s.segV,1);gl.drawArrays(gl.TRIANGLES,0,6*s.segN);
-    gl.useProgram(s.pt.p);gl.uniform1f(s.pt.u.lift,P[10]);attr(s.pt.a.a,s.nodeP,3);attr(s.pt.a.size,s.nodeS,1);attr(s.pt.a.val,s.nodeV,1);gl.drawArrays(gl.POINTS,0,1);gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(s.pt.p);gl.uniform1f(s.pt.u.lift,P[10]);attr(s.pt.a.dist,s.nodeD,1);attr(s.pt.a.gain,s.nodeG,1);attr(s.pt.a.a,s.nodeP,3);attr(s.pt.a.size,s.nodeS,1);attr(s.pt.a.val,s.nodeV,1);gl.drawArrays(gl.POINTS,0,1);gl.disable(gl.DEPTH_TEST);
+    // Transport dots (illustration only): drawn over the cell at 30 µm/s so that the movement is visible.
+    if(c.showCargo&&s.cargo?.count){const cg=s.cargo;if(c.playing)cg.step(30*el);gl.bindBuffer(gl.ARRAY_BUFFER,s.cargoP);gl.bufferData(gl.ARRAY_BUFFER,cg.pos,gl.DYNAMIC_DRAW);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+     gl.uniform1f(s.pt.u.mode,0);gl.uniform1f(s.pt.u.lift,0);gl.uniform1f(s.pt.u.minPx,3);konst(s.pt.a.dist,0);konst(s.pt.a.gain,0);attr(s.pt.a.a,s.cargoP,3);attr(s.pt.a.size,s.cargoS,1);attr(s.pt.a.val,s.cargoV,1);gl.drawArrays(gl.POINTS,0,cg.count);gl.disable(gl.BLEND);}
     if(c.playing&&s.frames>1&&now-lastFrame>90){lastFrame=now;setFrame(f=>(f+1)%s.frames);}
    }
   };
@@ -115,7 +126,11 @@ export function Viewer3DTab({run,p,busy,onDat}){
    // The schematic striatal arbor is not connected to the reconstruction (its first node hangs off the soma only as a list parent): draw no segment across that gap.
    const gap=i===g.real;const ra=g.nodes[a].radius,rb=gap||g.nodes[b].region==='soma'?ra:g.nodes[b].radius;corner.forEach(([u,w,sgn,ac],j)=>{for(let k=0;k<3;k++){p3[3*(o+j)+k]=P[3*(gap?a:u)+k];q3[3*(o+j)+k]=P[3*(gap?a:w)+k];}sd[o+j]=sgn;uu[o+j]=ac;rd[o+j]=u===a?ra:rb;vn[o+j]=gap?a:u;});}
   const mk=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);return b;};
-  s.segP=mk(p3);s.segQ=mk(q3);s.segS=mk(sd);s.segU=mk(uu);s.vnode=vn;s.segR=mk(rd);s.segV=gl.createBuffer();s.segN=segs;s.vals=new Float32Array(6*segs);s.nodeP=mk(P);s.nodeS=mk(Float32Array.from(g.nodes,a=>2*a.radius));s.nodeV=gl.createBuffer();s.nodeN=n;s.nvals=new Float32Array(n);s.frames=run.frames.length;setFrame(f=>Math.min(f,run.frames.length-1));},[run,err]);
+  s.segP=mk(p3);s.segQ=mk(q3);s.segS=mk(sd);s.segU=mk(uu);s.vnode=vn;s.segR=mk(rd);s.segV=gl.createBuffer();s.segN=segs;s.vals=new Float32Array(6*segs);s.nodeP=mk(P);s.nodeS=mk(Float32Array.from(g.nodes,a=>2*a.radius));s.nodeV=gl.createBuffer();s.nodeN=n;
+  const tr=run.electro?.train,Lp=pathLength(g,P),reach=spikeReach(g,tr),dd=new Float32Array(6*segs),gg=new Float32Array(6*segs);let far=0,arb=0;for(let i=0;i<n;i++){if(i<g.real)far=Math.max(far,Lp[i]);else arb=Math.max(arb,Lp[i]);}
+  // The arbor is drawn detached but is the far end of the axon, so its flash follows the cell's.
+  const nd=Float32Array.from(Lp,(x,i)=>i<g.real?x:far+x);for(let j=0;j<6*segs;j++){dd[j]=nd[vn[j]];gg[j]=reach[vn[j]];}s.maxLen=far+arb;s.segD=mk(dd);s.segG=mk(gg);s.nodeD=mk(nd);s.nodeG=mk(reach);
+  s.fire=tr?{train:tr,t:tr.start,recent:[]}:null;s.cargo=cargo(g,P);s.cargoP=gl.createBuffer();s.cargoS=mk(new Float32Array(s.cargo.count).fill(2.2));s.cargoV=mk(Float32Array.from(s.cargo.dir,x=>x>0?1:.35));s.nvals=new Float32Array(n);s.frames=run.frames.length;setFrame(f=>Math.min(f,run.frames.length-1));},[run,err]);
  // Colours for the shown frame.
  useEffect(()=>{const s=S.current;if(!s.gl||!s.segN||!frames.length||s.vals.length!==6*(run.geom.n-1))return;const gl=s.gl,v=layerValues(frames[fi],nLayer,run.params),a=Math.log(range[0]),k=1/(Math.log(range[1])-a),nv=x=>x>0?Math.max(0,Math.min(1,(Math.log(x)-a)*k)):0;
   for(let i=0;i<run.geom.n;i++)s.nvals[i]=nv(v[i]);for(let j=0;j<s.vals.length;j++)s.vals[j]=s.nvals[s.vnode[j]];gl.bindBuffer(gl.ARRAY_BUFFER,s.segV);gl.bufferData(gl.ARRAY_BUFFER,s.vals,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,s.nodeV);gl.bufferData(gl.ARRAY_BUFFER,s.nvals,gl.DYNAMIC_DRAW);},[run,fi,nLayer,range,err]);
@@ -127,6 +142,8 @@ export function Viewer3DTab({run,p,busy,onDat}){
    <div style={{...row,marginBottom:10}}>
     <label style={row}><span>Layer</span>{scene==='cube'?<select style={sel} value={layer} onChange={e=>setLayer(e.target.value)} aria-label="Cube layer">{cubeLayers.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>:<select style={sel} value={nLayer} onChange={e=>setNLayer(e.target.value)} aria-label="Neuron layer">{neuronLayers.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>}</label>
     <Button size="sm" variant="secondary" onClick={()=>setPlaying(v=>!v)}>{playing?'Pause':'Play'}</Button>
+    {scene==='neuron'&&<><select style={sel} value={nSpeed} onChange={e=>setNSpeed(+e.target.value)} aria-label="Firing playback speed">{speeds.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
+     <label style={row}><input type="checkbox" checked={showFire} onChange={e=>setShowFire(e.target.checked)}/><span>Spike flashes</span></label><label style={row}><input type="checkbox" checked={showCargo} onChange={e=>setShowCargo(e.target.checked)}/><span>Transport dots (illustration)</span></label></>}
     {scene==='cube'&&<><select style={sel} value={speed} onChange={e=>setSpeed(+e.target.value)} aria-label="Playback speed">{speeds.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select>
      <Button size="sm" variant="secondary" onClick={()=>S.current.sim?.burstNow()}>Fire a burst (5 spikes at 20 Hz)</Button><Button size="sm" variant="ghost" onClick={()=>setSeed(v=>v+1)}>New site layout</Button></>}
     <Button size="sm" variant="ghost" onClick={()=>{const c=S.current.cam;if(c){c.cube={yaw:.7,pitch:.45,dist:2.6};c.neuron={yaw:0,pitch:0,dist:1};}}}>Reset view</Button>
@@ -147,6 +164,8 @@ export function Viewer3DTab({run,p,busy,onDat}){
     <p className="caption" style={{textAlign:'left'}}>Same equations and constants as the Extracellular tissue tab: diffusion at {T.D} µm²/s, DAT with Vmax {T.vmax} µM/s and Km {T.km} µM, release probability {T.pr} per spike and site. Every site fires regularly at the chosen rate with its own phase; real neurons do not share one rate. Each release enters the voxel field {S.current.sim?fmt(1000*S.current.sim.hand*S.current.sim.dt):'4'} ms after the spike as a Gaussian, so the sharp peak right at a site in the first milliseconds is not drawn; the site flashes instead. The D1 and D2 unbinding rates (10 and 1 per second) are assumed, not measured. The sliders act on this cube only. The cube does not feed back to the neuron.</p>
     {onDat&&<div style={row}><Button size="sm" variant="secondary" disabled={busy||Math.abs((p?.dat??1)-dat)<1e-9} onClick={()=>onDat(+dat.toFixed(2))}>Rerun the neuron with DAT at {fmt(dat)}×</Button><span className="caption" style={{margin:0}}>The neuron run currently uses DAT at {fmt(p?.dat??1)}×. Its firing is set in the sidebar (pacemaker, burst or silent), not in Hz.</span></div>}
    </>:<>
+    <div style={{...row,gap:12,marginBottom:6}}><span style={{minWidth:230}}>Firing now: <strong>{run?.electro?.train?(rate==null?'—':rate>0?fmt(rate)+' Hz':'no spikes'):'not available for this run'}</strong> <span className="caption" style={{margin:0}}>(last 2 s; run mean {fmt(run?.firing?.rate??0)} Hz)</span></span><canvas ref={raster} style={{flex:'1 1 200px',height:26,minWidth:120}} role="img" aria-label="Spikes in the last 4 seconds"/></div>
+    <p className="caption" style={{textAlign:'left'}}>The flashes and the tick marks replay this run's own spike train from the membrane model ({p?.firing==='burst'?'burst firing':p?.firing==='silent'?'silent':'pacemaker firing'}), on a clock separate from the colour frames. Each flash is stretched to about 0.1 s and takes 50 ms to spread from the soma to the farthest tip so that it can be seen; that travel time is drawn, not computed.{run?.electro?.train?.sectionRate&&run?.geom?.sec?' With the 150-compartment membrane a branch flashes more dimly where fewer of the somatic spikes reach it.':' With this membrane model every compartment receives every spike.'} The moving dots illustrate microtubule transport, outward (bright) and inward (dim), at 30 µm/s, roughly 30 times fast axonal transport. The model has no axonal transport, so the dots show no model result and nothing crosses to the detached arbor.</p>
     <label className="control"><span>Time in the run: <strong>{Number.isFinite(t)?fmt(t)+' s':'—'}</strong> (frame {fi+1} of {frames.length})</span><input type="range" min="0" max={Math.max(0,frames.length-1)} value={fi} onChange={e=>{setPlaying(false);setFrame(+e.target.value);}} aria-label="Time in the run" style={{width:'100%'}}/></label>
     <p className="caption" style={{textAlign:'left'}}>Colours show “{nl[1]}” in each compartment of the run shown on the other tabs ({run?.geom?.cell?.name}, {run?.geom?.n} chemistry compartments; choose the neuron, including the 150-compartment Meza cell, in the sidebar). The colour scale runs from the 1st to the 99.9th percentile of the non-zero values, estimated from a sample of compartments across the whole run; values outside it take the end colours. Change firing, DAT, VMAT2 or NQO1 in the sidebar and the run is solved again. Widths are the model's compartment diameters (traced for the cell, assigned for the striatal arbor; never drawn thinner than 1.5 pixels), so zoom in to see the taper. The soma, dendrites and proximal axon follow the traced reconstruction, with the pixel-grid steps of the tracing smoothed for display (no point moves more than 3 µm). The striatal arbor (the detached group, with boutons as beads) is not traced: the reconstructions end in the midbrain, so its winding course is generated for display. It has the model's 400 µm of axon and 7 branches, far less than a real nigral arbor, and exchanges nothing with the cell by diffusion.{nLayer==='nqo1'?' The NQO1 layer is 0.2 × NQO1 × aminochrome ÷ (1 + aminochrome); it leaves out the NADPH and regional factors the model also applies, and NQO1 acting on the quinone itself is an optional, hypothetical route not shown here.':''} Damage values are model equivalents, not measured protein loss.</p>
    </>}

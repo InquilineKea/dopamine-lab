@@ -536,3 +536,14 @@ test('3-D viewer cube: conserves dopamine, holds the tonic level, follows firing
   let moved=0;for(let i=0;i<g.real;i++)moved=Math.max(moved,Math.hypot(P[3*i]-raw[3*i],P[3*i+1]-raw[3*i+1],P[3*i+2]-raw[3*i+2]));assert.ok(moved>0&&moved<3,`moved ${moved}`);assert.equal(P[0],raw[0]);}
  const run=simulate({duration:20,recovery:0});const [lo,hi]=layerRange(run.frames,'q',run.params);assert.ok(lo>0&&hi>lo);assert.equal(layerValues(run.frames[1],'nqo1',run.params).length,run.geom.n);
 });
+test('3-D viewer firing replay matches the run\'s spike train and transport dots stay on the branches',async()=>{
+ const {spikeTimes,spikeReach,pathLength,cargo,positions}=await import('./viewer3d.js'),{train,spikesBetween,geometry}=await import('./model.js');
+ for(const mode of ['tonic','burst','silent']){const tr=train(mode,0,'one');for(const [a,b] of [[0,7.3],[tr.start-1,tr.start+2.5*tr.period],[55.2,91.7]]){const s=spikeTimes(tr,a,b);assert.equal(s.length,spikesBetween(tr,a,b),`${mode} ${a}-${b}`);assert.ok(s.every((x,i)=>x>=a&&x<b&&(!i||x>=s[i-1])));}}
+ // Split windows give the same spikes as one window.
+ const tr=train('burst',0,'one'),whole=spikeTimes(tr,18,47);let parts=[];for(let t=18;t<47;t+=.0167)parts=parts.concat(spikeTimes(tr,t,Math.min(47,t+.0167)));assert.equal(parts.length,whole.length);
+ const g=geometry(2,'MYUX119'),P=positions(g),L=pathLength(g,P);assert.equal(L[0],0);assert.equal(L[g.real],0);for(let i=1;i<g.n;i++)if(i!==g.real)assert.ok(L[i]>L[g.parent[i]]);
+ assert.ok(spikeReach(g,tr).every(x=>x===1));const r=spikeReach({n:3,sec:Int32Array.from([0,1,-1])},{sectionRate:[4,1]});assert.deepEqual(Array.from(r),[1,.25,1]);
+ const c=cargo(g,P,120);assert.equal(c.count,120);for(let k=0;k<400;k++)c.step(1.3);
+ // Every dot lies on the segment below some node: its distance to that segment is zero.
+ for(let j=0;j<c.count;j++){let best=1e9;for(let i=1;i<g.n;i++){if(i===g.real)continue;const q=g.parent[i],d=[0,1,2].map(k=>P[3*i+k]-P[3*q+k]),w=[0,1,2].map(k=>c.pos[3*j+k]-P[3*q+k]),l2=d[0]**2+d[1]**2+d[2]**2,f=Math.max(0,Math.min(1,l2?(w[0]*d[0]+w[1]*d[1]+w[2]*d[2])/l2:0));best=Math.min(best,Math.hypot(...[0,1,2].map(k=>w[k]-f*d[k])));}assert.ok(best<1e-3,`dot ${j} off branch by ${best}`);}
+});
