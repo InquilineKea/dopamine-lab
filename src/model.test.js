@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readout,signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
 import {spines} from './spines.js';
 import {simulateNigra,nigraGeometry,NIGRA_DUFOUR} from './nigra.js';
-import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step,simulateSlow,L,C} from './model.js';
+import {settled,weightedSpikes,slicePulse,restedEstimates,quantalSaturable,quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step,simulateSlow,L,C} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
 import {targets,observe,kAutox,nmFlux} from './calibration.js';
 import {calibration} from './calibrationFit.js';
@@ -492,4 +492,37 @@ test('named conclusions: all hold on the stored runs; changing assumed rates fai
  const hi=evaluate(sets,{ox:38}),lo=evaluate(sets,{});assert.deepEqual(hi.filter(c=>c.fixed).map(c=>c.value),lo.filter(c=>c.fixed).map(c=>c.value),'conclusions about stored runs ignore what-if');
  const broken={...sets,cal:{...sets.cal,runs:sets.cal.runs.map(r=>r.slow?r:{...r,final:Object.fromEntries(Object.entries(r.final).map(([k,v])=>[k,{...v,atp:1}]))})}};
  assert.deepEqual(evaluate(broken).filter(c=>!c.ok).map(c=>c.id),['calibrated-atp-dip','atp-independent-of-damage-yields']);
+});
+test('release per spike: vesicle size and site density cancel; rested release uses its published values',()=>{
+ // Dreyer 2010 Eq. 1 backwards: the pool step is R × store / α whatever the vesicle holds.
+ const pr=q=>.0005*K.vref*602.2/(K.rho*q),peak=q=>K.rho*pr(q)*q/(602.2*K.alphaStr);assert.ok(relative(peak(9800),peak(3000))<1e-12&&relative(peak(3000),.0005*K.vref/K.alphaStr)<1e-12);assert.ok(relative(pr(K.q),K.pr)<.03);
+ // The replaced striatal value was the SNc value scaled by the volume fractions.
+ assert.ok(relative(K.qSnc*K.alphaStr/K.alphaSnc,9800)<1e-12);
+ assert.ok(relative(K.fRest,.172*4.7/28.5)<1e-12);assert.ok(relative(slicePulse({n:2,hz:10}).rises[1]/slicePulse().rises[0],.41)<1e-9);
+ assert.ok(relative(slicePulse().peak,K.fRest*K.vref/K.alphaStr)<1e-12&&relative(slicePulse({frac:K.fRel}).peak,.14803)<1e-4);
+ // Recovery: complete after minutes, and train data from two laboratories give rested fractions within a factor of two of the direct one.
+ assert.ok(slicePulse({n:2,hz:1/120,seconds:130}).rises[1]/slicePulse().peak>.99);
+ const est=restedEstimates();assert.equal(est.length,6);for(const x of est)assert.ok(x.frac/K.fRest>.5&&x.frac/K.fRest<2,`${x.id} ${x.hz}`);
+});
+test('run-down: event bookkeeping, off is unchanged, and resting dopamine and the store survive it',()=>{
+ const tr=train();
+ // Any split of an interval gives the same weights, across the onset seam and before t = 0.
+ const go=dt=>{const dep=settled(tr).dep.slice();let a=0;for(let j=0;j<60/dt;j++)a+=weightedSpikes(tr,-20+j*dt,-20+(j+1)*dt,dep);return a;};assert.ok(relative(go(.25),go(.001953125))<1e-9);
+ // Settled mean equals a long run, and unweighted counts are recovered when nothing runs down.
+ const dep=settled(tr).dep.slice(),long=weightedSpikes(tr,-600,0,dep)/spikesBetween(tr,-600,0);assert.ok(relative(long,settled(tr).mean)<.02);
+ const off=simulate({},{frames:false,state:true}),on=simulate({rundown:1},{frames:false,state:true}),multi=simulate({rundown:1,membrane:'multi'},{frames:false});
+ assert.equal(defaults.rundown,0);assert.ok(relative(off.final.b,.0647311)<1e-5);
+ console.log('Resting striatal ECS µM: default / run-down / run-down, 150 compartments',off.final.e,on.final.e,multi.final.e,'store at the end over start',off.final.v/off.series[0].v,on.final.v/on.series[0].v);
+ assert.ok(on.final.e>.05&&on.final.e<.15&&multi.final.e>.03&&multi.final.e<.1);assert.ok(on.final.v/on.series[0].v>.94);
+ const c=on.flux.cycle;assert.ok(relative(c.dat+c.ecsLoss,c.release)<.02);
+ // Somatodendritic release keeps the constant fraction.
+ assert.ok(relative(on.state.ez[0],off.state.ez[0])<.05);
+ // A constant fraction big enough for slices has no resting level: release at 4 Hz outruns DAT.
+ assert.ok(1.7*train('tonic',0,'multi').rate>K.vmaxStr);
+});
+test('linear uptake in the quantal kernel: fine for one site, wrong at pulse concentrations',()=>{
+ const r=[1,2,5,10],lin=quantalSaturable(r,{linear:true}),mm=quantalSaturable(r),exact=r.map(x=>{let b=0;for(let t=1e-5;t<1;t*=1.01)b=Math.max(b,quantal(x,t));return b;});
+ r.forEach((x,i)=>{assert.ok(relative(lin[i],exact[i])<.02,`${x} µm`);assert.ok(mm[i]>=lin[i]&&relative(mm[i],lin[i])<.1);});
+ const half=c=>{const w=slicePulse({frac:c*K.alphaStr/K.vref}).rows;return w.find(x=>x.t>0&&x.e<c/2).t;},linear=Math.LN2/(K.vmaxStr/K.kmStr);
+ assert.ok(half(1.7)>6*linear&&half(2.9)>10*linear&&half(.02)<1.3*linear);
 });

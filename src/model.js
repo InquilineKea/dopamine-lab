@@ -6,7 +6,7 @@ import {calibration} from './calibrationFit.js';
 // Membrane model that produces the spikes: 'one' = one-compartment Kuznetsova reduction, 'multi' = 150-compartment reconstructed SNc neuron (nigra.js). 'dufour' = the same neuron with the channel set fitted to Dufour et al. 2014.
 export const isMulti=k=>k==='multi'||k==='dufour';
 const membrane=k=>isMulti(k)?o=>simulateNigra({...o,profile:true,params:k==='dufour'?NIGRA_DUFOUR:undefined}):simulateDA;
-export const defaults = {...redoxDefaults,load:1, release:1, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, oxBound:0, dopalAdduct:1, dopalHold:0, quinoneAdduct:1, peroxideDamage:1, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
+export const defaults = {...redoxDefaults,load:1, release:1, rundown:0, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, oxBound:0, dopalAdduct:1, dopalHold:0, quinoneAdduct:1, peroxideDamage:1, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
 export const fields = {
  ...redoxFields,
  c:{label:'Cytosolic dopamine',unit:'µM',diff:206}, v:{label:'Vesicular dopamine',unit:'µM equivalent',diff:0},
@@ -45,8 +45,24 @@ const CB={...C,ox:C.ox*OX_BOUND};
 export const cal=(p)=>p.calibrated?(p.oxBound?CB:C):C1;
 export const coupled=(geom,p)=>!!geom.sec&&isMulti(p.membrane);
 // Published transport constants (see sources.js). Concentrations in terminals follow Best et al.: per tissue share 1/rho of one release site.
-export const K={Dfree:763,cyto:.27,alphaStr:.21,lambdaStr:1.54,alphaSnc:.30,lambdaSnc:1.58,vmaxStr:4.1,kmStr:.21,kSnc:.12,kNs:.007,pr:.06,n0:3000,rho:.104,q:9800,vref:60.7,d1:1,d2:.01};
-K.fRel=K.pr*K.n0/(K.vref*602.2/K.rho); // fraction of the reference vesicular store released per spike and site
+export const K={Dfree:763,cyto:.27,alphaStr:.21,lambdaStr:1.54,alphaSnc:.30,lambdaSnc:1.58,vmaxStr:4.1,kmStr:.21,kSnc:.12,kNs:.007,pr:.06,rho:.104,q:3000,qSnc:14000,vref:60.7,d1:1,d2:.01};
+// Molecules per vesicle. q: released by one fusion at a midbrain dopamine axon varicosity in culture (Pothos et al. 1998). qSnc: one somatodendritic event in SNc slices
+// (Jaffe et al. 1998). The 9,800 used for striatum by Rice & Cragg (2008), and here until now, is not a measurement: it is 14,000 × 0.21/0.30, chosen so that Q/α is equal in the two regions.
+// Neither number moves the pool concentration. Dreyer et al. (2010) did not measure the 6%: they computed it as R·content/(ρ·q) from R, the fraction of the store released per
+// action potential, so ρ and q cancel in K.fRel and one spike adds R × store / α. R (0.05%) is the average over long 4 to 20 Hz trains in slices (Gubernator et al. 2009).
+K.fRel=K.pr*K.q/(K.vref*602.2/K.rho); // train-average fraction of the reference store released per spike; still used for somatodendritic release and, unless p.rundown is on, for terminals
+// Release after rest and its run-down (p.rundown, off by default). All four measurements are from mouse striatal slices; none is a dopamine concentration.
+// fPool: share of a releasing varicosity's vesicles that fuse on the first pulse, 4.7/28.5; fActive: share of varicosities that release at all (both Pereira et al. 2016, FFN200).
+// ppr: second release ÷ first at 100 ms, light-evoked (Liu et al. 2018). w, tau: the two components of recovery between pulses (Schmitz et al. 2002, wild type).
+// u, the availability lost per release, follows from ppr. Run-down is a property of the axon here and does not depend on how much was released (Condon et al. 2019).
+export const STP={fPool:4.7/28.5,fActive:.172,ppr:.41,w:[.38,.62],tau:[3,20]};
+STP.u=(1-STP.ppr)/STP.w.reduce((a,w,j)=>a+w*Math.exp(-.1/STP.tau[j]),0);
+K.fRest=STP.fPool*STP.fActive; // fraction of the store released by one pulse after rest
+// The first-pulse fraction recovered from two other data sets, by dividing their release per pulse during a train by the settled availability at that rate. Percent of store per pulse:
+// Gubernator et al. (2009), half-times of 330 and 257 s at 1 and 4 Hz; Pereira et al. (2016), 5, 41 and 135 pulses to half at 0.1, 1 and 4 Hz in the 17.2% of varicosities that release.
+// Rates of 15 Hz and above are left out: the run-down model releases too little there.
+export const restedEstimates=()=>{const at=hz=>settled({spikes:Float64Array.from({length:Math.ceil(200*hz)},(_,i)=>i/hz),period:Math.ceil(200*hz)/hz}).mean;
+ return [{id:'direct',hz:null,frac:K.fRest},...[[1,330],[4,257]].map(([hz,half])=>({id:'gubernator',hz,frac:Math.LN2/(half*hz)/at(hz)})),...[[.1,5],[1,41],[4,135]].map(([hz,n])=>({id:'pereira',hz,frac:STP.fActive*(1-Math.pow(2,-1/n))/at(hz)}))];};
 // Fate of dopamine-o-quinone, from scripts/network.py of InquilineKea/da-detox-qc at 7a75213ec2f29c4a6390126fad25746f40dff38b. Second-order constants in µM⁻¹ s⁻¹ at pH 7.4:
 // cysteine from Jameson et al. 2004 (50 µM cysteine reacts 2000× faster than cyclization), GSH and lysine from the relative rates of Tse et al. 1976
 // (Cys 2100 : GSH 1400 : Lys 0.47), cyclization 0.15 s⁻¹ (Tse 1976). Assumed there, not measured: ascorbate set to GSH/1.2, protein cysteine given
@@ -126,6 +142,19 @@ export function train(mode='tonic',drive=0,model='one'){
 const below=(a,x)=>{let lo=0,hi=a.length;while(lo<hi){const m=(lo+hi)>>1;if(a[m]<x)lo=m+1;else hi=m;}return lo;};
 function cumulative(tr,t){if(t>=0&&t<tr.start)return below(tr.onset,t);const x=t<0?t:t-tr.start,k=Math.floor(x/tr.period),n=tr.spikes.length,rest=below(tr.spikes,x-k*tr.period);return (t<0?0:tr.onset.length)+k*n+rest;}
 export const spikesBetween=(tr,t0,t1)=>cumulative(tr,t1)-cumulative(tr,t0);
+const spikeTime=(tr,k)=>{const m=tr.onset.length,n=tr.spikes.length,j=k<0?k:k-m;if(k>=0&&k<m)return tr.onset[k];const c=Math.floor(j/n);return (k<0?0:tr.start)+c*tr.period+tr.spikes[j-c*n];};
+const recover=(dep,dt)=>{for(let j=0;j<dep.length;j++)dep[j]*=Math.exp(-dt/STP.tau[j]);};
+// One spike: returns the availability it finds (1 after rest) and lowers it.
+export function useRelease(dep){let a=1;for(const d of dep)a-=d;for(let j=0;j<dep.length;j++)dep[j]+=STP.w[j]*STP.u*a;return a;}
+// Spikes in [t0,t1), each weighted by the availability it finds. dep, the run-down state, is advanced to t1.
+export function weightedSpikes(tr,t0,t1,dep){let sum=0,t=t0;for(let k=cumulative(tr,t0),b=cumulative(tr,t1);k<b;k++){const x=Math.min(t1,Math.max(t,spikeTime(tr,k)));recover(dep,x-t);t=x;sum+=useRelease(dep);}recover(dep,t1-t);return sum;}
+// Settled run-down of a repeating train: state at the start of its window and mean availability per spike.
+export function settled(tr){
+ if(!tr.settled){const dep=new Float64Array(STP.w.length),n=tr.spikes.length;let mean=0;
+  if(n)for(let c=0;c<20;c++){mean=0;let t=0;for(const x of tr.spikes){recover(dep,x-t);t=x;mean+=useRelease(dep)/n;}recover(dep,tr.period-t);}
+  tr.settled={dep,mean};}
+ return tr.settled;
+}
 // Backward Euler on a finite-volume tree; symmetric edge conductances conserve amount.
 export function solveTree(geom,old,source,sink,diff,dt,out,work) {
  const {n,parent,volume,conduct}=geom, d=work.d,r=work.r,w=work.w;
@@ -135,7 +164,7 @@ export function solveTree(geom,old,source,sink,diff,dt,out,work) {
  out[0]=r[0]/d[0];for(let i=1;i<n;i++)out[i]=(r[i]+w[i]*out[parent[i]])/d[i];
 }
 const blank=(n)=>new Float64Array(n);
-export function newState(geom,p=defaults){const s={};for(const k of Object.keys(fields))s[k]=blank(geom.n);s.ez=new Float64Array([.02,.017]);s.em=new Float64Array(2);s.v0=blank(geom.n);s.vm0=blank(geom.n);s.a0=blank(geom.n);for(let i=0;i<geom.n;i++){const a=geom.nodes[i];s.c[i]=2.65;s.v[i]=a.region==='bouton'?77:83*a.density;s.e[i]=s.ez[a.zone];}s.g.fill(2000);s.atp.fill(1);s.nad.fill(1);s.mito.fill(1);s.grad.fill(U.grad0);s.ca.fill(1);if(p.calibrated&&C.seed)for(let i=0;i<geom.n;i++){const r=C.seed[geom.nodes[i].region];if(r){s.c[i]=r.c;s.l[i]=r.l;s.v[i]*=r.v;}}return s;}
+export function newState(geom,p=defaults){const s={};for(const k of Object.keys(fields))s[k]=blank(geom.n);s.ez=new Float64Array([.02,.017]);s.dep=settled(train('tonic',0,p.membrane)).dep.slice();s.em=new Float64Array(2);s.v0=blank(geom.n);s.vm0=blank(geom.n);s.a0=blank(geom.n);for(let i=0;i<geom.n;i++){const a=geom.nodes[i];s.c[i]=2.65;s.v[i]=a.region==='bouton'?77:83*a.density;s.e[i]=s.ez[a.zone];}s.g.fill(2000);s.atp.fill(1);s.nad.fill(1);s.mito.fill(1);s.grad.fill(U.grad0);s.ca.fill(1);if(p.calibrated&&C.seed)for(let i=0;i<geom.n;i++){const r=C.seed[geom.nodes[i].region];if(r){s.c[i]=r.c;s.l[i]=r.l;s.v[i]*=r.v;}}return s;}
 export function workspace(n){const w={d:blank(n),r:blank(n),w:blank(n),src:blank(n),sink:blank(n),out:blank(n)};for(const k of ['pf','qn','gs','gr','g0','rel','vm','ma','ox','qg','qy','qa','qp','qc','an','ag','ap','ar','al','lp','hp','hg','hc','hd','synth','eff','dat','release','leak','enzyme','gain','fe','phaseG','phaseP'])w[k]=blank(n);return w;}
 const cycleKeys=['synthesis','vmat','leak','release','dat','mao','oxidation','ecsLoss'];
 const sumsKeys=['synthesis','vmat','mao','oxidation','qGSH','qCys','qAscorbate','qAdduct','cyclization','aNQO1','aGST','aAdduct','aSequester','aldh','lAdduct','peroxiredoxin','gpx','catalase','hDamage','turnover','enzymeOx','mitoPeroxide','qNQO1','gshSynth','gshExport','gshRecycled','atpVmat','atpDat','atpCa','atpGsh','atpMaint'];
@@ -147,9 +176,9 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
  function solve(k,diff){solveTree(geom,s[k],src,sink,diff*p.diffusion,dt,out,w);s[k].set(out);}
  function add(key,x,i){if(flux)flux[key]+=x*dt*volume[i]/geom.totalVolume;}
  function cyc(key,x,i){if(flux&&active&&nodes[i].region==='bouton')flux.cycle[key]+=x*dt*volume[i]/zoneVol[1]/p.duration;}
- // Action potentials: every somatic spike reaches all release sites; each site releases the expected quantal amount.
+ // Action potentials: every somatic spike reaches all release sites; each site releases the expected amount.
  const tr=active?train(p.firing,p.drive,p.membrane):train('tonic',0,p.membrane);
- const spikes=averaged?tr.rate*dt:spikesBetween(tr,t,t+dt),frac=K.fRel*p.release*spikes,released=[0,0];
+ const spikes=averaged?tr.rate*dt:spikesBetween(tr,t,t+dt),frac=[K.fRel*p.release*spikes,p.rundown?K.fRest*p.release*(averaged?spikes*settled(tr).mean:weightedSpikes(tr,t,t+dt,s.dep)):K.fRel*p.release*spikes],released=[0,0];
  const led=!!p.ledger,two=p.vesicle==='two',kc=cal(p),cp=coupled(geom,p),prof=cp?tr.profile:null,rest=cp||two||led?train('tonic',0,p.membrane):null,sec=geom.sec;
  const caRef=cp?rest.profile.ca[0]:1;
  for(let i=0;i<n;i++){
@@ -164,7 +193,7 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
   const k=cp?sec[i]:-1;
   // Unified cell: somatodendritic release follows the spikes that reach this compartment, not the axonal count.
   const local=k>=0?(tr.rate>0?prof.rate[k]/tr.rate:0):1;
-  const le=.011111111*(1+(p.leak-1)*stress(nodes[i])),re=exchange&&zone[i]===1?0:frac*geom.rel[i]*local;
+  const le=.011111111*(1+(p.leak-1)*stress(nodes[i])),re=exchange&&zone[i]===1?0:frac[zone[i]]*geom.rel[i]*local;
   if(k>=0){s.pump[i]=prof.atp[k];s.ca[i]=nodes[i].region==='axon'?1:prof.ca[k]/caRef;}
   if(two){
    // Release draws only on the releasable pool (6× the per-spike fraction of the whole store, so resting release is unchanged); the reserve refills it.
@@ -172,7 +201,7 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
    let ready=s.vr[i]/(1+dt*le),reserve=Math.max(0,s.v[i]-s.vr[i])/(1+dt*le);
    w.leak[i]=le*(ready+reserve);
    const gone=Math.min(ready,r6/(1+re)*ready);ready-=gone;w.rel[i]=gone/dt;
-   const out0=(K.fRel*rest.rate*geom.rel[i]/U.ready+.011111111)*vr0,move=Math.min(reserve,dt*out0*p.refill*(res0>0?reserve/res0:0)*Math.max(0,1-ready/cap)/(1-U.fill0));
+   const out0=((p.rundown&&zone[i]===1?K.fRest*settled(rest).mean:K.fRel)*rest.rate*geom.rel[i]/U.ready+.011111111)*vr0,move=Math.min(reserve,dt*out0*p.refill*(res0>0?reserve/res0:0)*Math.max(0,1-ready/cap)/(1-U.fill0));
    ready+=move;reserve-=move;s.vr[i]=ready;s.v[i]=ready+reserve;
   }else{s.v[i]/=1+dt*le+re;w.leak[i]=le*s.v[i];w.rel[i]=re*s.v[i]/dt;}
   released[zone[i]]+=w.rel[i]*volume[i];
@@ -273,8 +302,8 @@ const initialCache=new Map();
 export const clearInitial=()=>initialCache.clear();
 // Pre-equilibration uses the one-pool store. With the unified cell or two-pool vesicles it runs with the chosen membrane model, so the run starts at rest.
 export function initialState(geom,dt=.25,p=defaults){
- const special=coupled(geom,p)||p.vesicle==='two',led=p.ledger?1:0,cb=p.calibrated?1:0,q={...defaults,ledger:led,calibrated:cb,oxBound:cb&&p.oxBound?1:0,membrane:special?p.membrane:defaults.membrane};
- const key=geom.cell.name+':'+geom.dx+':'+dt+(special?':'+p.membrane:'')+(led?':ledger':'')+(cb?':cal'+JSON.stringify(cal(q)):'');
+ const special=coupled(geom,p)||p.vesicle==='two',led=p.ledger?1:0,cb=p.calibrated?1:0,q={...defaults,rundown:p.rundown?1:0,ledger:led,calibrated:cb,oxBound:cb&&p.oxBound?1:0,membrane:special?p.membrane:defaults.membrane};
+ const key=geom.cell.name+':'+geom.dx+':'+dt+(special?':'+p.membrane:'')+(p.rundown?':rundown':'')+(led?':ledger':'')+(cb?':cal'+JSON.stringify(cal(q)):'');
  if(!initialCache.has(key)){const s=newState(geom,q),w=workspace(geom.n);
   // Calibrated preset: the store turns over in hours, so the state is first relaxed for 2 h with mean firing.
   if(cb)for(let t=-7800;t<-600;t+=5)step(geom,s,q,5,t,w,null,true);
@@ -294,19 +323,42 @@ export function simulate(params={},options={}){
  for(let j=0;j<=steps;j++){
   // Bouton means at the exact end of the challenge, taken without resetting the extracellular interval mean.
   if(j===jEnd){const em=s.em.slice();challengeEnd=metrics(geom,s,j*dt);s.em.set(em);}
-  if(j%every===0||j===steps){series.push(metrics(geom,s,j*dt));if(options.frames!==false)frames.push(Object.fromEntries(Object.entries(s).filter(([k])=>!['ez','em','v0','vm0','a0'].includes(k)).map(([k,v])=>[k,Float32Array.from(v)])));}
+  if(j%every===0||j===steps){series.push(metrics(geom,s,j*dt));if(options.frames!==false)frames.push(Object.fromEntries(Object.entries(s).filter(([k])=>!['ez','em','dep','v0','vm0','a0'].includes(k)).map(([k,v])=>[k,Float32Array.from(v)])));}
   if(j<steps)step(geom,s,p,dt,j*dt,w,flux);
  }
  const tr=train(p.firing,p.drive,p.membrane),base=train('tonic',0,p.membrane);
  return {params:p,series,frames,flux,challengeEnd,...(options.state?{state:s}:{}),final:series.at(-1),geom,dt,firing:{rate:tr.rate,atp:tr.atp,tonic:base.rate}};
 }
 export function reach(p=defaults){const g=p.gsh,D=K.Dfree*K.cyto*p.diffusion,Dh=fields.h.diff*p.diffusion*p.hDiff;return [{name:'Dopamine-o-quinone',D,k:Object.values(quinoneSinks(p,2000*g)).reduce((a,b)=>a+b,0)+(p.ledger?p.nqoQ*quinoneRates(p.ph).gsh*2000*p.nqo:0)},{name:'Aminochrome',D,k:.2*p.nqo+.05*p.gst*g+.02*p.adduction+.001},{name:'DOPAL',D,k:.4*cal(p).aldh*p.aldh+.001*p.adduction},{name:'Hydrogen peroxide',D:Dh,k:1.5*p.prx+.4*p.gpx*g+.1*p.cat+.001*p.iron*p.adduction}].map(x=>({...x,L:Math.sqrt(x.D/x.k),tau:1/x.k}));}
-// Rice & Cragg (2008) Eq. 1: concentration after one quantum released at a point into tissue with volume fraction alpha and tortuosity lambda.
-export function quantal(r,t,region='str',dat=1,q=K.q){const str=region==='str',alpha=str?K.alphaStr:K.alphaSnc,lam=str?K.lambdaStr:K.lambdaSnc,D=K.Dfree/(lam*lam),k=(str?K.vmaxStr/K.kmStr:K.kSnc)*dat+K.kNs;return q/602.2/(alpha*Math.pow(4*Math.PI*D*t,1.5))*Math.exp(-r*r/(4*D*t)-k*t);}
-// Spike-resolved view: membrane potential and the striatal extracellular pool at 1 ms, vesicular store held at v.
+// Rice & Cragg (2008) Eq. 1: concentration after one vesicle released at a point into tissue with volume fraction alpha and tortuosity lambda.
+// VALID ONLY FOR ONE SITE IN OTHERWISE QUIET TISSUE. Striatal uptake is linearized here (k′ = Vmax/Km), which holds where dopamine is well below Km (0.21 µM). Do not sum this kernel over
+// sites to get a pulse or a train: at the micromolar levels one pulse produces, DAT is over 90% saturated and the true clearance rate Vmax/(Km+C) is many times slower than k′.
+// Use slicePulse() or spikeWindow(), which keep the saturable term. quantalSaturable() solves this same release without the linearization.
+export function quantal(r,t,region='str',dat=1,q=region==='str'?K.q:K.qSnc){const str=region==='str',alpha=str?K.alphaStr:K.alphaSnc,lam=str?K.lambdaStr:K.lambdaSnc,D=K.Dfree/(lam*lam),k=(str?K.vmaxStr/K.kmStr:K.kSnc)*dat+K.kNs;return q/602.2/(alpha*Math.pow(4*Math.PI*D*t,1.5))*Math.exp(-r*r/(4*D*t)-k*t);}
+// The same striatal release with saturable uptake on a uniform background e0 (µM), radial finite volumes. Returns the highest total concentration at each radius.
+export function quantalSaturable(radii,{q=K.q,dat=1,e0=0,linear=false,dr=.1,R=30,seconds=.3}={}){
+ const D=K.Dfree/K.lambdaStr**2,n=Math.round(R/dr),t0=(3*dr)**2/(4*D),dt=.15*dr*dr/D,vol=new Float64Array(n),best=radii.map(()=>e0);let c=new Float64Array(n),w=new Float64Array(n);
+ for(let i=0;i<n;i++)vol[i]=((i+1)**3-i**3)/3*dr**3;
+ // Starts from the free-diffusion Gaussian at t0, when it spans a few shells; the peak at a radius reached earlier is taken from the exact solution.
+ const free=(r,t)=>q/602.2/K.alphaStr/Math.pow(4*Math.PI*D*t,1.5)*Math.exp(-r*r/(4*D*t));let m=0;for(let i=0;i<n;i++){c[i]=free((i+.5)*dr,t0);m+=4*Math.PI*vol[i]*c[i];}
+ for(let i=0;i<n;i++)c[i]=c[i]*q/602.2/K.alphaStr/m+e0;radii.forEach((r,j)=>{best[j]=Math.max(best[j],e0+free(r,Math.min(t0,r*r/(6*D))));});
+ const held=e0?K.vmaxStr*dat*e0/(linear?K.kmStr:K.kmStr+e0)+K.kNs*e0:0; // supply that keeps the background steady
+ for(let t=t0;t<seconds;t+=dt){for(let i=0;i<n;i++){const out=i<n-1?(i+1)**2*dr*(c[i+1]-c[i]):0,inn=i?i*i*dr*(c[i]-c[i-1]):0,x=c[i];w[i]=x+dt*(D*(out-inn)/vol[i]-K.vmaxStr*dat*x/(linear?K.kmStr:K.kmStr+x)-K.kNs*x+held);}
+  [c,w]=[w,c];radii.forEach((r,j)=>{const x=r/dr-.5,i=Math.max(0,Math.floor(x)),v=c[i]+(c[i+1]-c[i])*(x-i);if(v>best[j])best[j]=v;});}
+ return best;
+}
+// The slice experiment: n pulses at hz delivered to striatum that has rested, store full, no other firing. Well-mixed extracellular space, saturable uptake.
+// frac: fraction of the store released by the first pulse. rundown 0 repeats the first release on every pulse. Returns the trace, the rise caused by each pulse and the highest level.
+export function slicePulse({n=1,hz=10,frac=K.fRest,rundown=1,dat=1,v=K.vref,seconds=3,dt=1e-3}={}){
+ const dep=new Float64Array(STP.w.length),rows=[],rises=[];let e=0,k=0,peak=0,last=0;
+ for(let j=0;j<seconds/dt;j++){const t=j*dt;if(k<n&&k/hz<t+dt/2){recover(dep,k/hz-last);last=k/hz;const x=frac*(rundown?useRelease(dep):1)*v/K.alphaStr;e+=x;rises.push(x);k++;}
+  if(e>peak)peak=e;rows.push({t,e});e-=dt*(K.vmaxStr*dat*e/(K.kmStr+e)+K.kNs*e);}
+ return {rows,rises,peak};
+}
+// Spike-resolved view: membrane potential and the striatal extracellular pool at 1 ms, vesicular store held at v. Release runs down between spikes (p.rundown), starting from the pacemaker's settled state.
 export function spikeWindow(p,v=K.vref,e0=.017,seconds=4){
- const da=membrane(p.membrane)({duration:seconds*1000,warmup:10000,protocol:protocol(p.firing,p.drive),record:.5}),rows=[];let e=e0,k=0;const dt=.001,vm=K.vmaxStr*p.dat;
- for(let j=0;j<seconds/dt;j++){const t=j*dt;while(k<da.spikes.length&&da.spikes[k]<t+dt){e+=K.fRel*p.release*v/K.alphaStr;k++;}e-=dt*(vm*e/(K.kmStr+e)+K.kNs*e);if(j%5===0)rows.push({t:+t.toFixed(3),e,d1:e/(e+K.d1),d2:e/(e+K.d2)});}
+ const da=membrane(p.membrane)({duration:seconds*1000,warmup:10000,protocol:protocol(p.firing,p.drive),record:.5}),rows=[],dep=settled(train('tonic',0,p.membrane)).dep.slice();let e=e0,k=0;const dt=.001,vm=K.vmaxStr*p.dat;
+ for(let j=0;j<seconds/dt;j++){const t=j*dt;while(k<da.spikes.length&&da.spikes[k]<t+dt){e+=(p.rundown?K.fRest*useRelease(dep):K.fRel)*p.release*v/K.alphaStr;k++;}recover(dep,dt);e-=dt*(vm*e/(K.kmStr+e)+K.kNs*e);if(j%5===0)rows.push({t:+t.toFixed(3),e,d1:e/(e+K.d1),d2:e/(e+K.d2)});}
  // lag: time from the first somatic spike to the next distal-axon spike (ms), multi-compartment model only.
  const lag=da.soma?(da.soma.length&&da.spikes.some(x=>x>=da.soma[0]-.002)?1000*(da.spikes.find(x=>x>=da.soma[0]-.002)-da.soma[0]):null):undefined;
  return {voltage:da.trace,ecs:rows,spikes:da.spikes,rate:da.rate,atp:da.atp,lag};
