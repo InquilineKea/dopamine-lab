@@ -556,3 +556,11 @@ test('D2 brake in the cell model: needs run-down, leaves the default untouched, 
  assert.ok(last(on).e<last(rd).e&&last(on).e>.8*last(rd).e,`${last(on).e} against ${last(rd).e}`);
  for(const k of Object.keys(fields))assert.ok(on.state[k].every(x=>x>=-1e-12&&Number.isFinite(x)),k);
 });
+
+test('P187S corner cases with rested release, run-down and the D2 brake: mutant ratios match the stored sweeps',async()=>{
+ const {readFileSync}=await import('node:fs'),J=f=>JSON.parse(readFileSync(new URL(f,import.meta.url))),chk=J('./p187s-rested-check.json'),stored=[J('./p187s.json'),J('./p187s-cal.json')];
+ assert.equal(chk.runs.length,32);let worst=0;
+ for(const m of chk.runs.filter(r=>r.f===.02)){const pick=(runs,f)=>runs.find(r=>!r.slow&&r.f===f&&r.q===m.q&&r.combo.join()===m.combo.join()&&(r.extra?r.cal===m.cal&&!!r.extra.d2===!!m.extra.d2:true));
+  for(const region of ['all','bouton']){const ratio=runs=>pick(runs,.02).final[region].b/pick(runs,1).final[region].b;worst=Math.max(worst,Math.abs(ratio(chk.runs)-ratio(stored[m.cal].runs)));}}
+ console.log('# Largest change in mutant ÷ wild-type total damage with rested release:',worst);assert.ok(worst<.001);
+});
