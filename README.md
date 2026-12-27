@@ -227,6 +227,16 @@ Tests assert dopamine and glutathione mass balance per step to 10⁻⁹ and that
 
 Limits: the silent cell is held by −0.2 µA/cm², so it is not a true resting cost; Na⁺ carried by Ih is not counted; the pyramidal resting cost is an estimate from the leak conductance and its spikes are driven by current pulses at 60 Hz; no pump is modelled in either project, so these are costs of restoring the ions, not measured consumption. The chemistry model's ATP fraction does not use `atpCa`.
 
+## Arbor structure: axon loss and plasticity drugs (optional, assumed rates)
+
+Off by default; with both sliders at 0 every result is unchanged. Each compartment of the striatal arbor carries a structural fraction x (1 = intact). The traced cell (soma, dendrites, proximal axon) does not change.
+
+- **What x does.** Release from a bouton and its share of DAT uptake are multiplied by x, and the striatal uptake capacity by the bouton mean of x. The 3-D viewer draws arbor branches and boutons at their width times x.
+- **Axon loss.** x falls as exp(−sensitivity × excess damage ÷ 1 µM equivalent), where excess damage is the damage formed faster than in the unstressed cell (the resting rate for minute runs; the unstressed hours-to-days run at the same time for slow runs). An unstressed cell therefore keeps its arbor. **Assumed:** no measurement links this model's damage equivalents to axon loss. The direction follows the argument that dopamine axons and terminals degenerate before cell bodies (Cheng, Ulane & Burke 2010; Kordower et al. 2013 found putaminal dopamine fibres almost gone 4 years after diagnosis). The speed is not realistic: real loss takes months to years, and here minutes to hours of stress remove tens of percent.
+- **Plasticity-promoting drug.** x grows towards 1.10 with a 12 h time constant, scaled by the slider. A single dose of psilocybin raised dendritic spine density and size by about 10% within 24 h in mouse frontal cortex (Shao et al. 2021); psychedelics and ketamine increase neurite growth and spine number in cortical neurons (Ly et al. 2018). **Assumed:** that the same size and timing apply to dopamine boutons; those studies measured cortical pyramidal dendrites. The slider is not a dose, there is no pharmacokinetics or receptor, and regrowth of lost arbor at this rate is also assumed.
+- **Not included.** Dendrite or soma changes, cell death, changes to firing, and the two-way tissue exchange (which ignores x).
+- **Example** (hours-to-days run, 24 h, uncalibrated): VMAT2 at 0.7× with loss sensitivity 1 leaves 82% of the arbor; with the drug at 1 as well, 106%. The drug alone gives 108.5%.
+
 ## Extended redox mechanisms (exploratory)
 
 Off by default ("Extended redox mechanisms" switch); with it off the chemistry is unchanged. Code: `src/redox.js`, tab "Microchemistry & adaptation" (`src/redox.jsx`). Every rate constant in this section is an assumption unless marked measured; the sources support the direction of each link, not its size.

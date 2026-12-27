@@ -40,7 +40,7 @@ export function encode(st,layer,out=new Uint8Array(st.g.N)){
  return out;
 }
 // Neuron layers drawn from the stored frames of the cell run. `nqo1` is the model's own NQO1 flux on aminochrome (model.js: 0.2·nqo·a/(1+a), without the NADPH and regional gain factors, which the frames do not carry).
-export const neuronLayers=[['q','Dopamine-o-quinone','µM'],['nqo1','Aminochrome reduced by NQO1 (approximate)','µM/s'],['bq','Quinone protein adducts','µM damage equivalents'],['h','Hydrogen peroxide','µM'],['c','Cytosolic dopamine','µM'],['g','Reduced glutathione','µM'],['b','Total protein damage proxy','µM damage equivalents']];
+export const neuronLayers=[['q','Dopamine-o-quinone','µM'],['nqo1','Aminochrome reduced by NQO1 (approximate)','µM/s'],['bq','Quinone protein adducts','µM damage equivalents'],['h','Hydrogen peroxide','µM'],['c','Cytosolic dopamine','µM'],['g','Reduced glutathione','µM'],['b','Total protein damage proxy','µM damage equivalents'],['x','Striatal arbor structure (1 = intact; changes only with the structure option)','fraction']];
 export function layerValues(frame,key,p){if(key!=='nqo1')return frame[key];const a=frame.a,out=new Float32Array(a.length);for(let i=0;i<a.length;i++)out[i]=.2*p.nqo*a[i]/(1+a[i]);return out;}
 // Log colour range over every frame: 1st to 99.9th percentile of the positive values, so a few extreme nodes do not flatten the scale.
 export function layerRange(frames,key,p){const all=[];for(const f of frames){const v=layerValues(f,key,p);for(let i=0;i<v.length;i+=Math.max(1,Math.floor(v.length/400)))if(v[i]>0)all.push(v[i]);}
