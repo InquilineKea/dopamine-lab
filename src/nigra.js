@@ -56,7 +56,7 @@ export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000
  const v=F().fill(-63),m=F(),h=F(),k=F(),a=F(),b=F(),l=F(),hc=F(),ca=F().fill(.12),g=F(),rhs=F(),last=F().fill(-1e4),gn=F(),gl=F(),cap=F(),link=F(),par=new Int32Array(n),ax=new Uint8Array(n);
  const i0=idx(-63);for(let i=0;i<n;i++){m[i]=T.m[i0];h[i]=T.h[i0];k[i]=T.k[i0];a[i]=T.a[i0];b[i]=T.b[i0];l[i]=T.l[i0];hc[i]=T.hcn[i0];cap[i]=S[i].cap;link[i]=S[i].link;par[i]=S[i].parent;ax[i]=S[i].branch>=58?1:0;}
  const spikes=[],soma=[],trace=[],steps=Math.round((duration+warmup)/DT),recEvery=record?Math.max(1,Math.round(record/DT)):0;
- let localDA=0,d2=0,naCharge=0;const naSec=profile?F():null,caSec=profile?F():null,hits=profile?F():null,lastAny=profile?F().fill(-1e4):null;
+ let localDA=0,d2=0,naCharge=0,caCharge=0;const naSec=profile?F():null,caSec=profile?F():null,hits=profile?F():null,lastAny=profile?F().fill(-1e4):null;
  for(let j=0;j<steps;j++){
   const t=j*DT-warmup;
   if(j%10===0){localDA*=.995;d2+=(d2gain*localDA/(2+localDA)-d2)/140;}
@@ -72,7 +72,7 @@ export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000
    }else{
     a[i]+=(T.a[x]-a[i])*T.aRate[x];b[i]+=(T.b[x]-b[i])*T.bRate[x];l[i]+=(T.l[x]-l[i])*.0645;hc[i]+=(T.hcn[x]-hc[i])*T.hcnRate;
     const na=P.na*m[i]*m[i]*m[i]*h[i],c3=P.skN===3?ca[i]*ca[i]*ca[i]:Math.pow(ca[i],P.skN),gK=P.k*k2*k2+P.a*a[i]*a[i]*a[i]*b[i]+P.sk*c3/(P.skK+c3)+girk,gca=P.cal*l[i]*l[i],ih=P.h*hc[i];
-    gn[i]=c*na;gl[i]=c*leakNa;
+    gn[i]=c*na;gl[i]=c*leakNa;if(count)caCharge+=c*gca*(115-vi)*DT;
     ca[i]+=DT*(gca*(115-vi)*.019-ca[i]/P.caTau);
     g[i]=c*(1/DT+P.leak+na+gK+gca+ih+leakNa)+link[i];rhs[i]=c*(vi/DT+P.leak*P.eLeak+55*na-90*gK+115*gca-35*ih);
    }
@@ -91,7 +91,9 @@ export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000
  }
  // Na⁺ entry (pA·ms = fC) -> ATP at one ATP per three Na⁺ extruded, in µM/s of whole-cell volume (µm³ = fL). The model has no explicit pump.
  const atp=naCharge/96485.3/3/G.volume*1e6/(duration/1000);
- const out={spikes,soma,trace,rate:spikes.length/(duration/1000),atp,d2};
+ // Ca²⁺ entry through the L-type channel (same units) -> ATP at one ATP per Ca²⁺ (two charges), µM/s of whole-cell volume.
+ const atpCa=caCharge/96485.3/2/G.volume*1e6/(duration/1000);
+ const out={spikes,soma,trace,rate:spikes.length/(duration/1000),atp,atpCa,d2};
  if(profile){const sec=duration/1000,counted=Math.round(duration/DT);out.profile={atp:naSec.map((q,i)=>q/96485.3/3/S[i].volume*1e6/sec),ca:caSec.map(x=>x/counted),rate:hits.map(x=>x/sec)};}
  return out;
 }

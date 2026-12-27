@@ -7,6 +7,8 @@ import {quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,s
 import {simulateDA,simulateMSN} from './electro.js';
 import {targets,observe,kAutox,nmFlux} from './calibration.js';
 import {calibration} from './calibrationFit.js';
+import {readFileSync as readEnergy} from 'node:fs';
+import {pyramidal} from '../scripts/energy.mjs';
 const relative=(a,b)=>Math.abs(a-b)/Math.max(Math.abs(b),1e-12);
 test('finite-volume tree diffusion conserves total amount and nonnegativity',()=>{
  const g=geometry(),w=workspace(g.n),c=new Float64Array(g.n),zero=new Float64Array(g.n),out=new Float64Array(g.n);c[g.n-1]=100;
@@ -492,4 +494,15 @@ test('named conclusions: all hold on the stored runs; changing assumed rates fai
  const hi=evaluate(sets,{ox:38}),lo=evaluate(sets,{});assert.deepEqual(hi.filter(c=>c.fixed).map(c=>c.value),lo.filter(c=>c.fixed).map(c=>c.value),'conclusions about stored runs ignore what-if');
  const broken={...sets,cal:{...sets.cal,runs:sets.cal.runs.map(r=>r.slow?r:{...r,final:Object.fromEntries(Object.entries(r.final).map(([k,v])=>[k,{...v,atp:1}]))})}};
  assert.deepEqual(evaluate(broken).filter(c=>!c.ok).map(c=>c.id),['calibrated-atp-dip','atp-independent-of-damage-yields']);
+});
+
+test('ion-pumping cost: Ca²⁺ entry is counted, and the stored table has the stated ordering',()=>{
+ const r=simulateNigra({duration:2000});assert.ok(r.atpCa>0&&r.atpCa<r.atp);
+ const d=simulateNigra({duration:8000,warmup:10000,params:NIGRA_DUFOUR});assert.ok(d.atpCa/(d.atp+d.atpCa)>.2,'fitted set: Ca²⁺ is over a fifth of the pacemaking cost');
+ const e=JSON.parse(readEnergy(new URL('./energy.json',import.meta.url)));
+ for(const s of Object.values(e.sets)){const tot=m=>s[m].naAmolPerS+s[m].caAmolPerS;assert.ok(tot('silent')<tot('tonic')&&tot('tonic')<tot('burst'));assert.ok(s.tonic.perSpikeAmol>0);}
+  // Same 10 s warm-up as scripts/energy.mjs: after 3 s the fitted cell has not settled (1.13 Hz against 1.27 Hz).
+ assert.ok(relative(e.sets.dufour.tonic.caUMPerS,d.atpCa)<.05,`stored ${e.sets.dufour.tonic.caUMPerS} vs ${d.atpCa}`);
+ assert.deepEqual(e.pyramidal,pyramidal());
+ assert.ok(Object.values(e.pyramidal).every(c=>c.perSpikeAmol>e.sets.dufour.burst.perSpikeAmol));
 });
