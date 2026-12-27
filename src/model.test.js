@@ -506,3 +506,27 @@ test('ion-pumping cost: Ca²⁺ entry is counted, and the stored table has the s
  assert.deepEqual(e.pyramidal,pyramidal());
  assert.ok(Object.values(e.pyramidal).every(c=>c.perSpikeAmol>e.sets.dufour.burst.perSpikeAmol));
 });
+
+test('3-D viewer cube: conserves dopamine, holds the tonic level, follows firing rate and DAT, and occupancy reaches equilibrium',async()=>{
+ const {liveCube,tonicLevel,encode,positions,layerRange,layerValues}=await import('./viewer3d.js'),{T}=await import('./tissue.js');
+ const a=liveCube({seed:3});for(let j=0;j<2500;j++)a.step();const s=a.stats();
+ assert.ok(Math.abs(s.residual)<1e-9*Math.max(1,s.mass),`residual ${s.residual}`);assert.ok(s.released>20);
+ // 1 s at the default rate stays near the level where release equals uptake.
+ assert.ok(s.mean>.5*tonicLevel(4)&&s.mean<2*tonicLevel(4),`${s.mean} vs ${tonicLevel(4)}`);
+ // Silent with DAT on: the field drains and occupancy follows; D2 (20 nM) stays above D1 (1.5 µM).
+ const q=liveCube({seed:3});for(let j=0;j<5000;j++)q.step({hz:0});const sq=q.stats();assert.ok(sq.mean<.05*s.mean&&sq.released===0);assert.ok(sq.d2>sq.d1&&sq.d1>=0);
+ // DAT fully blocked: nothing is removed and the level rises above the control.
+ const b=liveCube({seed:3});for(let j=0;j<2500;j++)b.step({dat:0});const sb=b.stats();assert.equal(b.removed,0);assert.ok(sb.mean>s.mean);
+ // Faster firing raises the level; a burst raises the peak.
+ const f=liveCube({seed:3});for(let j=0;j<2500;j++)f.step({hz:12});assert.ok(f.stats().mean>1.5*s.mean);
+ const u=liveCube({seed:3});u.burstNow();let peak=0;for(let j=0;j<700;j++){u.step();peak=Math.max(peak,u.stats().max);}assert.ok(peak>2*s.max,`${peak} ${s.max}`);
+ // Uniform field, no firing, no uptake: occupancy settles at c/(c+Kd).
+ const e=liveCube({seed:1,hz:0});e.g.c.fill(.1);for(let j=0;j<10000;j++)e.step({hz:0,dat:0});const se=e.stats();assert.ok(Math.abs(se.d1-.1/(.1+T.kd1))<1e-4&&Math.abs(se.d2-.1/(.1+T.kd2))<1e-4);
+ // Two overlapping bursts keep every spike at its own time; the balance level is exact near saturation.
+ const w=liveCube({seed:2,hz:0});w.burstNow();for(let j=0;j<125;j++)w.step({hz:0});w.burstNow();assert.ok(w.burst.every((x,i)=>i===0||x>=w.burst[i-1]));let fired=0;const before=w.burst.length;for(let j=0;j<125;j++)w.step({hz:0});assert.equal(before-w.burst.length,2);
+ const {balanceLevel}=await import('./viewer3d.js');assert.ok(Math.abs(balanceLevel(4,.11)-.2*.4934/(.495-.4934))<5&&balanceLevel(4,.11)>40);assert.equal(balanceLevel(12,.1),Infinity);assert.ok(Math.abs(balanceLevel(4,1)-tonicLevel(4))<1e-12);
+ const bytes=encode(e,'d2');assert.ok(Math.abs(bytes[0]/255-se.d2)<.01);assert.equal(encode(e,'da').length,8000);
+ // Neuron positions: reconstructed nodes keep their traced coordinates and every value is finite.
+ for(const name of ['Meza2018','MYUX119']){const g=geometry(2,name),P=positions(g);assert.ok(P.every(Number.isFinite));assert.ok(Math.abs(P[3]-g.nodes[1].px)<1e-3&&Math.abs(P[5]-g.nodes[1].pz)<1e-3);}
+ const run=simulate({duration:20,recovery:0});const [lo,hi]=layerRange(run.frames,'q',run.params);assert.ok(lo>0&&hi>lo);assert.equal(layerValues(run.frames[1],'nqo1',run.params).length,run.geom.n);
+});

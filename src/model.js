@@ -68,14 +68,14 @@ function mezaNodes(dx){
  const S=nigraGeometry().sections,nodes=[],last=[];let dend=0,axon=0;
  S.forEach((sec,k)=>{
   const P0=sec.points,region=sec.branch===0?'soma':sec.branch>=58?'axon':'dendrite';
-  if(k===0){const R=Math.cbrt(3*sec.volume/(4*Math.PI)),m=P0[P0.length>>1];nodes.push({parent:-1,px:m[0],py:m[1],volume:sec.volume,area:1,len:1,region,zone:0,density:density.soma,distance:0,radius:R,sec:0});last[0]=0;return;}
+  if(k===0){const R=Math.cbrt(3*sec.volume/(4*Math.PI)),m=P0[P0.length>>1];nodes.push({parent:-1,px:m[0],py:m[1],pz:m[2],volume:sec.volume,area:1,len:1,region,zone:0,density:density.soma,distance:0,radius:R,sec:0});last[0]=0;return;}
   // Traced points can be more than 10 µm apart: interpolate so that no chemistry volume is longer than 2·dx.
   const P=[P0[0]];for(let j=1;j<P0.length;j++){const a=P0[j-1],b=P0[j],c=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])/dx));for(let i=1;i<=c;i++)P.push(a.map((x,k)=>x+(b[k]-x)*i/c));}
   let q=last[sec.parent],len=0,vol=0;
   for(let j=1;j<P.length;j++){
    const a=P[j-1],b=P[j],d=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),ra=Math.max(.15,a[3]/2),rb=Math.max(.15,b[3]/2);len+=d;vol+=Math.PI*d*(ra*ra+ra*rb+rb*rb)/3;
    if(len<dx&&j!==P.length-1)continue;if(!len)continue;
-   nodes.push({parent:q,px:b[0],py:b[1],volume:vol,area:vol/len,len,region,zone:0,density:density[region],distance:nodes[q].distance+len,radius:Math.sqrt(vol/len/Math.PI),sec:k});
+   nodes.push({parent:q,px:b[0],py:b[1],pz:b[2],volume:vol,area:vol/len,len,region,zone:0,density:density[region],distance:nodes[q].distance+len,radius:Math.sqrt(vol/len/Math.PI),sec:k});
    q=nodes.length-1;if(region==='axon')axon+=len;else dend+=len;len=vol=0;
   }
   last[k]=q;
@@ -84,12 +84,12 @@ function mezaNodes(dx){
 }
 export function geometry(dx=2,name='MYUX119') {
  const meza=name===MEZA?mezaNodes(dx):null,cell=meza?meza.cell:morph.da.find(n=>n.name===name)||morph.da[2],s=meza?[]:cell.swc,N=s.length/6,R=Math.max(5,cell.somaR);
- const nodes=meza?meza.nodes:[{parent:-1,px:0,py:0,volume:4/3*Math.PI*R**3,area:1,len:1,region:'soma',zone:0,density:density.soma,distance:0,radius:R}],map=new Int32Array(N);
+ const nodes=meza?meza.nodes:[{parent:-1,px:0,py:0,pz:0,volume:4/3*Math.PI*R**3,area:1,len:1,region:'soma',zone:0,density:density.soma,distance:0,radius:R}],map=new Int32Array(N);
  for(let i=0;i<N;i++){
   const t=s[6*i],p=s[6*i+5];if(t===1||p<0){map[i]=0;continue;}
   const x=s[6*i+1],y=s[6*i+2],z=s[6*i+3],r=Math.max(.15,s[6*i+4]/10),x0=s[6*p+1],y0=s[6*p+2],z0=s[6*p+3];
   const L=Math.max(.5,Math.hypot(x-x0,y-y0,z-z0)),count=Math.ceil(L/(2*dx)),dl=L/count,region=t===2?'axon':'dendrite';let q=map[p];
-  for(let j=1;j<=count;j++){nodes.push({parent:q,px:x0+(x-x0)*j/count,py:y0+(y-y0)*j/count,volume:Math.PI*r*r*dl,area:Math.PI*r*r,len:dl,region,zone:0,density:density[region],distance:nodes[q].distance+dl,radius:r});q=nodes.length-1;}
+  for(let j=1;j<=count;j++){nodes.push({parent:q,px:x0+(x-x0)*j/count,py:y0+(y-y0)*j/count,pz:z0+(z-z0)*j/count,volume:Math.PI*r*r*dl,area:Math.PI*r*r,len:dl,region,zone:0,density:density[region],distance:nodes[q].distance+dl,radius:r});q=nodes.length-1;}
   map[i]=q;
  }
  // Fit the reconstruction (x-y projection) into the left of an 800 x 430 drawing.
