@@ -72,7 +72,7 @@ export function Viewer3DTab({run,p,busy,onDat}){
   const attr=(loc,b,size)=>{if(loc<0)return;gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);};
   const draw=now=>{if(dead)return;raf=requestAnimationFrame(draw);const c=ctl.current,el=Math.min(.1,(now-lastT)/1000);lastT=now;fit();
    const W=cv.width,H=cv.height,cam=s.cam[c.scene];gl.viewport(0,0,W,H);gl.clearColor(.035,.05,.07,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-   const R=c.scene==='cube'?1:(s.radius||1),ctr=c.scene==='cube'?[.5,.5,.5]:(s.center||[0,0,0]),d=cam.dist*R*(c.scene==='cube'?1:2.6),eye=[ctr[0]+d*Math.cos(cam.pitch)*Math.sin(cam.yaw),ctr[1]+d*Math.sin(cam.pitch),ctr[2]+d*Math.cos(cam.pitch)*Math.cos(cam.yaw)];
+   const R=c.scene==='cube'?1:(s.radius||1),ctr=c.scene==='cube'?[.5,.5,.5]:(s.center||[0,0,0]),d=cam.dist*R*(c.scene==='cube'?1:2.6)*Math.max(1,H/W),eye=[ctr[0]+d*Math.cos(cam.pitch)*Math.sin(cam.yaw),ctr[1]+d*Math.sin(cam.pitch),ctr[2]+d*Math.cos(cam.pitch)*Math.cos(cam.yaw)];
    const fov=.7,P=persp(fov,W/H,d*.02,d+R*4),mvp=mul(P,look(eye,ctr)),pxPerUnit=H/(2*Math.tan(fov/2));
    if(c.scene==='cube'&&s.sim){const sim=s.sim;
     if(c.playing){debt+=el*c.speed/sim.dt;const t0=performance.now();let n=Math.floor(debt);debt-=n;while(n-->0){sim.step({hz:c.hz,dat:c.dat});if(performance.now()-t0>14){debt=0;break;}}}
