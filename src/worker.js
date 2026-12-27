@@ -10,8 +10,9 @@ onmessage=({data:{id,type,params,mode,slow,tissue}})=>{
  try{
   if(type==='tissue'){const rows=[],{link,twoWay,boutonVolume,...cfg}=tissue,np={...defaults,...params,recovery:0};datSweep.forEach((dat,j)=>{
     let neuron=null,run=cfg,exchange;
-    if(link){postMessage({id,type:'progress',text:`Neuron run at DAT ${dat}× (sweep ${j+1} / ${datSweep.length})`});const state=simulate({...np,dat:np.dat*dat},{frames:false,state:!!twoWay}),base=reference(np);neuron=fromNeuron(state,base);if(twoWay)exchange=exchangeFactory(state,base,{boutonVolume});run={...cfg,fill:cfg.fill*(twoWay?1:neuron.fill),rel:neuron.rel,tonicHz:neuron.tonicHz};}
-    const row=experiment({...run,dat:link?np.dat*dat:dat},(i,n)=>postMessage({id,type:'progress',text:`3-D tissue: DAT ${dat}× · trial ${i} / ${n} (sweep ${j+1} / ${datSweep.length})`}),{exchangeFactory:exchange});
+    if(link){postMessage({id,type:'progress',text:`Neuron run at DAT ${dat}× (sweep ${j+1} / ${datSweep.length})`});const state=simulate({...np,dat:np.dat*dat},{frames:false,state:!!twoWay}),base=reference(np);neuron=fromNeuron(state,base);if(twoWay)exchange=exchangeFactory(state,base,{boutonVolume});run={...cfg,fill:cfg.fill*(twoWay?1:neuron.fill),rel:neuron.rel*neuron.structure,tonicHz:neuron.tonicHz};}
+    // Optional arbor structure: the surviving bouton fraction at the end of the challenge scales the cube's release probability and DAT capacity.
+    const row=experiment({...run,dat:link?np.dat*dat*neuron.structure:dat},(i,n)=>postMessage({id,type:'progress',text:`3-D tissue: DAT ${dat}× · trial ${i} / ${n} (sweep ${j+1} / ${datSweep.length})`}),{exchangeFactory:exchange});
     rows.push({...row,sweep:dat,neuron,perDamage:neuron?row.S/neuron.damageRatio:NaN});});
    postMessage({id,type:'tissueResult',rows,input:JSON.stringify(link?{tissue,params:{...defaults,...params}}:{tissue})});return;}
   if(type==='p187s'){const t0=performance.now(),result=liveCase(params,simulate,text=>postMessage({id,type:'progress',text}));postMessage({id,type:'p187sResult',result:{...result,seconds:(performance.now()-t0)/1000}});return;}

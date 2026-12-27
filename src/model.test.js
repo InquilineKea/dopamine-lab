@@ -547,3 +547,20 @@ test('3-D viewer firing replay matches the run\'s spike train and transport dots
  // Every dot lies on the segment below some node: its distance to that segment is zero.
  for(let j=0;j<c.count;j++){let best=1e9;for(let i=1;i<g.n;i++){if(i===g.real)continue;const q=g.parent[i],d=[0,1,2].map(k=>P[3*i+k]-P[3*q+k]),w=[0,1,2].map(k=>c.pos[3*j+k]-P[3*q+k]),l2=d[0]**2+d[1]**2+d[2]**2,f=Math.max(0,Math.min(1,l2?(w[0]*d[0]+w[1]*d[1]+w[2]*d[2])/l2:0));best=Math.min(best,Math.hypot(...[0,1,2].map(k=>w[k]-f*d[k])));}assert.ok(best<1e-3,`dot ${j} off branch by ${best}`);}
 });
+test('optional arbor structure: off by default, lost with damage above rest, regrown by the plasticity drug',async()=>{
+ const {simulate,simulateSlow,X}=await import('./model.js'),q={firing:'burst',vmat:.5,duration:60,recovery:0};
+ const off=simulate(q,{frames:false}),rest=simulate({duration:60,recovery:0,axonLoss:1},{frames:false}),on=simulate({...q,axonLoss:1}),hard=simulate({...q,axonLoss:5},{frames:false});
+ assert.equal(off.final.x,1);assert.ok(Math.abs(rest.final.x-1)<1e-3,'an unstressed cell keeps its arbor');
+ assert.ok(hard.final.x<on.final.x&&on.final.x<.999);
+ // Only the striatal arbor changes, and fewer intact boutons release less.
+ const f=on.frames.at(-1),g=on.geom;for(let i=0;i<g.n;i++)if(g.zone[i]===0)assert.equal(f.x[i],1);
+ const rel=r=>r.flux.cycle.release;assert.ok(rel(hard)<rel(on)&&rel(on)<rel(off));
+ // Monotone loss without the drug.
+ for(let k=1;k<on.series.length;k++)assert.ok(on.series[k].x<=on.series[k-1].x+1e-12);
+ const drug=simulateSlow({plast:1},{hours:6}),half=simulateSlow({plast:.5},{hours:6}),none=simulateSlow({},{hours:6}),goal=t=>1+X.gain*(1-Math.exp(-t/X.tau));
+ assert.equal(none.final.x,1);assert.ok(Math.abs(drug.final.x-goal(6*3600))<1e-3);assert.ok(half.final.x>1&&half.final.x<drug.final.x);
+ const hurt=simulateSlow({vmat:.7,axonLoss:1},{hours:6}),both=simulateSlow({vmat:.7,axonLoss:1,plast:1},{hours:6}),calm=simulateSlow({axonLoss:1},{hours:6});
+ assert.ok(Math.abs(calm.final.x-1)<1e-6);assert.ok(hurt.final.x<.95&&both.final.x>hurt.final.x);
+ // A protected period before a synthesis pulse earns no credit against the pulse's damage.
+ assert.ok(simulateSlow({iron:.5,load:10,axonLoss:1},{hours:24,schedule:'pulse'}).final.x<.9);
+});
