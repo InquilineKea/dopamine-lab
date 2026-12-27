@@ -135,7 +135,7 @@ export function solveTree(geom,old,source,sink,diff,dt,out,work) {
  out[0]=r[0]/d[0];for(let i=1;i<n;i++)out[i]=(r[i]+w[i]*out[parent[i]])/d[i];
 }
 const blank=(n)=>new Float64Array(n);
-export function newState(geom,p=defaults){const s={};for(const k of Object.keys(fields))s[k]=blank(geom.n);s.ez=new Float64Array([.02,.017]);s.em=new Float64Array(2);s.v0=blank(geom.n);s.vm0=blank(geom.n);s.a0=blank(geom.n);for(let i=0;i<geom.n;i++){const a=geom.nodes[i];s.c[i]=2.65;s.v[i]=a.region==='bouton'?77:83*a.density;s.e[i]=s.ez[a.zone];}s.g.fill(2000);s.atp.fill(1);s.nad.fill(1);s.mito.fill(1);s.grad.fill(U.grad0);s.ca.fill(1);s.x=blank(geom.n).fill(1);s.r0=blank(geom.n);if(p.calibrated&&C.seed)for(let i=0;i<geom.n;i++){const r=C.seed[geom.nodes[i].region];if(r){s.c[i]=r.c;s.l[i]=r.l;s.v[i]*=r.v;}}return s;}
+export function newState(geom,p=defaults){const s={};for(const k of Object.keys(fields))s[k]=blank(geom.n);s.ez=new Float64Array([.02,.017]);s.em=new Float64Array(2);s.v0=blank(geom.n);s.vm0=blank(geom.n);s.a0=blank(geom.n);for(let i=0;i<geom.n;i++){const a=geom.nodes[i];s.c[i]=2.65;s.v[i]=a.region==='bouton'?77:83*a.density;s.e[i]=s.ez[a.zone];}s.g.fill(2000);s.atp.fill(1);s.nad.fill(1);s.mito.fill(1);s.grad.fill(U.grad0);s.ca.fill(1);s.x=blank(geom.n).fill(1);s.r0=blank(geom.n);s.xe=blank(geom.n);s.xm=blank(geom.n);if(p.calibrated&&C.seed)for(let i=0;i<geom.n;i++){const r=C.seed[geom.nodes[i].region];if(r){s.c[i]=r.c;s.l[i]=r.l;s.v[i]*=r.v;}}return s;}
 // Optional structural state x of the striatal arbor (1 = intact). Both rates are assumptions, not fits.
 // loss: damage formed above the resting rate, accumulated to b50 equivalents, removes 1 − 1/e of the intact structure; no measurement links the model's damage equivalents to axon loss, and real loss takes months to years.
 // growth: +10% within 24 h is the size and timing Shao et al. 2021 measured for dendritic spines of cortical pyramidal neurons after psilocybin, transferred here to dopamine boutons.
@@ -248,8 +248,8 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
   s.bl[i]=(s.bl[i]+dt*w.lp[i])/(1+dt*turn);
   s.bh[i]=(s.bh[i]+dt*w.hd[i])/(1+dt*turn);
   s.b[i]=s.bq[i]+s.bl[i]+s.bh[i];add('turnover',turn*s.b[i],i);
-  // Structure: lost in proportion to damage formed faster than at rest (r0, so an unstressed cell keeps its arbor), regrown towards 1 + gain by the plasticity drug. Exact exponential updates.
-  if(structure&&zone[i]===1){const k=p.plast/X.tau,goal=1+X.gain;s.x[i]*=Math.exp(-p.axonLoss*dt*Math.max(0,w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i]-s.r0[i])/X.b50);if(k>0&&s.x[i]<goal)s.x[i]=goal-(goal-s.x[i])*Math.exp(-k*dt);}
+  // Structure: lost in proportion to the excess of accumulated damage over what rest would have formed (xe, counted only when it passes its previous maximum xm, so fluctuations within the firing cycle around the resting rate r0 remove nothing), regrown towards 1 + gain by the plasticity drug. Exact exponential updates.
+  if(structure&&zone[i]===1){const k=p.plast/X.tau,goal=1+X.gain;s.xe[i]+=dt*(w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i]-s.r0[i]);if(s.xe[i]>s.xm[i]){s.x[i]*=Math.exp(-p.axonLoss*(s.xe[i]-s.xm[i])/X.b50);s.xm[i]=s.xe[i];}if(k>0&&s.x[i]<goal)s.x[i]=goal-(goal-s.x[i])*Math.exp(-k*dt);}
   const kk=cp?sec[i]:-1,mt=p.extended?s.mito[i]:1,supply=.02*p.energy*mt+(kk>=0?U.headroom*p.energy*mt*rest.profile.atp[kk]/U.atpPool:0);
   let demand=.0002*(w.vm[i]+w.synth[i]),recycle=w.hg[i];
   if(led){
@@ -285,9 +285,10 @@ export function initialState(geom,dt=.25,p=defaults){
  if(!initialCache.has(key)){const s=newState(geom,q),w=workspace(geom.n);
   // Calibrated preset: the store turns over in hours, so the state is first relaxed for 2 h with mean firing.
   if(cb)for(let t=-7800;t<-600;t+=5)step(geom,s,q,5,t,w,null,true);
-  for(let t=-600;t<0;t+=dt)step(geom,s,q,dt,t,w);
+  // Resting damage rate for the optional structure: averaged over the last 120 s, because it varies within the firing cycle.
+  let m=0;for(let t=-600;t<0;t+=dt){step(geom,s,q,dt,t,w);if(t>=-120){m++;for(let i=0;i<geom.n;i++)s.r0[i]+=w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i];}}
   // Reference store and loading flux of each node, used to normalize the two-pool model.
-  s.v0.set(s.v);for(let i=0;i<geom.n;i++){s.vr[i]=U.ready*s.v[i];s.a0[i]=s.atp[i];s.vm0[i]=1.967222*cal(q).vmat*geom.nodes[i].density*s.atp[i]/(3+s.c[i])*s.c[i];s.r0[i]=w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i];}for(const k of ['bq','bl','bh','b','em','gsx'])s[k].fill(0);initialCache.set(key,s);}
+  s.v0.set(s.v);for(let i=0;i<geom.n;i++){s.vr[i]=U.ready*s.v[i];s.a0[i]=s.atp[i];s.vm0[i]=1.967222*cal(q).vmat*geom.nodes[i].density*s.atp[i]/(3+s.c[i])*s.c[i];s.r0[i]/=m;}for(const k of ['bq','bl','bh','b','em','gsx','xe','xm'])s[k].fill(0);initialCache.set(key,s);}
  return Object.fromEntries(Object.entries(initialCache.get(key)).map(([k,v])=>[k,v.slice()]));
 }
 export function simulate(params={},options={}){
@@ -301,7 +302,7 @@ export function simulate(params={},options={}){
  for(let j=0;j<=steps;j++){
   // Bouton means at the exact end of the challenge, taken without resetting the extracellular interval mean.
   if(j===jEnd){const em=s.em.slice();challengeEnd=metrics(geom,s,j*dt);s.em.set(em);}
-  if(j%every===0||j===steps){series.push(metrics(geom,s,j*dt));if(options.frames!==false)frames.push(Object.fromEntries(Object.entries(s).filter(([k])=>!['ez','em','v0','vm0','a0','r0'].includes(k)).map(([k,v])=>[k,Float32Array.from(v)])));}
+  if(j%every===0||j===steps){series.push(metrics(geom,s,j*dt));if(options.frames!==false)frames.push(Object.fromEntries(Object.entries(s).filter(([k])=>!['ez','em','v0','vm0','a0','r0','xe','xm'].includes(k)).map(([k,v])=>[k,Float32Array.from(v)])));}
   if(j<steps)step(geom,s,p,dt,j*dt,w,flux);
  }
  const tr=train(p.firing,p.drive,p.membrane),base=train('tonic',0,p.membrane);
