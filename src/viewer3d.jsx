@@ -6,6 +6,8 @@ import {liveCube,balanceLevel,encode,DA_RANGE,neuronLayers,layerValues,layerRang
 const fmt=x=>!Number.isFinite(x)?'—':x!==0&&Math.abs(x)<1e-3?x.toExponential(1):x.toLocaleString('en-US',{maximumSignificantDigits:3});
 const STOPS=[[.02,.03,.10],[.10,.22,.55],[.10,.62,.66],[.95,.80,.25],[1,.98,.90]];
 const css=`linear-gradient(90deg,${STOPS.map(c=>`rgb(${c.map(v=>Math.round(255*v)).join(',')})`).join(',')})`;
+// The neuron uses the ramp from 0.18 upward, so its lowest values stay visible against the dark background.
+const rampAt=t=>{const x=Math.max(0,Math.min(1,t))*4,i=Math.min(3,Math.floor(x));return `rgb(${STOPS[i].map((v,k)=>Math.round(255*(v+(STOPS[i+1][k]-v)*(x-i)))).join(',')})`;},cssN=`linear-gradient(90deg,${Array.from({length:9},(_,i)=>rampAt(.18+.82*i/8)).join(',')})`;
 const RAMP=`vec3 ramp(float t){t=clamp(t,0.,1.)*4.;vec3 c[5]=vec3[5](${STOPS.map(c=>`vec3(${c.map(v=>v.toFixed(3)).join(',')})`).join(',')});int i=int(min(floor(t),3.));return mix(c[i],c[i+1],t-float(i));}`;
 const VOL_VS=`#version 300 es
 in vec2 a;out vec2 n;void main(){n=a;gl_Position=vec4(a,0.,1.);}`;
@@ -21,17 +23,19 @@ in vec3 a;uniform mat4 mvp;void main(){gl_Position=mvp*vec4(a,1.);}`;
 const LINE_FS=`#version 300 es
 precision mediump float;uniform vec4 color;out vec4 o;void main(){o=color;}`;
 const PT_VS=`#version 300 es
-in vec3 a;in float size;in float val;uniform mat4 mvp;uniform float pxPerUnit;uniform float minPx;out float v;void main(){gl_Position=mvp*vec4(a,1.);gl_PointSize=max(minPx,size*pxPerUnit/gl_Position.w);v=val;}`;
+in vec3 a;in float size;in float val;uniform mat4 mvp;uniform float pxPerUnit;uniform float minPx;uniform float lift;out float v;out float w;void main(){gl_Position=mvp*vec4(a,1.);gl_Position.z+=lift*size*.5;gl_PointSize=max(minPx,size*pxPerUnit/gl_Position.w);v=val;w=gl_Position.w;}`;
 const PT_FS=`#version 300 es
-precision mediump float;in float v;uniform float mode;out vec4 o;${RAMP}
-void main(){vec2 d=gl_PointCoord-.5;float r=length(d);if(r>.5)discard;if(mode<.5){float k=smoothstep(.5,.1,r);o=vec4(mix(vec3(.35,.45,.52),vec3(1.,.95,.7),v)*k*(.35+.65*v),k*(.35+.65*v));}else o=vec4(ramp(v)*(1.-.5*r),1.);}`;
+precision mediump float;in float v;in float w;uniform float mode;uniform vec2 fog;out vec4 o;${RAMP}
+void main(){vec2 d=gl_PointCoord-.5;float r=length(d);if(r>.5)discard;if(mode<.5){float k=smoothstep(.5,.1,r);o=vec4(mix(vec3(.35,.45,.52),vec3(1.,.95,.7),v)*k*(.35+.65*v),k*(.35+.65*v));}
+ else{float l=.45+.55*sqrt(max(0.,1.-4.*r*r));o=vec4(ramp(.18+.82*v)*l*mix(1.,.6,clamp((w-fog.x)/(fog.y-fog.x),0.,1.)),1.);}}`;
+// Each segment is a screen-facing strip from node p to node q, shaded across its width as a cylinder; a lit disc at every node rounds the joints and draws the boutons and the soma.
 const SEG_VS=`#version 300 es
-in vec3 p;in vec3 q;in float side;in float rad;in float val;uniform mat4 mvp;uniform vec2 view;uniform float pxPerUnit;out float v;
+in vec3 p;in vec3 q;in float side;in float across;in float rad;in float val;uniform mat4 mvp;uniform vec2 view;uniform float pxPerUnit;out float v;out float u;out float w;
 void main(){vec4 P=mvp*vec4(p,1.),Q=mvp*vec4(q,1.);vec2 d=(Q.xy/Q.w-P.xy/P.w)*view;float l=length(d);vec2 nr=l>1e-5?vec2(-d.y,d.x)/l:vec2(1.,0.);
- float px=max(.75,rad*pxPerUnit/P.w);gl_Position=P;gl_Position.xy+=nr*side*px*2./view*P.w;v=val;}`;
+ float px=max(.75,rad*pxPerUnit/P.w);gl_Position=P;gl_Position.xy+=nr*side*px*2./view*P.w;v=val;u=across;w=P.w;}`;
 const SEG_FS=`#version 300 es
-precision mediump float;in float v;out vec4 o;${RAMP}
-void main(){o=vec4(ramp(v),1.);}`;
+precision mediump float;in float v;in float u;in float w;uniform vec2 fog;out vec4 o;${RAMP}
+void main(){float l=.45+.55*sqrt(max(0.,1.-u*u));o=vec4(ramp(.18+.82*v)*l*mix(1.,.6,clamp((w-fog.x)/(fog.y-fog.x),0.,1.)),1.);}`;
 const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s;}return o;};
 const persp=(fov,asp,n,f)=>{const t=1/Math.tan(fov/2),o=new Float32Array(16);o[0]=t/asp;o[5]=t;o[10]=(f+n)/(n-f);o[11]=-1;o[14]=2*f*n/(n-f);return o;};
 const look=(e,c)=>{const z=[e[0]-c[0],e[1]-c[1],e[2]-c[2]],zl=Math.hypot(...z);z.forEach((_,i)=>z[i]/=zl);const up=[0,1,0],x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]],xl=Math.hypot(...x);x.forEach((_,i)=>x[i]/=xl);
@@ -82,13 +86,17 @@ export function Viewer3DTab({run,p,busy,onDat}){
     gl.useProgram(s.vol.p);gl.uniformMatrix4fv(s.vol.u.inv,false,invert(mvp));gl.uniform1i(s.vol.u.tex,0);gl.uniform1f(s.vol.u.gain,c.layer==='da'?14:c.layer==='d1'?60:5);gl.uniform1f(s.vol.u.floorV,c.layer==='da'?.3:0);attr(s.vol.a.a,s.quad,2);gl.drawArrays(gl.TRIANGLES,0,3);
     // Release sites: grey at rest, bright for 30 ms (of model time) after a release.
     const v=s.siteV;for(let i=0;i<v.length;i++)v[i]=sim.last[i]<0?0:Math.exp(-(sim.t-sim.last[i])/.03);gl.bindBuffer(gl.ARRAY_BUFFER,s.siteVal);gl.bufferData(gl.ARRAY_BUFFER,v,gl.DYNAMIC_DRAW);
-    gl.useProgram(s.pt.p);gl.uniformMatrix4fv(s.pt.u.mvp,false,mvp);gl.uniform1f(s.pt.u.pxPerUnit,pxPerUnit);gl.uniform1f(s.pt.u.minPx,3);gl.uniform1f(s.pt.u.mode,0);attr(s.pt.a.a,s.sitePos,3);attr(s.pt.a.size,s.siteSize,1);attr(s.pt.a.val,s.siteVal,1);gl.drawArrays(gl.POINTS,0,v.length);
+    gl.useProgram(s.pt.p);gl.uniformMatrix4fv(s.pt.u.mvp,false,mvp);gl.uniform1f(s.pt.u.pxPerUnit,pxPerUnit);gl.uniform1f(s.pt.u.minPx,3);gl.uniform1f(s.pt.u.mode,0);gl.uniform1f(s.pt.u.lift,0);gl.uniform2f(s.pt.u.fog,0,1e9);attr(s.pt.a.a,s.sitePos,3);attr(s.pt.a.size,s.siteSize,1);attr(s.pt.a.val,s.siteVal,1);gl.drawArrays(gl.POINTS,0,v.length);
     if(now-lastStat>200){lastStat=now;setStats(sim.stats());}
    }
    if(c.scene==='neuron'&&s.segN){gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
-    gl.useProgram(s.seg.p);gl.uniformMatrix4fv(s.seg.u.mvp,false,mvp);gl.uniform2f(s.seg.u.view,W,H);gl.uniform1f(s.seg.u.pxPerUnit,pxPerUnit);
-    attr(s.seg.a.p,s.segP,3);attr(s.seg.a.q,s.segQ,3);attr(s.seg.a.side,s.segS,1);attr(s.seg.a.rad,s.segR,1);attr(s.seg.a.val,s.segV,1);gl.drawArrays(gl.TRIANGLES,0,6*s.segN);
-    gl.useProgram(s.pt.p);gl.uniformMatrix4fv(s.pt.u.mvp,false,mvp);gl.uniform1f(s.pt.u.pxPerUnit,pxPerUnit);gl.uniform1f(s.pt.u.minPx,5);gl.uniform1f(s.pt.u.mode,1);attr(s.pt.a.a,s.somaP,3);attr(s.pt.a.size,s.somaS,1);attr(s.pt.a.val,s.somaV,1);gl.drawArrays(gl.POINTS,0,1);
+    // Node discs first, without depth, so the shaded strips cover them along a branch and they show only at bends, tips and boutons; the soma is drawn again last, one radius nearer the camera in depth, so it covers the branch ends that run to its centre but not geometry in front of it.
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(s.pt.p);gl.uniformMatrix4fv(s.pt.u.mvp,false,mvp);gl.uniform1f(s.pt.u.pxPerUnit,pxPerUnit);gl.uniform1f(s.pt.u.minPx,1.5);gl.uniform1f(s.pt.u.mode,1);gl.uniform1f(s.pt.u.lift,0);gl.uniform2f(s.pt.u.fog,d-R,d+R);attr(s.pt.a.a,s.nodeP,3);attr(s.pt.a.size,s.nodeS,1);attr(s.pt.a.val,s.nodeV,1);gl.drawArrays(gl.POINTS,0,s.nodeN);
+    gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(s.seg.p);gl.uniformMatrix4fv(s.seg.u.mvp,false,mvp);gl.uniform2f(s.seg.u.view,W,H);gl.uniform1f(s.seg.u.pxPerUnit,pxPerUnit);gl.uniform2f(s.seg.u.fog,d-R,d+R);
+    attr(s.seg.a.p,s.segP,3);attr(s.seg.a.q,s.segQ,3);attr(s.seg.a.side,s.segS,1);attr(s.seg.a.across,s.segU,1);attr(s.seg.a.rad,s.segR,1);attr(s.seg.a.val,s.segV,1);gl.drawArrays(gl.TRIANGLES,0,6*s.segN);
+    gl.useProgram(s.pt.p);gl.uniform1f(s.pt.u.lift,P[10]);attr(s.pt.a.a,s.nodeP,3);attr(s.pt.a.size,s.nodeS,1);attr(s.pt.a.val,s.nodeV,1);gl.drawArrays(gl.POINTS,0,1);gl.disable(gl.DEPTH_TEST);
     if(c.playing&&s.frames>1&&now-lastFrame>90){lastFrame=now;setFrame(f=>(f+1)%s.frames);}
    }
   };
@@ -100,17 +108,17 @@ export function Viewer3DTab({run,p,busy,onDat}){
   gl.bindBuffer(gl.ARRAY_BUFFER,s.sitePos);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(sim.sites.flatMap(x=>x.map(v=>v/T.L))),gl.STATIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER,s.siteSize);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(sim.sites.length).fill(.012),gl.STATIC_DRAW);setStats(sim.stats());},[seed,err]);
  // Neuron geometry from the run.
- useEffect(()=>{const s=S.current;if(!s.gl||!run?.geom)return;const gl=s.gl,g=run.geom,P=positions(g),n=g.n,segs=n-1,p3=new Float32Array(18*segs),q3=new Float32Array(18*segs),sd=new Float32Array(6*segs),rd=new Float32Array(6*segs);
+ useEffect(()=>{const s=S.current;if(!s.gl||!run?.geom)return;const gl=s.gl,g=run.geom,P=positions(g),n=g.n,segs=n-1,p3=new Float32Array(18*segs),q3=new Float32Array(18*segs),sd=new Float32Array(6*segs),rd=new Float32Array(6*segs),uu=new Float32Array(6*segs),vn=new Uint32Array(6*segs);
   let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<n;i++)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],P[3*i+k]);hi[k]=Math.max(hi[k],P[3*i+k]);}
   s.center=lo.map((v,k)=>(v+hi[k])/2);s.radius=Math.max(1,Math.hypot(...lo.map((v,k)=>hi[k]-v))/2);
-  for(let i=1;i<n;i++){const a=i,b=g.parent[i],o=6*(i-1),corner=[[a,b,1],[a,b,-1],[b,a,-1],[b,a,-1],[a,b,-1],[b,a,1]];
+  for(let i=1;i<n;i++){const a=i,b=g.parent[i],o=6*(i-1),corner=[[a,b,1,1],[a,b,-1,-1],[b,a,-1,1],[b,a,-1,1],[a,b,-1,-1],[b,a,1,-1]];
    // The schematic striatal arbor is not connected to the reconstruction (its first node hangs off the soma only as a list parent): draw no segment across that gap.
-   const gap=i===g.real;corner.forEach(([u,w,sgn],j)=>{for(let k=0;k<3;k++){p3[3*(o+j)+k]=P[3*(gap?a:u)+k];q3[3*(o+j)+k]=P[3*(gap?a:w)+k];}sd[o+j]=sgn;rd[o+j]=g.nodes[a].radius;});}
+   const gap=i===g.real;const ra=g.nodes[a].radius,rb=gap||g.nodes[b].region==='soma'?ra:g.nodes[b].radius;corner.forEach(([u,w,sgn,ac],j)=>{for(let k=0;k<3;k++){p3[3*(o+j)+k]=P[3*(gap?a:u)+k];q3[3*(o+j)+k]=P[3*(gap?a:w)+k];}sd[o+j]=sgn;uu[o+j]=ac;rd[o+j]=u===a?ra:rb;vn[o+j]=gap?a:u;});}
   const mk=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);return b;};
-  s.segP=mk(p3);s.segQ=mk(q3);s.segS=mk(sd);s.segR=mk(rd);s.segV=gl.createBuffer();s.segN=segs;s.vals=new Float32Array(6*segs);s.somaP=mk(P.slice(0,3));s.somaS=mk(new Float32Array([2*g.nodes[0].radius]));s.somaV=gl.createBuffer();s.frames=run.frames.length;setFrame(f=>Math.min(f,run.frames.length-1));},[run,err]);
+  s.segP=mk(p3);s.segQ=mk(q3);s.segS=mk(sd);s.segU=mk(uu);s.vnode=vn;s.segR=mk(rd);s.segV=gl.createBuffer();s.segN=segs;s.vals=new Float32Array(6*segs);s.nodeP=mk(P);s.nodeS=mk(Float32Array.from(g.nodes,a=>2*a.radius));s.nodeV=gl.createBuffer();s.nodeN=n;s.nvals=new Float32Array(n);s.frames=run.frames.length;setFrame(f=>Math.min(f,run.frames.length-1));},[run,err]);
  // Colours for the shown frame.
  useEffect(()=>{const s=S.current;if(!s.gl||!s.segN||!frames.length||s.vals.length!==6*(run.geom.n-1))return;const gl=s.gl,v=layerValues(frames[fi],nLayer,run.params),a=Math.log(range[0]),k=1/(Math.log(range[1])-a),nv=x=>x>0?Math.max(0,Math.min(1,(Math.log(x)-a)*k)):0;
-  for(let i=1;i<run.geom.n;i++){const x=nv(v[i]);s.vals.fill(x,6*(i-1),6*i);}gl.bindBuffer(gl.ARRAY_BUFFER,s.segV);gl.bufferData(gl.ARRAY_BUFFER,s.vals,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,s.somaV);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([nv(v[0])]),gl.DYNAMIC_DRAW);},[run,fi,nLayer,range,err]);
+  for(let i=0;i<run.geom.n;i++)s.nvals[i]=nv(v[i]);for(let j=0;j<s.vals.length;j++)s.vals[j]=s.nvals[s.vnode[j]];gl.bindBuffer(gl.ARRAY_BUFFER,s.segV);gl.bufferData(gl.ARRAY_BUFFER,s.vals,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,s.nodeV);gl.bufferData(gl.ARRAY_BUFFER,s.nvals,gl.DYNAMIC_DRAW);},[run,fi,nLayer,range,err]);
  const dat=1-block/100,target=balanceLevel(hz,dat),nl=neuronLayers.find(l=>l[0]===nLayer),cl=cubeLayers.find(l=>l[0]===layer),t=run?.series?.[fi]?.t;
  const sel={background:'var(--surface-raised)',color:'var(--text)',border:'1px solid var(--border)',borderRadius:6,padding:'5px 8px',maxWidth:'100%'},row={display:'flex',flexWrap:'wrap',gap:10,alignItems:'center'};
  return <section className="panel"><div className="panel-heading"><div><h2>3-D viewer</h2><p>{scene==='cube'?'A 20 µm cube of striatum with 208 active dopamine release sites, computed live in your browser. Drag to rotate, scroll to zoom.':'The neuron of the current run in three dimensions, coloured by the stored frames of that run. Drag to rotate, scroll to zoom.'}</p></div>
@@ -125,7 +133,7 @@ export function Viewer3DTab({run,p,busy,onDat}){
    </div>
    {err?<div className="warning" role="alert">{err}</div>:null}
    <canvas ref={canvas} style={{width:'100%',height:'min(62vh,560px)',minHeight:300,display:err?'none':'block',borderRadius:8,border:'1px solid var(--border)',touchAction:'none',cursor:'grab'}} role="img" aria-label={scene==='cube'?`${cl[1]} in a 20 µm cube of striatum`:`${nl[1]} along the neuron`}/>
-   <div style={{...row,margin:'10px 0',gap:8}}><span className="caption" style={{margin:0}}>{scene==='cube'?(layer==='da'?fmt(DA_RANGE[0])+' µM':'0'):ends(range)[0]}</span><span style={{flex:'1 1 120px',maxWidth:320,height:10,borderRadius:5,background:css}} aria-hidden="true"/><span className="caption" style={{margin:0}}>{scene==='cube'?(layer==='da'?fmt(DA_RANGE[1])+' µM (log scale; below 0.04 µM is drawn transparent)':'1 (fraction of receptors bound)'):`${ends(range)[1]} ${nl[2]} (log scale)`}</span></div>
+   <div style={{...row,margin:'10px 0',gap:8}}><span className="caption" style={{margin:0}}>{scene==='cube'?(layer==='da'?fmt(DA_RANGE[0])+' µM':'0'):ends(range)[0]}</span><span style={{flex:'1 1 120px',maxWidth:320,height:10,borderRadius:5,background:scene==='cube'?css:cssN}} aria-hidden="true"/><span className="caption" style={{margin:0}}>{scene==='cube'?(layer==='da'?fmt(DA_RANGE[1])+' µM (log scale; below 0.04 µM is drawn transparent)':'1 (fraction of receptors bound)'):`${ends(range)[1]} ${nl[2]} (log scale)`}</span></div>
    {scene==='cube'?<>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,260px),1fr))',gap:'4px 24px'}}>
      <label className="control"><span>Firing rate: <strong>{fmt(hz)} Hz</strong></span><input type="range" min="0" max="20" step=".5" value={hz} onChange={e=>setHz(+e.target.value)} aria-label="Firing rate" style={{width:'100%'}}/></label>
@@ -140,7 +148,7 @@ export function Viewer3DTab({run,p,busy,onDat}){
     {onDat&&<div style={row}><Button size="sm" variant="secondary" disabled={busy||Math.abs((p?.dat??1)-dat)<1e-9} onClick={()=>onDat(+dat.toFixed(2))}>Rerun the neuron with DAT at {fmt(dat)}×</Button><span className="caption" style={{margin:0}}>The neuron run currently uses DAT at {fmt(p?.dat??1)}×. Its firing is set in the sidebar (pacemaker, burst or silent), not in Hz.</span></div>}
    </>:<>
     <label className="control"><span>Time in the run: <strong>{Number.isFinite(t)?fmt(t)+' s':'—'}</strong> (frame {fi+1} of {frames.length})</span><input type="range" min="0" max={Math.max(0,frames.length-1)} value={fi} onChange={e=>{setPlaying(false);setFrame(+e.target.value);}} aria-label="Time in the run" style={{width:'100%'}}/></label>
-    <p className="caption" style={{textAlign:'left'}}>Colours show “{nl[1]}” in each compartment of the run shown on the other tabs ({run?.geom?.cell?.name}, {run?.geom?.n} chemistry compartments; choose the neuron, including the 150-compartment Meza cell, in the sidebar). The colour scale runs from the 1st to the 99.9th percentile of the values in the whole run; values outside it take the end colours. Change firing, DAT, VMAT2 or NQO1 in the sidebar and the run is solved again. Line width is the traced diameter with a minimum of 1.5 pixels. The striatal arbor with boutons (the detached group) is schematic: the reconstructions end in the midbrain, so it is drawn flat beside the cell and exchanges nothing with it by diffusion.{nLayer==='nqo1'?' The NQO1 layer is 0.2 × NQO1 × aminochrome ÷ (1 + aminochrome); it leaves out the NADPH and regional factors the model also applies, and NQO1 acting on the quinone itself is an optional, hypothetical route not shown here.':''} Damage values are model equivalents, not measured protein loss.</p>
+    <p className="caption" style={{textAlign:'left'}}>Colours show “{nl[1]}” in each compartment of the run shown on the other tabs ({run?.geom?.cell?.name}, {run?.geom?.n} chemistry compartments; choose the neuron, including the 150-compartment Meza cell, in the sidebar). The colour scale runs from the 1st to the 99.9th percentile of the non-zero values, estimated from a sample of compartments across the whole run; values outside it take the end colours. Change firing, DAT, VMAT2 or NQO1 in the sidebar and the run is solved again. Widths are the model's compartment diameters (traced for the cell, assigned for the striatal arbor; never drawn thinner than 1.5 pixels), so zoom in to see the taper. The soma, dendrites and proximal axon follow the traced reconstruction, with the pixel-grid steps of the tracing smoothed for display (no point moves more than 3 µm). The striatal arbor (the detached group, with boutons as beads) is not traced: the reconstructions end in the midbrain, so its winding course is generated for display. It has the model's 400 µm of axon and 7 branches, far less than a real nigral arbor, and exchanges nothing with the cell by diffusion.{nLayer==='nqo1'?' The NQO1 layer is 0.2 × NQO1 × aminochrome ÷ (1 + aminochrome); it leaves out the NADPH and regional factors the model also applies, and NQO1 acting on the quinone itself is an optional, hypothetical route not shown here.':''} Damage values are model equivalents, not measured protein loss.</p>
    </>}
   </div></section>;
 }
