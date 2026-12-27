@@ -1,5 +1,5 @@
 import React,{useMemo,useState} from 'react';
-import {K,STP,quantal,slicePulse,restedEstimates,isMulti} from './model.js';
+import {K,STP,quantal,slicePulse,restedEstimates,siteVesicles,isMulti} from './model.js';
 import {simulateMSN,msnModel,daModel} from './electro.js';
 import morph from './morphologies.js';
 const num=(x)=>!Number.isFinite(x)?'—':x===0?'0':Math.abs(x)<.001?x.toExponential(2):x.toLocaleString('en-US',{maximumFractionDigits:3});
@@ -32,12 +32,13 @@ function Cycle({c,label}){
  </svg>;
 }
 function peak(r,region,dat){let best=0,tb=0;for(let t=1e-5;t<5;t*=1.03){const c=quantal(r,t,region,dat);if(c>best){best=c;tb=t;}}return [best,tb];}
-const SLICE=(()=>{const est=restedEstimates().map(x=>x.frac),of=frac=>slicePulse({frac}).peak;return {rested:of(K.fRest),low:of(Math.min(...est)),high:of(Math.max(...est)),flat:of(K.fRel),rises:slicePulse({n:4}).rises};})();
+const SLICE=(()=>{const est=restedEstimates().map(x=>x.frac),of=frac=>slicePulse({frac}).peak;return {rested:of(K.fRest),optical:of(K.fOptical),low:of(Math.min(...est)),high:of(Math.max(...est)),flat:of(K.fRel),rises:slicePulse({n:4}).rises,site:siteVesicles(),floor:siteVesicles({q:K.q}).ceiling,many:siteVesicles({vesicles:90}).ceiling,few:siteVesicles({vesicles:15.6}).ceiling};})();
 function SliceTest(){return <section className="panel"><div className="panel-heading"><div><h2>One pulse in a rested slice</h2><p>What the release constants give in the experiment slice voltammetry does · full store, no other firing</p></div></div>
   <div className="table-scroll inset"><table><thead><tr><th>Release per pulse</th><th>Extracellular peak</th><th>Against 1.7 to 2.9 µM in mouse slices</th></tr></thead><tbody>
    <tr><td>{num(100*K.fRel)}% of the store: average over 4 to 20 Hz trains (default)</td><td>{num(SLICE.flat)} µM</td><td>{num(1.7/SLICE.flat)} to {num(2.9/SLICE.flat)} times too low</td></tr>
-   <tr><td>{num(100*K.fRest)}% of the store: measured on the first pulse after rest</td><td>{num(SLICE.rested)} µM ({num(SLICE.low)} to {num(SLICE.high)} across data sets)</td><td>{num(SLICE.rested/2.9)} to {num(SLICE.rested/1.7)} times too high</td></tr></tbody></table></div>
-  <p className="caption inset">Neither is fitted to voltammetry, and neither matches it. The first is right for a neuron that keeps firing and wrong for a rested one. With run-down, four pulses at 10 Hz add {SLICE.rises.map(x=>x.toFixed(1)).join(', ')} µM. Vesicle size, site density and release probability cancel out of both rows: the peak is fraction released × store ÷ extracellular volume fraction.</p></section>;}
+   <tr><td>{num(100*K.fOptical)}% of the store: measured optically on the first pulse after rest</td><td>{num(SLICE.optical)} µM ({num(SLICE.low)} to {num(SLICE.high)} across data sets)</td><td>{num(SLICE.optical/2.9)} to {num(SLICE.optical/1.7)} times too high; needs {num(SLICE.site.optical)} vesicles from each releasing site</td></tr>
+   <tr><td>{num(100*K.fRest)}% of the store: the same, held to one vesicle per releasing site (the switch)</td><td>{num(SLICE.rested)} µM, a ceiling</td><td>Inside the range, but the ceiling runs from {num(SLICE.many)} to {num(SLICE.few)} µM with the vesicle count used, and is {num(SLICE.floor)} µM if a vesicle lets out only {K.q.toLocaleString('en-US')} molecules</td></tr></tbody></table></div>
+  <p className="caption inset">None is fitted to voltammetry. The first is right for a neuron that keeps firing and wrong for a rested one. The third lands in the range as a consequence of the one-vesicle limit, which is assumed for dopamine and not measured, so it is not a confirmation. With run-down, four pulses at 10 Hz add {SLICE.rises.map(x=>x.toFixed(2)).join(', ')} µM. Run-down is a measured curve, not a mechanism: it stands in for vesicle depletion, autoreceptors and the nicotinic receptors that acetylcholine drives on dopamine terminals, none of which is modeled. Vesicle size, site density and release probability cancel out of the first two rows: the peak is fraction released × store ÷ extracellular volume fraction.</p></section>;}
 function MSN({name,setName,drive,setDrive,d1,d2}){
  const cell=morph.msn.find(n=>n.name===name)||morph.msn[1],run=useMemo(()=>simulateMSN({duration:1000,drive}),[drive]);
  const lines=useMemo(()=>{const s=cell.swc,N=s.length/6;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<N;i++){x0=Math.min(x0,s[6*i+1]);x1=Math.max(x1,s[6*i+1]);y0=Math.min(y0,s[6*i+2]);y1=Math.max(y1,s[6*i+2]);}

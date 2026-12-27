@@ -51,18 +51,28 @@ export const K={Dfree:763,cyto:.27,alphaStr:.21,lambdaStr:1.54,alphaSnc:.30,lamb
 // Neither number moves the pool concentration. Dreyer et al. (2010) did not measure the 6%: they computed it as R·content/(ρ·q) from R, the fraction of the store released per
 // action potential, so ρ and q cancel in K.fRel and one spike adds R × store / α. R (0.05%) is the average over long 4 to 20 Hz trains in slices (Gubernator et al. 2009).
 K.fRel=K.pr*K.q/(K.vref*602.2/K.rho); // train-average fraction of the reference store released per spike; still used for somatodendritic release and, unless p.rundown is on, for terminals
-// Release after rest and its run-down (p.rundown, off by default). All four measurements are from mouse striatal slices; none is a dopamine concentration.
+// Release after rest and its run-down (p.rundown, off by default). All measurements are from mouse striatum; none is a dopamine concentration.
 // fPool: share of a releasing varicosity's vesicles that fuse on the first pulse, 4.7/28.5; fActive: share of varicosities that release at all (both Pereira et al. 2016, FFN200).
 // ppr: second release ÷ first at 100 ms, light-evoked (Liu et al. 2018). w, tau: the two components of recovery between pulses (Schmitz et al. 2002, wild type).
 // u, the availability lost per release, follows from ppr. Run-down is a property of the axon here and does not depend on how much was released (Condon et al. 2019).
-export const STP={fPool:4.7/28.5,fActive:.172,ppr:.41,w:[.38,.62],tau:[3,20]};
+// Run-down is PHENOMENOLOGICAL: a curve standing in for vesicle depletion, release-independent axonal depression, D2 autoreceptors on terminals and, in slices, nicotinic
+// receptors driven by cholinergic interneurons. None of these is in the model, so how release depends on firing rate is described here and not predicted.
+// vesicles: mean count in a dopamine terminal isolated from mouse striatum, near-empty ones included (Lapios et al. 2025).
+export const STP={fPool:4.7/28.5,fActive:.172,vesicles:28,ppr:.41,w:[.38,.62],tau:[3,20]};
 STP.u=(1-STP.ppr)/STP.w.reduce((a,w,j)=>a+w*Math.exp(-.1/STP.tau[j]),0);
-K.fRest=STP.fPool*STP.fActive; // fraction of the store released by one pulse after rest
-// The first-pulse fraction recovered from two other data sets, by dividing their release per pulse during a train by the settled availability at that rate. Percent of store per pulse:
+// Vesicles per releasing varicosity per pulse. The optical fraction times the counted vesicles is 4.6, but release models such as Dreyer et al. (2010) let a site release at most one.
+// Both cannot hold, so the ceiling of one is applied. It is an assumption for dopamine, not a measurement, and it is the most one vesicle could do: every releasing site
+// fires and the vesicle empties. No constant here was chosen for the peak it gives.
+K.fOptical=STP.fPool*STP.fActive; // fraction of the store released by one pulse after rest, as measured with FFN200
+K.fRest=Math.min(STP.fPool,1/STP.vesicles)*STP.fActive; // the same, held to one vesicle per releasing varicosity
+// How far the ceiling moves with its inputs (µM after one pulse): vesicle counts from three preparations, active shares from two, and a vesicle that lets out only K.q molecules.
+export const siteVesicles=({vesicles=STP.vesicles,fActive=STP.fActive,q=Infinity}={})=>{const perSite=K.vref*602.2/K.rho,content=perSite/vesicles;
+ return {perSite,content,optical:STP.fPool*vesicles,ceiling:Math.min(q,content)*fActive*K.rho/602.2/K.alphaStr};};
+// The optical first-pulse fraction (K.fOptical) recovered from two other data sets, by dividing their release per pulse during a train by the settled availability at that rate. Percent of store per pulse:
 // Gubernator et al. (2009), half-times of 330 and 257 s at 1 and 4 Hz; Pereira et al. (2016), 5, 41 and 135 pulses to half at 0.1, 1 and 4 Hz in the 17.2% of varicosities that release.
 // Rates of 15 Hz and above are left out: the run-down model releases too little there.
 export const restedEstimates=()=>{const at=hz=>settled({spikes:Float64Array.from({length:Math.ceil(200*hz)},(_,i)=>i/hz),period:Math.ceil(200*hz)/hz}).mean;
- return [{id:'direct',hz:null,frac:K.fRest},...[[1,330],[4,257]].map(([hz,half])=>({id:'gubernator',hz,frac:Math.LN2/(half*hz)/at(hz)})),...[[.1,5],[1,41],[4,135]].map(([hz,n])=>({id:'pereira',hz,frac:STP.fActive*(1-Math.pow(2,-1/n))/at(hz)}))];};
+ return [{id:'direct',hz:null,frac:K.fOptical},...[[1,330],[4,257]].map(([hz,half])=>({id:'gubernator',hz,frac:Math.LN2/(half*hz)/at(hz)})),...[[.1,5],[1,41],[4,135]].map(([hz,n])=>({id:'pereira',hz,frac:STP.fActive*(1-Math.pow(2,-1/n))/at(hz)}))];};
 // Fate of dopamine-o-quinone, from scripts/network.py of InquilineKea/da-detox-qc at 7a75213ec2f29c4a6390126fad25746f40dff38b. Second-order constants in µM⁻¹ s⁻¹ at pH 7.4:
 // cysteine from Jameson et al. 2004 (50 µM cysteine reacts 2000× faster than cyclization), GSH and lysine from the relative rates of Tse et al. 1976
 // (Cys 2100 : GSH 1400 : Lys 0.47), cyclization 0.15 s⁻¹ (Tse 1976). Assumed there, not measured: ascorbate set to GSH/1.2, protein cysteine given

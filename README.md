@@ -101,20 +101,30 @@ peak = R × store / α = 0.00051 × 60.7 µM / 0.21 = 0.148 µM
 
 R is an average over long 4 to 20 Hz trains (Gubernator et al. 2009). It suits a neuron that keeps firing. It does not suit one pulse in a rested slice, where voltammetry finds 1.7 to 2.9 µM in mouse.
 
-**Rested release and run-down** (`rundown:1`, off by default) replaces it with measurements made after rest. The first pulse releases 2.8% of the store (Pereira et al. 2016), the next one at 100 ms 0.41 of that (Liu et al. 2018), and release recovers with time constants of 3 and 20 s (Schmitz et al. 2002). All are from mouse striatal slices and none is a dopamine concentration.
+**Rested release and run-down** (`rundown:1`, off by default) replaces it with measurements made after rest, all from mouse striatum and none a dopamine concentration. The first pulse releases 0.61% of the store (below), the next one at 100 ms 0.41 of that (Liu et al. 2018), and release recovers with time constants of 3 and 20 s (Schmitz et al. 2002).
 
-| | Default | Rested release and run-down |
-|---|---|---|
-| One pulse after rest | 0.148 µM, 12 to 20 times too low | 8.2 µM (5.4 to 10.2 across data sets), 3 to 5 times too high |
-| Resting striatal dopamine, one-compartment / 150-compartment neuron | 26 / 42 nM | 112 / 75 nM |
-| Store lost during a five-minute run | 1.1% | 2.3% |
-| Pacemaker firing paired with cortical input (D1) | depression | potentiation |
+| | Default | Rested, optical fraction, no run-down | Same, with run-down | One vesicle per site, with run-down (the switch) |
+|---|---|---|---|---|
+| Released by the first pulse | 0.051% | 2.8% | 2.8% | 0.61% |
+| One pulse after rest | 0.148 µM | 8.2 µM | 8.2 µM | 1.8 µM |
+| Five pulses at 10 Hz, share of the first | 100% each | 100% each | 100, 41, 18, 9, 5% | 100, 41, 18, 9, 5% |
+| Resting striatal dopamine, one-compartment / 150-compartment neuron | 26 / 42 nM | 1,480 / 1,750 nM | 112 / 75 nM | 16 / 14 nM |
 
-Neither column matches slices, and nothing was adjusted to make one match. The recovery constant decides where the estimate lands: a single 3.8 s constant measured in marmoset accumbens would give about 1.8 µM from the 1 Hz data, inside the measured range, but it is the wrong species and region. For scale, basal dopamine measured by voltammetry in mouse accumbens is 90 ± 9 nM (Atcherley et al. 2015).
+Mouse slices give 1.7 to 2.9 µM for one pulse. Slices rest for one to two minutes between pulses, long enough to recover almost completely, so run-down does not change the first pulse. It changes trains and the resting level, which it lowers 13 to 23 times for the optical fraction (values are after ten minutes).
+
+**Run-down is a stand-in, not a mechanism.** It covers vesicle depletion, depression of the axon, D2 autoreceptors on terminals and, in slices, nicotinic receptors that acetylcholine drives on dopamine terminals (Rice & Cragg 2004; Zhang & Sulzer 2004). The model has none of these. One visible cost: with the switch on, resting dopamine barely changes with firing rate, because release is limited by recovery. That is not a prediction.
+
+**One vesicle per site.** The optical first-pulse fraction is 4.7/28.5 of the vesicles in a releasing varicosity, in 17.2% of varicosities (Pereira et al. 2016). A dopamine terminal in mouse striatum holds 28 vesicles on average (Lapios et al. 2025), so that is 4.6 vesicles from each releasing site. Release models such as Dreyer et al. (2010) allow one. Three things were checked:
+
+- *Is the store too large?* No sign of it. 60.7 µM is 351,000 molecules per varicosity, or 12,600 per vesicle, between the 3,000 released per event and the 33,000 contained.
+- *Is the fraction of a different pool?* Not by the paper's own controls. The 28.5 is all of the dye held in vesicles.
+- *So one of the two is wrong.* Either dopamine sites release several vesicles, or the dye overstates the fraction. A review puts the readily releasable pool at a few percent of vesicles, which favors the second. Nothing found measures it directly.
+
+The switch uses the one-vesicle limit. Its 1.8 µM falls inside the measured range as a consequence and was not a target, and it is weak evidence: it assumes every releasing site fires and the vesicle empties, other published vesicle counts move it from 0.55 to 3.2 µM, and it is 0.42 µM if one release lets out 3,000 molecules. `siteVesicles()` computes these.
 
 A constant fraction per spike cannot fit both states. One large enough to give 1.7 µM after rest would release dopamine faster than DAT can remove it at 4 Hz, so run-down is required, not optional.
 
-The switch is off by default because the calibration, the P187S sweeps and the Signaling gains were all built on the constant fraction. With it on, pacemaker firing alone is enough for potentiation, so the Signaling tab no longer separates pacemaker from burst firing. Refitting the calibration with it on moves the VMAT2 and ALDH rates up by 9% and leaves MAO alone; the stored fit was not replaced and the sweeps have not been rerun with it on, and the 3-D tissue tab keeps its own specification (6%, 10,000 molecules, 25% of sites).
+The switch is off by default because the calibration, the P187S sweeps and the Signaling gains were all built on the constant fraction. With it on, pacemaker firing still gives depression, but a burst no longer gives potentiation (D1 weight 0.98 against 1.84). The stored calibration was not refitted, the sweeps have not been rerun with it on, and the 3-D tissue tab keeps its own specification (6%, 10,000 molecules, 25% of sites). For scale, basal dopamine measured by voltammetry in mouse accumbens is 90 ± 9 nM (Atcherley et al. 2015).
 
 **Molecules per vesicle.** The spillover table used 9,800 while the pool used 3,000. The 9,800 is the nigral 14,000 scaled by 0.21/0.30 (Rice & Cragg 2008), not a striatal measurement. Striatum now uses 3,000 (cultured dopamine varicosities) and SNc 14,000. Vesicles isolated from mouse striatum hold 33,000 (Omiatek et al. 2013), so 3,000 may be low. This choice changes the spillover table and nothing else.
 

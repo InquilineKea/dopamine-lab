@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readout,signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
 import {spines} from './spines.js';
 import {simulateNigra,nigraGeometry,NIGRA_DUFOUR} from './nigra.js';
-import {settled,weightedSpikes,slicePulse,restedEstimates,quantalSaturable,quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step,simulateSlow,L,C} from './model.js';
+import {settled,weightedSpikes,slicePulse,restedEstimates,siteVesicles,STP,quantalSaturable,quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step,simulateSlow,L,C} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
 import {targets,observe,kAutox,nmFlux} from './calibration.js';
 import {calibration} from './calibrationFit.js';
@@ -498,11 +498,20 @@ test('release per spike: vesicle size and site density cancel; rested release us
  const pr=q=>.0005*K.vref*602.2/(K.rho*q),peak=q=>K.rho*pr(q)*q/(602.2*K.alphaStr);assert.ok(relative(peak(9800),peak(3000))<1e-12&&relative(peak(3000),.0005*K.vref/K.alphaStr)<1e-12);assert.ok(relative(pr(K.q),K.pr)<.03);
  // The replaced striatal value was the SNc value scaled by the volume fractions.
  assert.ok(relative(K.qSnc*K.alphaStr/K.alphaSnc,9800)<1e-12);
- assert.ok(relative(K.fRest,.172*4.7/28.5)<1e-12);assert.ok(relative(slicePulse({n:2,hz:10}).rises[1]/slicePulse().rises[0],.41)<1e-9);
+ assert.ok(relative(K.fOptical,.172*4.7/28.5)<1e-12&&relative(K.fRest,.172/28)<1e-12);assert.ok(relative(slicePulse({n:2,hz:10}).rises[1]/slicePulse().rises[0],.41)<1e-9);
  assert.ok(relative(slicePulse().peak,K.fRest*K.vref/K.alphaStr)<1e-12&&relative(slicePulse({frac:K.fRel}).peak,.14803)<1e-4);
  // Recovery: complete after minutes, and train data from two laboratories give rested fractions within a factor of two of the direct one.
  assert.ok(slicePulse({n:2,hz:1/120,seconds:130}).rises[1]/slicePulse().peak>.99);
- const est=restedEstimates();assert.equal(est.length,6);for(const x of est)assert.ok(x.frac/K.fRest>.5&&x.frac/K.fRest<2,`${x.id} ${x.hz}`);
+ const est=restedEstimates();assert.equal(est.length,6);for(const x of est)assert.ok(x.frac/K.fOptical>.5&&x.frac/K.fOptical<2,`${x.id} ${x.hz}`);
+});
+test('one vesicle per releasing site: the optical fraction breaks the limit, the switch keeps it',()=>{
+ const s=siteVesicles();
+ // 60.7 µM over 0.104 sites per µm³ is 351,000 molecules a site; over 28 vesicles that sits between what one event releases (3,000) and what one vesicle holds (33,000).
+ assert.ok(relative(s.perSite,351476)<1e-4&&s.content>K.q&&s.content<33000);
+ assert.ok(s.optical>4&&s.optical<5);assert.ok(K.fRest/STP.fActive*STP.vesicles<=1+1e-12);
+ assert.ok(relative(slicePulse().peak,s.ceiling)<1e-9);
+ // The peak is set by inputs known to within several-fold, so landing near a measurement is weak evidence.
+ assert.ok(siteVesicles({vesicles:90}).ceiling<.6&&siteVesicles({vesicles:15.6}).ceiling>3&&siteVesicles({q:K.q}).ceiling<.5);
 });
 test('run-down: event bookkeeping, off is unchanged, and resting dopamine and the store survive it',()=>{
  const tr=train();
@@ -513,7 +522,7 @@ test('run-down: event bookkeeping, off is unchanged, and resting dopamine and th
  const off=simulate({},{frames:false,state:true}),on=simulate({rundown:1},{frames:false,state:true}),multi=simulate({rundown:1,membrane:'multi'},{frames:false});
  assert.equal(defaults.rundown,0);assert.ok(relative(off.final.b,.0647311)<1e-5);
  console.log('Resting striatal ECS µM: default / run-down / run-down, 150 compartments',off.final.e,on.final.e,multi.final.e,'store at the end over start',off.final.v/off.series[0].v,on.final.v/on.series[0].v);
- assert.ok(on.final.e>.05&&on.final.e<.15&&multi.final.e>.03&&multi.final.e<.1);assert.ok(on.final.v/on.series[0].v>.94);
+ assert.ok(on.final.e>.005&&on.final.e<.1&&multi.final.e>.005&&multi.final.e<.1);assert.ok(on.final.v/on.series[0].v>.94);
  const c=on.flux.cycle;assert.ok(relative(c.dat+c.ecsLoss,c.release)<.02);
  // Somatodendritic release keeps the constant fraction.
  assert.ok(relative(on.state.ez[0],off.state.ez[0])<.05);
