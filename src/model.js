@@ -165,7 +165,8 @@ export const D2={imax:.75,k:.06,tau:.15,rest:.017};
 export const d2Occ=e=>e/(e+D2.k),d2Gain=a=>1-D2.imax*a;
 export const d2State=(e=D2.rest)=>new Float64Array([d2Occ(e),d2Occ(e)]);
 // Advance the two delays by dt at extracellular dopamine e; returns the brake a that release sees.
-export function d2Step(st,e,dt){const f=1-Math.exp(-dt/D2.tau);st[0]+=f*(d2Occ(e)-st[0]);st[1]+=f*(st[0]-st[1]);return st[1];}
+// Exact for dopamine held constant over the step, so the result does not depend on the step length.
+export function d2Step(st,e,dt){const a=dt/D2.tau,x=Math.exp(-a),T=d2Occ(e),d0=st[0]-T;st[1]=T+(st[1]-T)*x+d0*a*x;st[0]=T+d0*x;return st[1];}
 const recover=(dep,dt)=>{for(let j=0;j<dep.length;j++)dep[j]*=Math.exp(-dt/STP.tau[j]);};
 // One spike: returns the availability it finds (1 after rest) and lowers it.
 export function useRelease(dep){let a=1;for(const d of dep)a-=d;for(let j=0;j<dep.length;j++)dep[j]+=STP.w[j]*STP.u*a;return a;}

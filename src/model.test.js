@@ -545,6 +545,7 @@ test('D2 autoreceptor brake: off by default, none without dopamine, delayed afte
  const off=slicePulse({n:5}),on=slicePulse({n:5,d2:1});assert.equal(on.rises[0],off.rises[0]);
  for(let k=1;k<5;k++)assert.ok(on.rises[k]>0&&on.rises[k]<off.rises[k]);assert.ok(on.rows.every(r=>r.e>=0&&r.brake>=0&&r.brake<1));
  // Steady dopamine: the two delays settle at the occupancy.
+ const coarse=d2State(0),fine=d2State(0);d2Step(coarse,.06,.25);for(let j=0;j<250;j++)d2Step(fine,.06,1e-3);assert.ok(Math.abs(coarse[1]-fine[1])<1e-9&&Math.abs(coarse[1]-.248)<.001);
  const s2=d2State(0);for(let j=0;j<5000;j++)d2Step(s2,.06,dt);assert.ok(Math.abs(s2[1]-.5)<1e-6);
 });
 test('Nicotinic block removes the acetylcholine share of an electrical pulse and nothing else',()=>{
