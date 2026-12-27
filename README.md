@@ -1,5 +1,7 @@
 # Dopamine lab
 
+[![Tests](https://github.com/InquilineKea/dopamine-lab/actions/workflows/test.yml/badge.svg)](https://github.com/InquilineKea/dopamine-lab/actions/workflows/test.yml)
+
 **Preliminary, AI-assisted work; not peer reviewed.** The model, the tests and
 this README were written by the Devin coding agent between 2026-12-13 and
 2026-12-26; apart from this disclosure, every commit that carries content is the agent's. The human
@@ -31,7 +33,7 @@ npm run build
 npm run preview -- --port 4173
 ```
 
-Tests: `npm test` (about five minutes). No backend, accounts, analytics, or remote data fetching.
+Tests: `npm test` (about ten minutes); GitHub Actions runs them, the named conclusions and the build on every push and pull request (`.github/workflows/test.yml`). No backend, accounts, analytics, or remote data fetching.
 
 ## What is implemented
 
