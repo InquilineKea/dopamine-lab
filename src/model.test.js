@@ -561,4 +561,6 @@ test('optional arbor structure: off by default, lost with damage above rest, reg
  assert.equal(none.final.x,1);assert.ok(Math.abs(drug.final.x-goal(6*3600))<1e-3);assert.ok(half.final.x>1&&half.final.x<drug.final.x);
  const hurt=simulateSlow({vmat:.7,axonLoss:1},{hours:6}),both=simulateSlow({vmat:.7,axonLoss:1,plast:1},{hours:6}),calm=simulateSlow({axonLoss:1},{hours:6});
  assert.ok(Math.abs(calm.final.x-1)<1e-6);assert.ok(hurt.final.x<.95&&both.final.x>hurt.final.x);
+ // A protected period before a synthesis pulse earns no credit against the pulse's damage.
+ assert.ok(simulateSlow({iron:.5,load:10,axonLoss:1},{hours:24,schedule:'pulse'}).final.x<.9);
 });
