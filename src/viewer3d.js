@@ -45,7 +45,20 @@ export function layerValues(frame,key,p){if(key!=='nqo1')return frame[key];const
 // Log colour range over every frame: 1st to 99.9th percentile of the positive values, so a few extreme nodes do not flatten the scale.
 export function layerRange(frames,key,p){const all=[];for(const f of frames){const v=layerValues(f,key,p);for(let i=0;i<v.length;i+=Math.max(1,Math.floor(v.length/400)))if(v[i]>0)all.push(v[i]);}
  if(!all.length)return [1e-9,1];all.sort((a,b)=>a-b);const lo=all[Math.floor(.01*all.length)],hi=all[Math.min(all.length-1,Math.floor(.999*all.length))];return hi>lo*1.0001?[lo,hi]:[lo/2,lo*2];}
-// Node positions in µm. Reconstructed nodes carry px, py, pz; the schematic striatal arbor has drawing coordinates only and is placed in the soma's z plane.
-export function positions(geom){const N=geom.nodes,r=N.slice(0,geom.real),ax=k=>{let a=r[0],b=r[0];for(const n of r){if(n[k]<a[k])a=n;if(n[k]>b[k])b=n;}return [a,b];};
- const fit=(k,pk)=>{const [a,b]=ax(k),m=b[k]>a[k]?(b[pk]-a[pk])/(b[k]-a[k]):1/geom.scale;return v=>a[pk]+(v-a[k])*m;},fx=fit('x','px'),fy=fit('y','py'),out=new Float32Array(3*N.length);
- N.forEach((n,i)=>{const real=i<geom.real;out[3*i]=real?n.px:fx(n.x);out[3*i+1]=real?n.py:fy(n.y);out[3*i+2]=real?(n.pz??0):(N[0].pz??0);});return out;}
+// Node positions in µm. Reconstructed nodes carry px, py, pz. The striatal arbor has no traced coordinates (the reconstructions stop in the midbrain), so its nodes are laid out here for display only:
+// the model's own branching order and 2 µm node lengths, with a generated tortuous course. Each node turns a little from its parent's direction and daughters part at a branch point. It is placed beside the cell, not joined to it.
+export function positions(geom,seed=7,smooth=true){const N=geom.nodes,n=N.length,real=geom.real,out=new Float32Array(3*n),R=rng(seed);
+ let hi=[-1e9,-1e9,-1e9],lo=[1e9,1e9,1e9];for(let i=0;i<real;i++){const a=[N[i].px,N[i].py,N[i].pz??0];for(let k=0;k<3;k++){out[3*i+k]=a[k];lo[k]=Math.min(lo[k],a[k]);hi[k]=Math.max(hi[k],a[k]);}}
+ // The tracings follow the image's pixel grid, which gives the branches a staircase outline. Three passes of neighbour averaging remove it for display; branch tips, branch points and the soma stay where they were traced.
+ if(smooth){const nk=new Uint16Array(real),kid=new Int32Array(real).fill(-1);for(let i=1;i<real;i++){nk[N[i].parent]++;kid[N[i].parent]=i;}
+  for(let pass=0;pass<3;pass++){const prev=out.slice(0,3*real);for(let i=1;i<real;i++){const q=N[i].parent,c=kid[i];if(nk[i]!==1||q===0)continue;for(let k=0;k<3;k++)out[3*i+k]=.25*prev[3*q+k]+.5*prev[3*i+k]+.25*prev[3*c+k];}}}
+ if(real>=n)return out;
+ const kids=new Uint16Array(n),dir=new Float64Array(3*n),norm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],rand=()=>norm([R()-.5,R()-.5,R()-.5]);
+ for(let i=real+1;i<n;i++)kids[N[i].parent]++;
+ // Root: one sixth of the cell's width beyond its +x edge, at mid height and depth, heading away from the cell.
+ const root=[hi[0]+(hi[0]-lo[0])/6,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2],seen=new Uint16Array(n);
+ for(let i=real;i<n;i++){const q=N[i].parent,first=i===real,from=first?root:[out[3*q],out[3*q+1],out[3*q+2]],d0=first?[1,0,0]:[dir[3*q],dir[3*q+1],dir[3*q+2]];let d;
+  if(!first&&kids[q]>1){const side=cross(d0,rand()),sgn=seen[q]++?-1:1,t=.55+.25*R();d=norm([d0[0]*Math.cos(t)+sgn*side[0]*Math.sin(t),d0[1]*Math.cos(t)+sgn*side[1]*Math.sin(t),d0[2]*Math.cos(t)+sgn*side[2]*Math.sin(t)]);if(sgn>0)dir.set(norm(side),3*i);}
+  else{const w=rand();d=norm([d0[0]+.28*w[0],d0[1]+.28*w[1],d0[2]+.28*w[2]]);}
+  const L=N[i].len||geom.dx;dir[3*i]=d[0];dir[3*i+1]=d[1];dir[3*i+2]=d[2];for(let k=0;k<3;k++)out[3*i+k]=from[k]+L*d[k];}
+ return out;}

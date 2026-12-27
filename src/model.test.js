@@ -527,6 +527,12 @@ test('3-D viewer cube: conserves dopamine, holds the tonic level, follows firing
  const {balanceLevel}=await import('./viewer3d.js');assert.ok(Math.abs(balanceLevel(4,.11)-.2*.4934/(.495-.4934))<5&&balanceLevel(4,.11)>40);assert.equal(balanceLevel(12,.1),Infinity);assert.ok(Math.abs(balanceLevel(4,1)-tonicLevel(4))<1e-12);
  const bytes=encode(e,'d2');assert.ok(Math.abs(bytes[0]/255-se.d2)<.01);assert.equal(encode(e,'da').length,8000);
  // Neuron positions: reconstructed nodes keep their traced coordinates and every value is finite.
- for(const name of ['Meza2018','MYUX119']){const g=geometry(2,name),P=positions(g);assert.ok(P.every(Number.isFinite));assert.ok(Math.abs(P[3]-g.nodes[1].px)<1e-3&&Math.abs(P[5]-g.nodes[1].pz)<1e-3);}
+ for(const name of ['Meza2018','MYUX119']){const g=geometry(2,name),P=positions(g);assert.ok(P.every(Number.isFinite));
+  // Generated arbor: every node sits one node length from its parent, it spreads in all three dimensions, and the layout is reproducible.
+  for(let i=g.real+1;i<g.n;i++){const q=g.parent[i];assert.ok(Math.abs(Math.hypot(P[3*i]-P[3*q],P[3*i+1]-P[3*q+1],P[3*i+2]-P[3*q+2])-g.nodes[i].len)<1e-3);}
+  for(const k of [0,1,2]){let lo=1e9,hi=-1e9;for(let i=g.real;i<g.n;i++){lo=Math.min(lo,P[3*i+k]);hi=Math.max(hi,P[3*i+k]);}assert.ok(hi-lo>20,`arbor extent ${hi-lo}`);}
+  assert.deepEqual(positions(g),P);const raw=positions(g,7,false);assert.ok(Math.abs(raw[3]-g.nodes[1].px)<1e-3&&Math.abs(raw[5]-g.nodes[1].pz)<1e-3);
+  // Display smoothing moves no traced node by more than 3 µm and leaves the soma in place.
+  let moved=0;for(let i=0;i<g.real;i++)moved=Math.max(moved,Math.hypot(P[3*i]-raw[3*i],P[3*i+1]-raw[3*i+1],P[3*i+2]-raw[3*i+2]));assert.ok(moved>0&&moved<3,`moved ${moved}`);assert.equal(P[0],raw[0]);}
  const run=simulate({duration:20,recovery:0});const [lo,hi]=layerRange(run.frames,'q',run.params);assert.ok(lo>0&&hi>lo);assert.equal(layerValues(run.frames[1],'nqo1',run.params).length,run.geom.n);
 });
