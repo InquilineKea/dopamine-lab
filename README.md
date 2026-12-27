@@ -124,7 +124,15 @@ The switch uses the one-vesicle limit. Its 1.8 µM falls inside the measured ran
 
 A constant fraction per spike cannot fit both states. One large enough to give 1.7 µM after rest would release dopamine faster than DAT can remove it at 4 Hz, so run-down is required, not optional.
 
-The switch is off by default because the calibration, the P187S sweeps and the Signaling gains were all built on the constant fraction. With it on, pacemaker firing still gives depression, but a burst no longer gives potentiation (D1 weight 0.98 against 1.84). The stored calibration was not refitted, the sweeps have not been rerun with it on, and the 3-D tissue tab keeps its own specification (6%, 10,000 molecules, 25% of sites). For scale, basal dopamine measured by voltammetry in mouse accumbens is 90 ± 9 nM (Atcherley et al. 2015).
+The switch is off by default because the calibration, the P187S sweeps and the Signaling gains were all built on the constant fraction. Whether the Signaling tab still tells bursts from pacemaker firing depends on the neuron (D1 cell, pairing, median measured spine; weight after 130 s, pacemaker against burst):
+
+| Neuron | Switch off | Switch on |
+|---|---|---|
+| One compartment (default) | 85% / 197% | 75% / 192% |
+| 150 compartments | 197% / 200%, both potentiate | 74% / 74%, both depress |
+| 150 compartments, fitted to Dufour | 74% / 200% | 76% / 82%, both depress |
+
+So the 150-compartment neuron never separated them, and the Dufour version stops doing so with the switch on. The tab now shows the pacemaker result beside the selected one and warns when both end the same way. The stored calibration was not refitted, the sweeps have not been rerun with it on, and the 3-D tissue tab keeps its own specification (6%, 10,000 molecules, 25% of sites). For scale, basal dopamine measured by voltammetry in mouse accumbens is 90 ± 9 nM (Atcherley et al. 2015).
 
 **Molecules per vesicle.** The spillover table used 9,800 while the pool used 3,000. The 9,800 is the nigral 14,000 scaled by 0.21/0.30 (Rice & Cragg 2008), not a striatal measurement. Striatum now uses 3,000 (cultured dopamine varicosities) and SNc 14,000. Vesicles isolated from mouse striatum hold 33,000 (Omiatek et al. 2013), so 3,000 may be low. This choice changes the spillover table and nothing else.
 
