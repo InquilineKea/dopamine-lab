@@ -1,0 +1,77 @@
+{
+ "volumeUm3": 10090,
+ "capacitancePF": 171,
+ "seconds": 30,
+ "sets": {
+  "default": {
+   "silent": {
+    "rateHz": 0,
+    "naAmolPerS": 582,
+    "caAmolPerS": 44.9,
+    "naUMPerS": 57.7,
+    "caUMPerS": 4.45
+   },
+   "tonic": {
+    "rateHz": 4.07,
+    "naAmolPerS": 1150,
+    "caAmolPerS": 47.1,
+    "naUMPerS": 114,
+    "caUMPerS": 4.67,
+    "perSpikeAmol": 140
+   },
+   "burst": {
+    "rateHz": 6.3,
+    "naAmolPerS": 1540,
+    "caAmolPerS": 51.6,
+    "naUMPerS": 153,
+    "caUMPerS": 5.11,
+    "perSpikeAmol": 153
+   }
+  },
+  "dufour": {
+   "silent": {
+    "rateHz": 0,
+    "naAmolPerS": 39.3,
+    "caAmolPerS": 0.276,
+    "naUMPerS": 3.89,
+    "caUMPerS": 0.0274
+   },
+   "tonic": {
+    "rateHz": 1.27,
+    "naAmolPerS": 104,
+    "caAmolPerS": 44.1,
+    "naUMPerS": 10.3,
+    "caUMPerS": 4.37,
+    "perSpikeAmol": 85.5
+   },
+   "burst": {
+    "rateHz": 4.47,
+    "naAmolPerS": 359,
+    "caAmolPerS": 122,
+    "naUMPerS": 35.6,
+    "caUMPerS": 12.1,
+    "perSpikeAmol": 98.8
+   }
+  }
+ },
+ "pyramidal": {
+  "l23_mouse": {
+   "volumeUm3": 2150,
+   "restAmolPerS": 163,
+   "restUMPerS": 75.6,
+   "perSpikeAmol": 147
+  },
+  "l5_mouse": {
+   "volumeUm3": 4153,
+   "restAmolPerS": 232,
+   "restUMPerS": 55.8,
+   "perSpikeAmol": 177
+  },
+  "ca1_rat": {
+   "volumeUm3": 6124,
+   "restAmolPerS": 245,
+   "restUMPerS": 40,
+   "perSpikeAmol": 250
+  }
+ }
+}

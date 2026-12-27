@@ -201,6 +201,30 @@ Not done in the one-way link: dopamine taken up in the cube is not fed back into
 
 Tests assert dopamine and glutathione mass balance per step to 10⁻⁹ and that 2× VMAT2 with damage disabled lowers ATP.
 
+## Ion-pumping cost compared with pyramidal cells
+
+`simulateNigra` already returned the ATP needed to pump out the Na⁺ that entered (`atp`). It now also returns `atpCa`: the Ca²⁺ that entered through the L-type channel, at one ATP per Ca²⁺. `node scripts/energy.mjs` runs 30 s of each firing mode and writes `src/energy.json`. The accounting (1 ATP per 3 Na⁺, 1 ATP per Ca²⁺, entry only) is that of [pyramidal-neuron-in-lean](https://github.com/InquilineKea/pyramidal-neuron-in-lean), whose stored runs supply the pyramidal rows.
+
+| Cell | Mode | Rate (Hz) | Na⁺ (amol ATP/s) | Ca²⁺ (amol ATP/s) | Ca²⁺ share | Per spike (amol) |
+|---|---|---|---|---|---|---|
+| Nigral, fitted to Dufour 2014 | silent | 0 | 39 | 0.3 | 1% | |
+| | tonic | 1.27 | 104 | 44 | 30% | 85 |
+| | burst | 4.47 | 359 | 122 | 25% | 99 |
+| Nigral, default channels | silent | 0 | 582 | 45 | 7% | |
+| | tonic | 4.07 | 1150 | 47 | 4% | 140 |
+| | burst | 6.3 | 1540 | 52 | 3% | 153 |
+| Pyramidal, mouse layer 2/3 | rest / driven at 60 Hz | | 163 at rest | | 6% when driven | 147 |
+| Pyramidal, mouse layer 5 | rest / driven at 60 Hz | | 232 at rest | | 8% | 177 |
+| Pyramidal, rat CA1 | rest / driven at 60 Hz | | 245 at rest | | 9% | 250 |
+
+"Per spike" is the cost above the silent (nigral) or resting (pyramidal) cell divided by the spikes. Readings:
+
+- With the fitted channels, Ca²⁺ entry is 30% of the pacemaking cost, against under 10% in the driven pyramidal cells. A large Ca²⁺ load during pacemaking is the usual account of why these neurons are metabolically stressed; here it follows from the fitted L-type density, which was fitted to voltage features, not to Ca²⁺ measurements.
+- The two channel sets disagree about tenfold on the cost of pacemaking (148 against 1200 amol/s), mostly through the Na⁺ leak, which the fit cut twentyfold. The cost is therefore not constrained by the recordings the fit used.
+- A nigral spike costs less than a pyramidal one in these models. The nigral model's axon is a short stub; the striatal arbor, which dominates published estimates of these cells' energy use, is not in the membrane model.
+
+Limits: the silent cell is held by −0.2 µA/cm², so it is not a true resting cost; Na⁺ carried by Ih is not counted; the pyramidal resting cost is an estimate from the leak conductance and its spikes are driven by current pulses at 60 Hz; no pump is modelled in either project, so these are costs of restoring the ions, not measured consumption. The chemistry model's ATP fraction does not use `atpCa`.
+
 ## Extended redox mechanisms (exploratory)
 
 Off by default ("Extended redox mechanisms" switch); with it off the chemistry is unchanged. Code: `src/redox.js`, tab "Microchemistry & adaptation" (`src/redox.jsx`). Every rate constant in this section is an assumption unless marked measured; the sources support the direction of each link, not its size.
