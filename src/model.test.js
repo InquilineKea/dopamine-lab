@@ -543,7 +543,7 @@ test('3-D viewer firing replay matches the run\'s spike train and transport dots
  const tr=train('burst',0,'one'),whole=spikeTimes(tr,18,47);let parts=[];for(let t=18;t<47;t+=.0167)parts=parts.concat(spikeTimes(tr,t,Math.min(47,t+.0167)));assert.equal(parts.length,whole.length);
  const g=geometry(2,'MYUX119'),P=positions(g),L=pathLength(g,P);assert.equal(L[0],0);assert.equal(L[g.real],0);for(let i=1;i<g.n;i++)if(i!==g.real)assert.ok(L[i]>L[g.parent[i]]);
  assert.ok(spikeReach(g,tr).every(x=>x===1));const r=spikeReach({n:3,sec:Int32Array.from([0,1,-1])},{sectionRate:[4,1]});assert.deepEqual(Array.from(r),[1,.25,1]);
- const c=cargo(g,P,120);assert.equal(c.count,120);for(let k=0;k<400;k++)c.step(1.3);
+ const c=cargo(g,P,120);assert.equal(c.count,120);const tree0=Array.from(c.tip,i=>i<g.real);for(let k=0;k<4000;k++)c.step(1.3);assert.ok(tree0.some(x=>x)&&tree0.some(x=>!x));assert.deepEqual(Array.from(c.tip,i=>i<g.real),tree0);
  // Every dot lies on the segment below some node: its distance to that segment is zero.
  for(let j=0;j<c.count;j++){let best=1e9;for(let i=1;i<g.n;i++){if(i===g.real)continue;const q=g.parent[i],d=[0,1,2].map(k=>P[3*i+k]-P[3*q+k]),w=[0,1,2].map(k=>c.pos[3*j+k]-P[3*q+k]),l2=d[0]**2+d[1]**2+d[2]**2,f=Math.max(0,Math.min(1,l2?(w[0]*d[0]+w[1]*d[1]+w[2]*d[2])/l2:0));best=Math.min(best,Math.hypot(...[0,1,2].map(k=>w[k]-f*d[k])));}assert.ok(best<1e-3,`dot ${j} off branch by ${best}`);}
 });

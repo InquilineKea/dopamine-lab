@@ -72,9 +72,10 @@ export function spikeReach(geom,tr){const out=new Float32Array(geom.n).fill(1),r
 export function pathLength(geom,P){const out=new Float32Array(geom.n);for(let i=1;i<geom.n;i++){if(i===geom.real)continue;const q=geom.parent[i];out[i]=out[q]+Math.hypot(P[3*i]-P[3*q],P[3*i+1]-P[3*q+1],P[3*i+2]-P[3*q+2]);}return out;}
 // Display only: dots that travel along the branches, outward and inward, to illustrate microtubule transport. The model has no axonal transport; nothing here reads or changes a model value.
 export function cargo(geom,P,count=260,seed=3){const n=geom.n,L=pathLength(geom,P),kids=new Uint16Array(n),R=rng(seed);for(let i=1;i<n;i++)if(i!==geom.real)kids[geom.parent[i]]++;
- const tips=[],cum=[];let tot=0;for(let i=1;i<n;i++)if(!kids[i]&&L[i]>0){tips.push(i);tot+=L[i];cum.push(tot);}
- const pick=()=>{const x=R()*tot;let lo=0,hi=cum.length-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<x)lo=m+1;else hi=m;}return tips[lo];};
+ // A dot that reaches the end of its route restarts on the same tree (cell or detached arbor), so none appears to jump between them.
+ const tips=[],cum=[],split=geom.real??n;let tot=0,cut=0,totCell=0;for(let i=1;i<n;i++)if(!kids[i]&&L[i]>0){if(i<split){cut=tips.length+1;totCell=tot+L[i];}tips.push(i);tot+=L[i];cum.push(tot);}
+ const pick=from=>{const cell=from<split,x=from==null?R()*tot:cell?R()*totCell:totCell+R()*(tot-totCell);let lo=from==null||cell?0:cut,hi=(from==null||!cell?cum.length:cut)-1;while(lo<hi){const m=(lo+hi)>>1;if(cum[m]<x)lo=m+1;else hi=m;}return tips[lo];};
  const N=tips.length?count:0,tip=new Int32Array(N),s=new Float32Array(N),dir=new Float32Array(N),pos=new Float32Array(3*N);for(let j=0;j<N;j++){tip[j]=pick();s[j]=R()*L[tip[j]];dir[j]=R()<.5?1:-1;}
  const place=()=>{for(let j=0;j<N;j++){let a=tip[j];while(a!==0&&a!==geom.real&&L[geom.parent[a]]>s[j])a=geom.parent[a];const root=a===0||a===geom.real,q=root?a:geom.parent[a],f=root||L[a]<=L[q]?1:(s[j]-L[q])/(L[a]-L[q]);for(let k=0;k<3;k++)pos[3*j+k]=P[3*q+k]+f*(P[3*a+k]-P[3*q+k]);}};
- const step=um=>{for(let j=0;j<N;j++){s[j]+=dir[j]*um;if(s[j]<0||s[j]>L[tip[j]]){tip[j]=pick();s[j]=dir[j]>0?0:L[tip[j]];}}place();};place();
+ const step=um=>{for(let j=0;j<N;j++){s[j]+=dir[j]*um;if(s[j]<0||s[j]>L[tip[j]]){tip[j]=pick(tip[j]);s[j]=dir[j]>0?0:L[tip[j]];}}place();};place();
  return {count:N,pos,dir,step,tip,s,length:L};}
