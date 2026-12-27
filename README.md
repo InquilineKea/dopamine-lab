@@ -11,7 +11,7 @@ Interactive reaction–diffusion workbench inspired by the Rapamycin News discus
 https://www.rapamycin.news/t/5938/33
 
 
-Published app: https://dopamine-lab--h27on5fj.preview.devinapps.com
+Published app: https://inquilinekea.github.io/dopamine-lab/
 
 ## Run
 
@@ -70,7 +70,7 @@ All scenarios begin from the same reference after 600 s of pacemaker pre-equilib
 
 Chemistry: backward Euler finite-volume tree solver, 0.25 s steps, lagged nonlinear sinks, sequential transfers, no nonnegative clipping. Extracellular pools: backward Euler with the saturable DAT term solved exactly. Membrane models: exponential Euler for gates, forward Euler for voltage, 0.02 ms (dopamine neuron) and 0.01 ms (MSN); one 20 s spike window is repeated.
 
-Twenty-eight model tests and seven coupling tests (`npm test`, about five minutes; output in `test-results.txt`) cover conservation, uniform states, positivity, reference reproducibility, pathway directions, route accounting, time and space convergence, pacemaking/bursting/depolarization block, MSN firing, tonic extracellular dopamine with release balanced by reuptake, and molecule conservation of the quantal kernel. These are numerical checks, not biological validation.
+Forty-two model tests and seven coupling tests (`npm test`, about five minutes; output in `test-results.txt`) cover conservation, uniform states, positivity, reference reproducibility, pathway directions, route accounting, time and space convergence, pacemaking/bursting/depolarization block, MSN firing, tonic extracellular dopamine with release balanced by reuptake, and molecule conservation of the quantal kernel. These are numerical checks, not biological validation.
 
 ## Structure
 
@@ -137,8 +137,6 @@ So the 150-compartment neuron never separated them, and the Dufour version stops
 **Molecules per vesicle.** The spillover table used 9,800 while the pool used 3,000. The 9,800 is the nigral 14,000 scaled by 0.21/0.30 (Rice & Cragg 2008), not a striatal measurement. Striatum now uses 3,000 (cultured dopamine varicosities) and SNc 14,000. Vesicles isolated from mouse striatum hold 33,000 (Omiatek et al. 2013), so 3,000 may be low. This choice changes the spillover table and nothing else.
 
 **Uptake near a release site.** `quantal()` linearizes DAT uptake, which is valid only well below Km (0.21 µM). For one site its peaks are within 10% of the saturable solution (`quantalSaturable()`) out to 10 µm. It must not be summed over sites: at 1.7 to 2.9 µM dopamine takes 240 to 390 ms to halve, not 35 ms. The pool equations always used the saturable form.
-
-`dopamine-lab.html`, `dopamine-lab-source.zip` and `test-results.txt` predate this section.
 
 ## Quinone chemistry
 
