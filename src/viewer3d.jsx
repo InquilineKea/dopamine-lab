@@ -2,7 +2,7 @@
 import React,{useState,useRef,useEffect,useMemo} from 'react';
 import {Button} from '@devin/ds-kit';
 import {T} from './tissue.js';
-import {liveCube,tonicLevel,releaseRate,encode,DA_RANGE,neuronLayers,layerValues,layerRange,positions} from './viewer3d.js';
+import {liveCube,balanceLevel,encode,DA_RANGE,neuronLayers,layerValues,layerRange,positions} from './viewer3d.js';
 const fmt=x=>!Number.isFinite(x)?'—':x!==0&&Math.abs(x)<1e-3?x.toExponential(1):x.toLocaleString('en-US',{maximumSignificantDigits:3});
 const STOPS=[[.02,.03,.10],[.10,.22,.55],[.10,.62,.66],[.95,.80,.25],[1,.98,.90]];
 const css=`linear-gradient(90deg,${STOPS.map(c=>`rgb(${c.map(v=>Math.round(255*v)).join(',')})`).join(',')})`;
@@ -110,7 +110,7 @@ export function Viewer3DTab({run,p,busy,onDat}){
  // Colours for the shown frame.
  useEffect(()=>{const s=S.current;if(!s.gl||!s.segN||!frames.length||s.vals.length!==6*(run.geom.n-1))return;const gl=s.gl,v=layerValues(frames[fi],nLayer,run.params),a=Math.log(range[0]),k=1/(Math.log(range[1])-a),nv=x=>x>0?Math.max(0,Math.min(1,(Math.log(x)-a)*k)):0;
   for(let i=1;i<run.geom.n;i++){const x=nv(v[i]);s.vals.fill(x,6*(i-1),6*i);}gl.bindBuffer(gl.ARRAY_BUFFER,s.segV);gl.bufferData(gl.ARRAY_BUFFER,s.vals,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,s.somaV);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([nv(v[0])]),gl.DYNAMIC_DRAW);},[run,fi,nLayer,range,err]);
- const dat=1-block/100,target=tonicLevel(hz,dat),nl=neuronLayers.find(l=>l[0]===nLayer),cl=cubeLayers.find(l=>l[0]===layer),t=run?.series?.[fi]?.t;
+ const dat=1-block/100,target=balanceLevel(hz,dat),nl=neuronLayers.find(l=>l[0]===nLayer),cl=cubeLayers.find(l=>l[0]===layer),t=run?.series?.[fi]?.t;
  const sel={background:'var(--surface-raised)',color:'var(--text)',border:'1px solid var(--border)',borderRadius:6,padding:'5px 8px',maxWidth:'100%'},row={display:'flex',flexWrap:'wrap',gap:10,alignItems:'center'};
  return <section className="panel"><div className="panel-heading"><div><h2>3-D viewer</h2><p>{scene==='cube'?'A 20 µm cube of striatum with 208 active dopamine release sites, computed live in your browser. Drag to rotate, scroll to zoom.':'The neuron of the current run in three dimensions, coloured by the stored frames of that run. Drag to rotate, scroll to zoom.'}</p></div>
    <div style={row} role="group" aria-label="Scene">{[['cube','Striatal cube'],['neuron','Neuron']].map(([id,label])=><Button key={id} size="sm" variant={scene===id?'primary':'secondary'} aria-pressed={scene===id} onClick={()=>setScene(id)}>{label}</Button>)}</div></div>
@@ -124,7 +124,7 @@ export function Viewer3DTab({run,p,busy,onDat}){
    </div>
    {err?<div className="warning" role="alert">{err}</div>:null}
    <canvas ref={canvas} style={{width:'100%',height:'min(62vh,560px)',minHeight:300,display:err?'none':'block',borderRadius:8,border:'1px solid var(--border)',touchAction:'none',cursor:'grab'}} role="img" aria-label={scene==='cube'?`${cl[1]} in a 20 µm cube of striatum`:`${nl[1]} along the neuron`}/>
-   <div style={{...row,margin:'10px 0',gap:8}}><span className="caption" style={{margin:0}}>{scene==='cube'?(layer==='da'?fmt(DA_RANGE[0])+' µM':'0'):fmt(range[0])}</span><span style={{flex:'1 1 120px',maxWidth:320,height:10,borderRadius:5,background:css}} aria-hidden="true"/><span className="caption" style={{margin:0}}>{scene==='cube'?(layer==='da'?fmt(DA_RANGE[1])+' µM (log scale)':'1 (fraction of receptors bound)'):`${fmt(range[1])} ${nl[2]} (log scale)`}</span></div>
+   <div style={{...row,margin:'10px 0',gap:8}}><span className="caption" style={{margin:0}}>{scene==='cube'?(layer==='da'?fmt(DA_RANGE[0])+' µM':'0'):fmt(range[0])}</span><span style={{flex:'1 1 120px',maxWidth:320,height:10,borderRadius:5,background:css}} aria-hidden="true"/><span className="caption" style={{margin:0}}>{scene==='cube'?(layer==='da'?fmt(DA_RANGE[1])+' µM (log scale; below 0.04 µM is drawn transparent)':'1 (fraction of receptors bound)'):`${fmt(range[1])} ${nl[2]} (log scale)`}</span></div>
    {scene==='cube'?<>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,260px),1fr))',gap:'4px 24px'}}>
      <label className="control"><span>Firing rate: <strong>{fmt(hz)} Hz</strong></span><input type="range" min="0" max="20" step=".5" value={hz} onChange={e=>setHz(+e.target.value)} aria-label="Firing rate" style={{width:'100%'}}/></label>
@@ -132,7 +132,7 @@ export function Viewer3DTab({run,p,busy,onDat}){
     </div>
     {stats&&<table className="data-table" style={{width:'100%'}}><tbody>
      <tr><td>Model time</td><td>{stats.t.toFixed(2)} s</td><td>Mean dopamine</td><td>{fmt(stats.mean)} µM</td></tr>
-     <tr><td>Highest voxel</td><td>{fmt(stats.max)} µM</td><td>Level where release equals uptake</td><td>{dat<=0?'none (DAT fully blocked)':releaseRate(hz)>=T.vmax*dat?'none (release exceeds the most DAT can remove)':fmt(target)+' µM'}</td></tr>
+     <tr><td>Highest voxel</td><td>{fmt(stats.max)} µM</td><td>Level where release equals uptake</td><td>{dat<=0?'none (DAT fully blocked)':Number.isFinite(target)?fmt(target)+' µM':'none (release exceeds the most DAT can remove)'}</td></tr>
      <tr><td>Mean D1 occupancy</td><td>{(100*stats.d1).toFixed(1)}%</td><td>Mean D2 occupancy</td><td>{(100*stats.d2).toFixed(1)}%</td></tr>
      <tr><td>DAT uptake</td><td>{fmt(stats.uptake)} µM/s</td><td>Vesicles released so far</td><td>{stats.released}</td></tr></tbody></table>}
     <p className="caption" style={{textAlign:'left'}}>Same equations and constants as the Extracellular tissue tab: diffusion at {T.D} µm²/s, DAT with Vmax {T.vmax} µM/s and Km {T.km} µM, release probability {T.pr} per spike and site. Every site fires regularly at the chosen rate with its own phase; real neurons do not share one rate. Each release enters the voxel field {S.current.sim?fmt(1000*S.current.sim.hand*S.current.sim.dt):'4'} ms after the spike as a Gaussian, so the sharp peak right at a site in the first milliseconds is not drawn; the site flashes instead. The D1 and D2 unbinding rates (10 and 1 per second) are assumed, not measured. The sliders act on this cube only. The cube does not feed back to the neuron.</p>

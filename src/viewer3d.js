@@ -6,6 +6,8 @@ const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.i
 // Tonic level at which release equals saturable uptake (same expression and cap as tissue.js).
 // Release averaged over the cube, µM/s.
 export const releaseRate=(hz,fill=1,rel=1,sites=Math.round(Math.round(T.rho*T.L**3)*T.active))=>sites/T.L**3*Math.min(1,T.pr*rel)*quantum(fill)*hz;
+// Exact level where saturable uptake equals release; none (Infinity) when release is at or above the most DAT can remove. tonicLevel below is the capped starting value tissue.js uses.
+export const balanceLevel=(hz,dat=1)=>{const r=releaseRate(hz),v=T.vmax*dat;return r<v?T.km*r/(v-r):Infinity;};
 export const tonicLevel=(hz,dat=1,fill=1,rel=1,sites=Math.round(Math.round(T.rho*T.L**3)*T.active))=>{const vmax=T.vmax*dat,rate=sites/T.L**3*Math.min(1,T.pr*rel)*quantum(fill)*hz;return vmax>0?T.km*rate/Math.max(vmax-rate,.05*vmax):0;};
 export function liveCube({n=20,seed=1,hz=tissueDefaults.tonicHz,dat=1,fill=1,rel=1,bindEvery=5,koff1=tissueDefaults.koff1,koff2=tissueDefaults.koff2}={}){
  const R=rng(seed*7919+13),g=grid(n),dt=n<=20?4e-4:n<=26?2.5e-4:1.25e-4,hand=Math.ceil(Math.max(T.handoff,(1.5*g.dx)**2/(2*T.D))/dt-1e-9),s2=2*T.D*hand*dt;
@@ -15,7 +17,7 @@ export function liveCube({n=20,seed=1,hz=tissueDefaults.tonicHz,dat=1,fill=1,rel
  const st={g,sites,b1,b2,last,young:[],t:0,k:0,dt,hand,emitted:0,removed:0,start:c0*T.L**3,released:0,burst:[],uptake:0};
  const fire=(i,ctl)=>{if(R()>=Math.min(1,T.pr*ctl.rel))return;const a=quantum(ctl.fill);st.young.push({i,k:st.k,amt:a});st.emitted+=a;st.released++;last[i]=st.t;};
  // Population burst: every site receives `count` spikes at `rate` Hz, as in tissue.js with sync = 1.
- st.burstNow=(count=tissueDefaults.burstN,rate=tissueDefaults.burstHz)=>{for(let j=0;j<count;j++)st.burst.push(st.t+j/rate);};
+ st.burstNow=(count=tissueDefaults.burstN,rate=tissueDefaults.burstHz)=>{for(let j=0;j<count;j++)st.burst.push(st.t+j/rate);st.burst.sort((x,y)=>x-y);};
  st.step=(ctl={})=>{
   const c={hz,dat,fill,rel,...ctl};
   // Regular tonic firing with a fixed random phase per site: a site spikes when hz·t + phase crosses an integer. The spike count is integrated, so the rate can change mid-run.

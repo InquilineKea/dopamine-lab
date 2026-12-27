@@ -522,6 +522,9 @@ test('3-D viewer cube: conserves dopamine, holds the tonic level, follows firing
  const u=liveCube({seed:3});u.burstNow();let peak=0;for(let j=0;j<700;j++){u.step();peak=Math.max(peak,u.stats().max);}assert.ok(peak>2*s.max,`${peak} ${s.max}`);
  // Uniform field, no firing, no uptake: occupancy settles at c/(c+Kd).
  const e=liveCube({seed:1,hz:0});e.g.c.fill(.1);for(let j=0;j<10000;j++)e.step({hz:0,dat:0});const se=e.stats();assert.ok(Math.abs(se.d1-.1/(.1+T.kd1))<1e-4&&Math.abs(se.d2-.1/(.1+T.kd2))<1e-4);
+ // Two overlapping bursts keep every spike at its own time; the balance level is exact near saturation.
+ const w=liveCube({seed:2,hz:0});w.burstNow();for(let j=0;j<125;j++)w.step({hz:0});w.burstNow();assert.ok(w.burst.every((x,i)=>i===0||x>=w.burst[i-1]));let fired=0;const before=w.burst.length;for(let j=0;j<125;j++)w.step({hz:0});assert.equal(before-w.burst.length,2);
+ const {balanceLevel}=await import('./viewer3d.js');assert.ok(Math.abs(balanceLevel(4,.11)-.2*.4934/(.495-.4934))<5&&balanceLevel(4,.11)>40);assert.equal(balanceLevel(12,.1),Infinity);assert.ok(Math.abs(balanceLevel(4,1)-tonicLevel(4))<1e-12);
  const bytes=encode(e,'d2');assert.ok(Math.abs(bytes[0]/255-se.d2)<.01);assert.equal(encode(e,'da').length,8000);
  // Neuron positions: reconstructed nodes keep their traced coordinates and every value is finite.
  for(const name of ['Meza2018','MYUX119']){const g=geometry(2,name),P=positions(g);assert.ok(P.every(Number.isFinite));assert.ok(Math.abs(P[3]-g.nodes[1].px)<1e-3&&Math.abs(P[5]-g.nodes[1].pz)<1e-3);}
