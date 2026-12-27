@@ -209,10 +209,10 @@ Tests assert dopamine and glutathione mass balance per step to 10⁻⁹ and that
 |---|---|---|---|---|---|---|
 | Nigral, fitted to Dufour 2014 | silent | 0 | 39 | 0.3 | 1% | |
 | | tonic | 1.27 | 104 | 44 | 30% | 85 |
-| | burst | 4.47 | 359 | 120 | 25% | 98 |
+| | burst | 4.47 | 359 | 122 | 25% | 99 |
 | Nigral, default channels | silent | 0 | 582 | 45 | 7% | |
 | | tonic | 4.07 | 1150 | 47 | 4% | 140 |
-| | burst | 6.3 | 1540 | 51 | 3% | 153 |
+| | burst | 6.3 | 1540 | 52 | 3% | 153 |
 | Pyramidal, mouse layer 2/3 | rest / driven at 60 Hz | | 163 at rest | | 6% when driven | 147 |
 | Pyramidal, mouse layer 5 | rest / driven at 60 Hz | | 232 at rest | | 8% | 177 |
 | Pyramidal, rat CA1 | rest / driven at 60 Hz | | 245 at rest | | 9% | 250 |

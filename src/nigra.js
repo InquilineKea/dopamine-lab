@@ -53,7 +53,7 @@ export function nigraGeometry(){
 export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000,d2:d2gain=1,profile=false,params}={}){
  const P=params?{...NIGRA_DEFAULT,...params}:NIGRA_DEFAULT,T=table(P);
  const G=nigraGeometry(),n=G.n,S=G.sections,F=()=>new Float64Array(n);
- const v=F().fill(-63),m=F(),h=F(),k=F(),a=F(),b=F(),l=F(),hc=F(),ca=F().fill(.12),g=F(),rhs=F(),last=F().fill(-1e4),gn=F(),gl=F(),cap=F(),link=F(),par=new Int32Array(n),ax=new Uint8Array(n);
+ const v=F().fill(-63),m=F(),h=F(),k=F(),a=F(),b=F(),l=F(),hc=F(),ca=F().fill(.12),g=F(),rhs=F(),last=F().fill(-1e4),gn=F(),gl=F(),gc=F(),cap=F(),link=F(),par=new Int32Array(n),ax=new Uint8Array(n);
  const i0=idx(-63);for(let i=0;i<n;i++){m[i]=T.m[i0];h[i]=T.h[i0];k[i]=T.k[i0];a[i]=T.a[i0];b[i]=T.b[i0];l[i]=T.l[i0];hc[i]=T.hcn[i0];cap[i]=S[i].cap;link[i]=S[i].link;par[i]=S[i].parent;ax[i]=S[i].branch>=58?1:0;}
  const spikes=[],soma=[],trace=[],steps=Math.round((duration+warmup)/DT),recEvery=record?Math.max(1,Math.round(record/DT)):0;
  let localDA=0,d2=0,naCharge=0,caCharge=0;const naSec=profile?F():null,caSec=profile?F():null,hits=profile?F():null,lastAny=profile?F().fill(-1e4):null;
@@ -72,7 +72,7 @@ export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000
    }else{
     a[i]+=(T.a[x]-a[i])*T.aRate[x];b[i]+=(T.b[x]-b[i])*T.bRate[x];l[i]+=(T.l[x]-l[i])*.0645;hc[i]+=(T.hcn[x]-hc[i])*T.hcnRate;
     const na=P.na*m[i]*m[i]*m[i]*h[i],c3=P.skN===3?ca[i]*ca[i]*ca[i]:Math.pow(ca[i],P.skN),gK=P.k*k2*k2+P.a*a[i]*a[i]*a[i]*b[i]+P.sk*c3/(P.skK+c3)+girk,gca=P.cal*l[i]*l[i],ih=P.h*hc[i];
-    gn[i]=c*na;gl[i]=c*leakNa;if(count)caCharge+=c*gca*(115-vi)*DT;
+    gn[i]=c*na;gl[i]=c*leakNa;gc[i]=c*gca;
     ca[i]+=DT*(gca*(115-vi)*.019-ca[i]/P.caTau);
     g[i]=c*(1/DT+P.leak+na+gK+gca+ih+leakNa)+link[i];rhs[i]=c*(vi/DT+P.leak*P.eLeak+55*na-90*gK+115*gca-35*ih);
    }
@@ -83,8 +83,8 @@ export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000
   for(let i=0;i<n;i++){
    const nv=(rhs[i]+(i?link[i]*v[par[i]]:0))/g[i];
    if(nv>=-5&&v[i]<-5&&now-last[i]>2&&(i===0||i===G.axon)){last[i]=now;if(i===0){localDA+=1;if(count)soma.push(t/1000);}else if(count)spikes.push(t/1000);}
-   // Na⁺ entry at the voltage the implicit step solved for, so it matches the current the cable equation used.
-   if(count){const q=(gn[i]*(55-nv)-gl[i]*nv)*DT;naCharge+=q;if(profile){naSec[i]+=q;if(!ax[i])caSec[i]+=ca[i];if(nv>=-5&&v[i]<-5&&now-lastAny[i]>2){lastAny[i]=now;hits[i]++;}}}
+   // Na⁺ and Ca²⁺ entry at the voltage the implicit step solved for, so they match the currents the cable equation used.
+   if(count){const q=(gn[i]*(55-nv)-gl[i]*nv)*DT;naCharge+=q;caCharge+=gc[i]*(115-nv)*DT;if(profile){naSec[i]+=q;if(!ax[i])caSec[i]+=ca[i];if(nv>=-5&&v[i]<-5&&now-lastAny[i]>2){lastAny[i]=now;hits[i]++;}}}
    v[i]=nv;
   }
   if(count&&recEvery&&j%recEvery===0)trace.push({t:t/1000,v:v[0],va:v[G.axon],vd:v[G.distal],ca:1000*ca[0]});
