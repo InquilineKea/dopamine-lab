@@ -339,6 +339,36 @@ For comparison, the cell body's membrane model costs 148 (fitted channels) to ab
 
 Limits: the hours-to-days run uses a 1,000 µm³ soma and a 5,000 µm³ dendrite with the arbor; the somatic capacity to make 1,168× the machinery is not modelled (use "Somatic production" to lower it); the 1.4 mm path follows from the assumed tree; one level per order means half of all boutons share one compartment.
 
+## Slow degeneration over weeks (optional, assumed time constants)
+
+`degen` (0 to 1, off at 0) adds a slower structural law, and the hours-to-days experiment gains horizons of 4, 12 and 24 weeks. The arbor-loss slider above removes arbor in minutes to hours, which is far too fast; this one works on the time scale of rodent degeneration models. The chemistry is unchanged: the same reduced model is simply run for longer (10 s steps), and it is steady within a few days.
+
+- **Loss.** While a compartment forms damage faster than the unstressed cell, its intact fraction is lost at `degen × (rate / resting rate − 1) / 56 days`.
+- **Regrowth.** Lost arbor regrows towards 1 with a 35-day time constant.
+- **Cell body.** A number between 0 and 1, the chance the cell body is still alive, falls at `degen × (lost fraction of arbor) / 182 days`. It feeds back on nothing.
+
+The three time constants are assumed. They are placed by published rodent time courses, not fitted: striatal dopamine axons are dystrophic about 4 weeks after AAV-A53T α-synuclein, cell bodies are lost by about 17 weeks and striatal dopamine is reduced by 24 weeks (Chung et al. 2009, J Neurosci); after a partial nigral lesion terminal density is lowest at 4 weeks and near normal by 16 weeks (Stanic et al. 2003). Nothing measured links the model's damage equivalents to a loss rate, so the choice "twice the resting rate gives 8 weeks" is arbitrary.
+
+Generated results (reduced three-volume model, `degen: 1`; intact arbor / chance the cell body is alive):
+
+| Setting | 4 weeks | 12 weeks | 24 weeks |
+|---|---|---|---|
+| Unstressed | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 |
+| Synthesis 2× | 0.81 / 0.98 | 0.72 / 0.91 | 0.71 / 0.80 |
+| Synthesis 3× | 0.69 / 0.97 | 0.59 / 0.86 | 0.58 / 0.71 |
+| Synthesis 5× | 0.54 / 0.96 | 0.45 / 0.81 | 0.45 / 0.63 |
+| Iron 3× | 0.70 / 0.97 | 0.60 / 0.87 | 0.59 / 0.72 |
+| VMAT2 0.3× | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 |
+| Synthesis 3×, `degen: 0.5` | 0.82 / 0.99 | 0.75 / 0.96 | 0.74 / 0.90 |
+
+What follows from the law and what does not:
+
+- The arbor settles where loss balances regrowth, so a constant stress gives a plateau, not loss to zero. Arbor loss leads; the cell-body number keeps falling after the arbor has settled.
+- Lower VMAT2 loses almost no arbor here. In the reduced model at mean pacemaker firing, steady damage formation with VMAT2 at 0.3× is within 1% of the unstressed cell. The minutes model with burst firing behaves differently.
+- With transport and the full-size arbor on, synthesis 3× loses 3% of the arbor at 4 weeks and recovers to 0.999 by 24 weeks, and the first branch order loses more than the twelfth. Enzyme lost in transit lowers synthesis, and so damage, in distal boutons; that follows from the assumed damage-to-cargo link.
+- The plasticity-drug slider acts with its 12-hour time constant and overrides this law completely (1.09 at every time with synthesis 3×). The two were not designed for the same time scale.
+- No glia, inflammation, α-synuclein spread or ageing of the parameters. The cell-body number is not a probability for any animal or person, and no run is a lifetime, disease or drug prediction.
+
 ## Extended redox mechanisms (exploratory)
 
 Off by default ("Extended redox mechanisms" switch); with it off the chemistry is unchanged. Code: `src/redox.js`, tab "Microchemistry & adaptation" (`src/redox.jsx`). Every rate constant in this section is an assumption unless marked measured; the sources support the direction of each link, not its size.
