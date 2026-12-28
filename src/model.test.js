@@ -656,3 +656,20 @@ test('optional full-size arbor and conduction cost: off by default, same bouton 
  for(let i=1;i<A.levels;i++)assert.ok(hit.levels[i].sv<hit.levels[i-1].sv&&hit.levels[i].mv<hit.levels[i-1].mv);
  assert.ok(hit.levels.at(-1).sv<.97&&hit.levels[0].sv>hit.levels.at(-1).sv+.02);
 });
+
+test('optional slow degeneration: off by default, unstressed cell keeps its arbor, stress loses arbor towards a balance with regrowth, cell-body survival follows',async()=>{
+ const {simulateSlow,defaults,D,WEEKS}=await import('./model.js');
+ assert.equal(defaults.degen,0);assert.deepEqual(WEEKS,[4,12,24]);
+ const off=simulateSlow({load:3},{hours:72}),on72=simulateSlow({load:3,degen:1},{hours:72});
+ assert.equal(off.final.x,1);assert.equal(off.final.alive,1);
+ // three days are short against the 8-week time constant, and the chemistry is the same within 2%
+ assert.ok(on72.final.x<1&&on72.final.x>.9);assert.ok(Math.abs(on72.final.b/off.final.b-1)<.02);
+ const rest=simulateSlow({degen:1},{hours:672}),hit=simulateSlow({load:3,degen:1},{hours:672}),half=simulateSlow({load:3,degen:.5},{hours:672});
+ assert.ok(Math.abs(rest.final.x-1)<1e-3&&rest.final.alive>.9999);
+ assert.ok(hit.final.x<.8&&hit.final.x>.5&&hit.final.alive<1&&hit.final.alive>.9);
+ assert.ok(half.final.x>hit.final.x&&half.final.alive>hit.final.alive);
+ assert.equal(hit.series.at(-1).day,28);
+ for(let i=1;i<hit.series.length;i++)assert.ok(hit.series[i].alive<=hit.series[i-1].alive);
+ assert.ok(D.loss>0&&D.sprout>0&&D.die>0);
+ assert.throws(()=>simulateSlow({},{hours:100}));assert.throws(()=>simulateSlow({},{hours:672,schedule:'pulse'}));
+});

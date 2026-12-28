@@ -18,7 +18,7 @@ onmessage=({data:{id,type,params,mode,slow,tissue}})=>{
   if(type==='p187s'){const t0=performance.now(),result=liveCase(params,simulate,text=>postMessage({id,type:'progress',text}));postMessage({id,type:'p187sResult',result:{...result,seconds:(performance.now()-t0)/1000}});return;}
   const p={...defaults,...params};
   if(type==='slow'){
-   postMessage({id,type:'progress',text:'Solving reduced hours-to-days model and NRF2-off control…'});
+   postMessage({id,type:'progress',text:slow?.hours>72?'Solving '+slow.hours/168+' weeks and the NRF2-off control; this can take a minute, or several with the full-size arbor…':'Solving reduced hours-to-days model and NRF2-off control…'});
    const run=simulateSlow(p,slow),control=simulateSlow({...p,nrf2:0},slow);
    postMessage({id,type:'slowResult',run,control,input:JSON.stringify(p)});
   }else if(type==='run'){
