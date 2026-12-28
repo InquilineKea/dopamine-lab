@@ -584,6 +584,8 @@ test('optional axonal transport: off by default, unstressed cell stays supplied,
  // Halved production: fast cargo arrives within hours, the slow enzyme needs about 21 h to cross the 4 mm gap (its small early fall is cargo lost to the extra damage).
  const early=simulateSlow({cargo:1,cargoMake:.5},{hours:6}),half=simulateSlow({cargo:1,cargoMake:.5},{hours:24});
  assert.ok(Math.abs(early.final.mv-.5)<.01&&early.final.me>.9&&half.final.me<.7&&half.final.sv<.95&&half.final.sv>.85&&half.final.se>half.final.sv);
+ // Damage retained because repair is lowered counts as damage above the unstressed cell.
+ assert.ok(simulateSlow({cargo:1,repair:.3},{hours:24}).final.me<rest.final.me-.02);
  // Slower motors pile cargo up instead of delivering less.
  const slow=simulateSlow({cargo:1,motor:.5},{hours:24});
  assert.ok(slow.final.mv>1.9&&Math.abs(slow.final.sv-1)<.01);

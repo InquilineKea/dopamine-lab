@@ -146,7 +146,7 @@ export const X={b50:1,gain:.1,tau:12*3600};
 // Half-lives (days): synaptic proteins 2–5 in cultured cortical neurons (Cohen et al. 2013), also ASSUMED for the enzyme; striatal synaptic mitochondria 25.8 (mouse, median of 412 proteins).
 // ASSUMED: gap, the axon length between the traced midbrain cell and the striatal arbor that the model does not draw; arbor, the path length of an arbor node that carries none;
 // km, the ATP level (fraction of rest) at which motors run at half speed; stall, the rate at which cargo in transit is lost per µM damage equivalent in the compartment it crosses.
-// Damage counts only above what the unstressed cell has accumulated by the same time (b0, integrated from the resting formation rate r0 with the same turnover).
+// Damage counts only above what the unstressed cell has accumulated by the same time (b0, integrated from the resting formation rate r0 with the unstressed cell's turnover: default repair, so damage retained because repair is lowered does count; this cell's ATP is used, so slower repair from low ATP alone does not).
 // Each state is a ratio to the unstressed steady state, so an unstressed cell stays at 1 and no result changes.
 export const T={kinds:['v','m','e'],speed:{v:3.5,m:.87,e:.058},half:{v:3.5,m:25.8,e:3.5},gap:4000,cells:200,arbor:400,km:.03,stall:1e-3};
 function transport(geom,s,p,dt){
@@ -274,7 +274,7 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
   s.bq[i]=(s.bq[i]+dt*(w.qp[i]+w.ap[i]))/(1+dt*turn);
   s.bl[i]=(s.bl[i]+dt*w.lp[i])/(1+dt*turn);
   s.bh[i]=(s.bh[i]+dt*w.hd[i])/(1+dt*turn);
-  s.b[i]=s.bq[i]+s.bl[i]+s.bh[i];add('turnover',turn*s.b[i],i);if(p.cargo)s.b0[i]=(s.b0[i]+dt*s.r0[i])/(1+dt*turn);
+  s.b[i]=s.bq[i]+s.bl[i]+s.bh[i];add('turnover',turn*s.b[i],i);if(p.cargo)s.b0[i]=(s.b0[i]+dt*s.r0[i])/(1+dt*Math.log(2)/(6*3600)*s.atp[i]);
   // Structure: lost in proportion to damage formed faster than at rest (r0, so an unstressed cell keeps its arbor; a period below the resting rate earns no credit against later damage), regrown towards 1 + gain by the plasticity drug. Exact exponential updates.
   if(structure&&zone[i]===1){const k=p.plast/X.tau,goal=1+X.gain;s.x[i]*=Math.exp(-p.axonLoss*dt*Math.max(0,w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i]-s.r0[i])/X.b50);if(k>0&&s.x[i]<goal)s.x[i]=goal-(goal-s.x[i])*Math.exp(-k*dt);}
   const kk=cp?sec[i]:-1,mt=(p.extended?s.mito[i]:1)*(p.cargo?s.sm[i]:1),supply=.02*p.energy*mt+(kk>=0?U.headroom*p.energy*mt*rest.profile.atp[kk]/U.atpPool:0);
