@@ -671,5 +671,5 @@ test('optional slow degeneration: off by default, unstressed cell keeps its arbo
  assert.equal(hit.series.at(-1).day,28);
  for(let i=1;i<hit.series.length;i++)assert.ok(hit.series[i].alive<=hit.series[i-1].alive);
  assert.ok(D.loss>0&&D.sprout>0&&D.die>0);
- assert.throws(()=>simulateSlow({},{hours:100}));
+ assert.throws(()=>simulateSlow({},{hours:100}));assert.throws(()=>simulateSlow({},{hours:672,schedule:'pulse'}));
 });

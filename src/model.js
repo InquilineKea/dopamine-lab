@@ -441,6 +441,7 @@ export function simulateSlow(params={},cfg={},options={}){
  initRedox(s,p,geom);s.g.forEach((_,i)=>s.g[i]*=p.gsh);
  const schedule=cfg.schedule||'constant',baseLoad=p.load;
  if(!['constant','pulse','precondition'].includes(schedule))throw Error('Unknown slow-run schedule');
+ if(hours>72&&schedule!=='constant')throw Error('Runs of weeks use constant synthesis: their samples are hours apart and would miss a one-hour pulse');
  // Structure: over hours the unstressed cell's own damage rate drifts, so loss is counted against the unstressed run of the same model at the same time, not against the starting rate.
  let ref=null;if((p.axonLoss>0||p.plast>0||p.degen>0||p.cargo)&&!options.reference){const q={};for(const k of ['calibrated','oxBound','ledger','vesicle','membrane','rundown','ph','arbor','axonCost'])q[k]=p[k];ref=simulateSlow(q,{hours:Math.min(hours,72)},{dt,reference:1}).rates;}
  const rates=options.reference?[]:null;let stepNo=0,alive=1;
