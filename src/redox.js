@@ -74,7 +74,27 @@ export function peroxideKernel(r,t,D=R.hEcs,k=Math.log(2)/R.hHalfLife){
  return Math.exp(-r*r/(4*D*t)-k*t)/Math.pow(4*Math.PI*D*t,1.5);
 }
 // Coarse, illustrative regional topology for long runs; NOT a decimation of any measured reconstruction.
-export function slowGeometry(){
+// Full-size striatal arbor (optional). PUBLISHED: length, the mean total axon length of eight rat nigrostriatal neurons (467,000 µm; Matsuda et al. 2009, range 138,000–780,000).
+// ASSUMED: a symmetric binary tree of `levels` branch orders (4,095 segments of 114 µm, so 1.4 mm from the first branch to a tip); shaft radius 0.15 µm and one 2 µm bouton of radius 0.4 µm
+// every 6 µm as in the sample arbor (77,833 boutons; Bolam & Pissadaki 2012 estimate 102,165–245,103 synapses). cm and dv give the least Na⁺ charge that depolarises the membrane by one spike.
+export const A={length:467000,levels:12,r:.15,rb:.4,period:6,bouton:2,cm:1e-2,dv:.1};
+A.seg=A.length/(2**A.levels-1);A.boutons=Math.round(A.length/A.period);
+// ATP (µM of the compartment's own volume) to pump out the least Na⁺ of one spike in a cylinder of radius r µm: C·ΔV·(2/r)/F, 1 ATP per 3 Na⁺ (the accounting of Attwell & Laughlin 2001).
+export const spikeATP=r=>A.cm*A.dv*2/(r*1e-6)/96485*1000/3;
+// All branches of one order are identical in a symmetric tree, so each order is one shaft compartment and one bouton compartment that stand for 2^order branches (mult).
+// The shaft chain carries diffusion and transport; the boutons of an order hang off its shaft through 2 interfaces per bouton.
+export function fullArbor(nodes,root,density,place=()=>({})){
+ let p=root;const per=A.seg/A.period,first=nodes.length;
+ for(let d=0;d<A.levels;d++){const m=2**d,sa=Math.PI*A.r*A.r;
+  nodes.push({parent:p,volume:m*sa*A.seg*(1-A.bouton/A.period),area:m*sa,len:A.seg,region:'terminal',zone:1,density:density.terminal,distance:(d+1)*A.seg,radius:A.r,mult:m,level:d,pair:nodes.length+1,...place(d,0)});p=nodes.length-1;
+  nodes.push({parent:p,volume:m*Math.PI*A.rb*A.rb*A.seg*A.bouton/A.period,area:m*per*2*sa,len:A.bouton,region:'bouton',zone:1,density:density.bouton,distance:(d+1)*A.seg,radius:A.rb,mult:m,level:d,side:1,...place(d,1)});
+ }
+ return first;
+}
+export function slowGeometry(full=0){
+ if(full){const nodes=[{region:'soma',zone:0,density:.3,volume:1000,parent:-1},{region:'dendrite',zone:0,density:.15,volume:5000,parent:0}];fullArbor(nodes,0,{terminal:.35,bouton:1});
+  const n=nodes.length,volume=Float64Array.from(nodes,a=>a.volume),up=Float64Array.from(nodes,a=>a.zone===0?a.density:a.region==='bouton'?1:0);
+  return {n,nodes,volume,parent:Int32Array.from(nodes,a=>a.parent),conduct:Float64Array.from(nodes,(a,i)=>i<2?(i?.01:0):i===2?0:a.area/a.len),zone:Int8Array.from(nodes,a=>a.zone),up,rel:Float64Array.from(nodes,(a,i)=>a.zone===0?.1*a.density:up[i]),zoneVol:[1050,nodes.reduce((s,a,i)=>s+(a.zone===1?up[i]*a.volume:0),0)],totalVolume:volume.reduce((a,b)=>a+b,0),cell:{name:'reduced-soma-dendrite-full-arbor'},dx:0,real:2,full:1};}
  const nodes=[
   {region:'soma',zone:0,density:.3,volume:1000,parent:-1},
   {region:'dendrite',zone:0,density:.15,volume:5000,parent:0},

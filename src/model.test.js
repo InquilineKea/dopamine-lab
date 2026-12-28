@@ -590,3 +590,24 @@ test('optional axonal transport: off by default, unstressed cell stays supplied,
  const slow=simulateSlow({cargo:1,motor:.5},{hours:24});
  assert.ok(slow.final.mv>1.9&&Math.abs(slow.final.sv-1)<.01);
 });
+
+test('optional full-size arbor and conduction cost: off by default, same bouton chemistry, larger totals, supply falls with branch order',async()=>{
+ const {simulate,simulateSlow,geometry,arborBurden,A,spikeATP}=await import('./model.js'),q={firing:'burst',vmat:.5,duration:120,recovery:0};
+ const small=arborBurden(geometry(2,'MYUX119')),big=arborBurden(geometry(2,'MYUX119',1));
+ assert.ok(Math.abs(small.length-400)<1e-6&&small.boutons===66&&Math.abs(big.length-467000)<1e-3&&big.boutons===77833);
+ // Least Na+ charge: 1 µF/cm² × 100 mV over the membrane, 1 ATP per 3 Na+.
+ assert.ok(Math.abs(spikeATP(.15)-46.06)<.01&&Math.abs(big.spikeAmol/small.spikeAmol-big.volume/small.volume)<.02*big.spikeAmol/small.spikeAmol&&big.spikeAmol>2000&&big.spikeAmol<2700);
+ const a=simulate(q,{frames:false}),b=simulate({...q,arbor:1});
+ assert.equal(a.levels,null);assert.equal(b.levels.length,A.levels);assert.equal(a.flux.atpNa,0);
+ // A bouton's chemistry does not depend on arbor size: bouton means agree within 0.5%.
+ for(const k of ['c','v','b','atp'])assert.ok(Math.abs(b.final[k]/a.final[k]-1)<5e-3,k);
+ // Conduction cost lowers arbor ATP at rest and further in bursts, and leaves the cell body alone.
+ const rest=simulate({duration:120,recovery:0,arbor:1,axonCost:1},{frames:false}),burst=simulate({...q,arbor:1,axonCost:1},{state:true});
+ assert.ok(rest.final.atp>.75&&rest.final.atp<.9&&burst.challengeEnd.atp<rest.final.atp+.05&&burst.flux.atpNa>0);
+ assert.ok(burst.state.atp[0]>.98);
+ // Hours: with transport on, damage along a longer path starves distal branch orders more; an unstressed full-size cell stays supplied.
+ const calm=simulateSlow({cargo:1,arbor:1},{hours:24}),hit=simulateSlow({cargo:1,arbor:1,load:3},{hours:24});
+ for(const l of calm.levels)assert.ok(Math.abs(l.sv-1)<1e-3&&Math.abs(l.se-1)<2e-3);
+ for(let i=1;i<A.levels;i++)assert.ok(hit.levels[i].sv<hit.levels[i-1].sv&&hit.levels[i].mv<hit.levels[i-1].mv);
+ assert.ok(hit.levels.at(-1).sv<.97&&hit.levels[0].sv>hit.levels.at(-1).sv+.02);
+});
