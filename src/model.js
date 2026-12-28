@@ -6,7 +6,7 @@ import {calibration} from './calibrationFit.js';
 // Membrane model that produces the spikes: 'one' = one-compartment Kuznetsova reduction, 'multi' = 150-compartment reconstructed SNc neuron (nigra.js). 'dufour' = the same neuron with the channel set fitted to Dufour et al. 2014.
 export const isMulti=k=>k==='multi'||k==='dufour';
 const membrane=k=>isMulti(k)?o=>simulateNigra({...o,profile:true,params:k==='dufour'?NIGRA_DUFOUR:undefined}):simulateDA;
-export const defaults = {...redoxDefaults,load:1, release:1, rundown:0, d2:0, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, oxBound:0, dopalAdduct:1, dopalHold:0, quinoneAdduct:1, peroxideDamage:1, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, source:'all', duration:300, recovery:300};
+export const defaults = {...redoxDefaults,load:1, release:1, rundown:0, d2:0, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, oxBound:0, dopalAdduct:1, dopalHold:0, quinoneAdduct:1, peroxideDamage:1, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, axonLoss:0, plast:0, source:'all', duration:300, recovery:300};
 export const fields = {
  ...redoxFields,
  c:{label:'Cytosolic dopamine',unit:'µM',diff:206}, v:{label:'Vesicular dopamine',unit:'µM equivalent',diff:0},
@@ -97,14 +97,14 @@ function mezaNodes(dx){
  const S=nigraGeometry().sections,nodes=[],last=[];let dend=0,axon=0;
  S.forEach((sec,k)=>{
   const P0=sec.points,region=sec.branch===0?'soma':sec.branch>=58?'axon':'dendrite';
-  if(k===0){const R=Math.cbrt(3*sec.volume/(4*Math.PI)),m=P0[P0.length>>1];nodes.push({parent:-1,px:m[0],py:m[1],volume:sec.volume,area:1,len:1,region,zone:0,density:density.soma,distance:0,radius:R,sec:0});last[0]=0;return;}
+  if(k===0){const R=Math.cbrt(3*sec.volume/(4*Math.PI)),m=P0[P0.length>>1];nodes.push({parent:-1,px:m[0],py:m[1],pz:m[2],volume:sec.volume,area:1,len:1,region,zone:0,density:density.soma,distance:0,radius:R,sec:0});last[0]=0;return;}
   // Traced points can be more than 10 µm apart: interpolate so that no chemistry volume is longer than 2·dx.
   const P=[P0[0]];for(let j=1;j<P0.length;j++){const a=P0[j-1],b=P0[j],c=Math.max(1,Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])/dx));for(let i=1;i<=c;i++)P.push(a.map((x,k)=>x+(b[k]-x)*i/c));}
   let q=last[sec.parent],len=0,vol=0;
   for(let j=1;j<P.length;j++){
    const a=P[j-1],b=P[j],d=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]),ra=Math.max(.15,a[3]/2),rb=Math.max(.15,b[3]/2);len+=d;vol+=Math.PI*d*(ra*ra+ra*rb+rb*rb)/3;
    if(len<dx&&j!==P.length-1)continue;if(!len)continue;
-   nodes.push({parent:q,px:b[0],py:b[1],volume:vol,area:vol/len,len,region,zone:0,density:density[region],distance:nodes[q].distance+len,radius:Math.sqrt(vol/len/Math.PI),sec:k});
+   nodes.push({parent:q,px:b[0],py:b[1],pz:b[2],volume:vol,area:vol/len,len,region,zone:0,density:density[region],distance:nodes[q].distance+len,radius:Math.sqrt(vol/len/Math.PI),sec:k});
    q=nodes.length-1;if(region==='axon')axon+=len;else dend+=len;len=vol=0;
   }
   last[k]=q;
@@ -113,12 +113,12 @@ function mezaNodes(dx){
 }
 export function geometry(dx=2,name='MYUX119') {
  const meza=name===MEZA?mezaNodes(dx):null,cell=meza?meza.cell:morph.da.find(n=>n.name===name)||morph.da[2],s=meza?[]:cell.swc,N=s.length/6,R=Math.max(5,cell.somaR);
- const nodes=meza?meza.nodes:[{parent:-1,px:0,py:0,volume:4/3*Math.PI*R**3,area:1,len:1,region:'soma',zone:0,density:density.soma,distance:0,radius:R}],map=new Int32Array(N);
+ const nodes=meza?meza.nodes:[{parent:-1,px:0,py:0,pz:0,volume:4/3*Math.PI*R**3,area:1,len:1,region:'soma',zone:0,density:density.soma,distance:0,radius:R}],map=new Int32Array(N);
  for(let i=0;i<N;i++){
   const t=s[6*i],p=s[6*i+5];if(t===1||p<0){map[i]=0;continue;}
   const x=s[6*i+1],y=s[6*i+2],z=s[6*i+3],r=Math.max(.15,s[6*i+4]/10),x0=s[6*p+1],y0=s[6*p+2],z0=s[6*p+3];
   const L=Math.max(.5,Math.hypot(x-x0,y-y0,z-z0)),count=Math.ceil(L/(2*dx)),dl=L/count,region=t===2?'axon':'dendrite';let q=map[p];
-  for(let j=1;j<=count;j++){nodes.push({parent:q,px:x0+(x-x0)*j/count,py:y0+(y-y0)*j/count,volume:Math.PI*r*r*dl,area:Math.PI*r*r,len:dl,region,zone:0,density:density[region],distance:nodes[q].distance+dl,radius:r});q=nodes.length-1;}
+  for(let j=1;j<=count;j++){nodes.push({parent:q,px:x0+(x-x0)*j/count,py:y0+(y-y0)*j/count,pz:z0+(z-z0)*j/count,volume:Math.PI*r*r*dl,area:Math.PI*r*r,len:dl,region,zone:0,density:density[region],distance:nodes[q].distance+dl,radius:r});q=nodes.length-1;}
   map[i]=q;
  }
  // Fit the reconstruction (x-y projection) into the left of an 800 x 430 drawing.
@@ -188,13 +188,18 @@ export function solveTree(geom,old,source,sink,diff,dt,out,work) {
  out[0]=r[0]/d[0];for(let i=1;i<n;i++)out[i]=(r[i]+w[i]*out[parent[i]])/d[i];
 }
 const blank=(n)=>new Float64Array(n);
-export function newState(geom,p=defaults){const s={};for(const k of Object.keys(fields))s[k]=blank(geom.n);s.ez=new Float64Array([.02,.017]);s.dep=settled(train('tonic',0,p.membrane)).dep.slice();s.d2=d2State();s.em=new Float64Array(2);s.v0=blank(geom.n);s.vm0=blank(geom.n);s.a0=blank(geom.n);for(let i=0;i<geom.n;i++){const a=geom.nodes[i];s.c[i]=2.65;s.v[i]=a.region==='bouton'?77:83*a.density;s.e[i]=s.ez[a.zone];}s.g.fill(2000);s.atp.fill(1);s.nad.fill(1);s.mito.fill(1);s.grad.fill(U.grad0);s.ca.fill(1);if(p.calibrated&&C.seed)for(let i=0;i<geom.n;i++){const r=C.seed[geom.nodes[i].region];if(r){s.c[i]=r.c;s.l[i]=r.l;s.v[i]*=r.v;}}return s;}
+export function newState(geom,p=defaults){const s={};for(const k of Object.keys(fields))s[k]=blank(geom.n);s.ez=new Float64Array([.02,.017]);s.dep=settled(train('tonic',0,p.membrane)).dep.slice();s.d2=d2State();s.em=new Float64Array(2);s.v0=blank(geom.n);s.vm0=blank(geom.n);s.a0=blank(geom.n);for(let i=0;i<geom.n;i++){const a=geom.nodes[i];s.c[i]=2.65;s.v[i]=a.region==='bouton'?77:83*a.density;s.e[i]=s.ez[a.zone];}s.g.fill(2000);s.atp.fill(1);s.nad.fill(1);s.mito.fill(1);s.grad.fill(U.grad0);s.ca.fill(1);s.x=blank(geom.n).fill(1);s.r0=blank(geom.n);if(p.calibrated&&C.seed)for(let i=0;i<geom.n;i++){const r=C.seed[geom.nodes[i].region];if(r){s.c[i]=r.c;s.l[i]=r.l;s.v[i]*=r.v;}}return s;}
+// Optional structural state x of the striatal arbor (1 = intact). Both rates are assumptions, not fits.
+// loss: damage formed above the resting rate, accumulated to b50 equivalents, removes 1 − 1/e of the intact structure; no measurement links the model's damage equivalents to axon loss, and real loss takes months to years.
+// growth: +10% within 24 h is the size and timing Shao et al. 2021 measured for dendritic spines of cortical pyramidal neurons after psilocybin, transferred here to dopamine boutons.
+export const X={b50:1,gain:.1,tau:12*3600};
 export function workspace(n){const w={d:blank(n),r:blank(n),w:blank(n),src:blank(n),sink:blank(n),out:blank(n)};for(const k of ['pf','qn','gs','gr','g0','rel','vm','ma','ox','qg','qy','qa','qp','qc','an','ag','ap','ar','al','lp','hp','hg','hc','hd','synth','eff','dat','release','leak','enzyme','gain','fe','phaseG','phaseP'])w[k]=blank(n);return w;}
 const cycleKeys=['synthesis','vmat','leak','release','dat','mao','oxidation','ecsLoss'];
 const sumsKeys=['synthesis','vmat','mao','oxidation','qGSH','qCys','qAscorbate','qAdduct','cyclization','aNQO1','aGST','aAdduct','aSequester','aldh','lAdduct','peroxiredoxin','gpx','catalase','hDamage','turnover','enzymeOx','mitoPeroxide','qNQO1','gshSynth','gshExport','gshRecycled','atpVmat','atpDat','atpCa','atpGsh','atpMaint'];
 export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
  w.kq=quinoneRates(p.ph);
- const {n,nodes,volume,zone,up,zoneVol}=geom, {src,sink,out}=w;
+ const {n,nodes,volume,zone,up,zoneVol}=geom, {src,sink,out}=w,structure=p.axonLoss>0||p.plast>0;
+ let intact=1;if(structure){let a=0;for(let i=0;i<n;i++)if(zone[i]===1)a+=up[i]*volume[i]*s.x[i];intact=zoneVol[1]>0?a/zoneVol[1]:1;}
  const active=t>=0 && t<p.duration;
  const stress=(node)=>!active?0:p.source==='soma'?(node.region==='soma'?1:0):p.source==='boutons'?(node.region==='bouton'?1:0):1;
  function solve(k,diff){solveTree(geom,s[k],src,sink,diff*p.diffusion,dt,out,w);s[k].set(out);}
@@ -217,7 +222,7 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
   const k=cp?sec[i]:-1;
   // Unified cell: somatodendritic release follows the spikes that reach this compartment, not the axonal count.
   const local=k>=0?(tr.rate>0?prof.rate[k]/tr.rate:0):1;
-  const le=.011111111*(1+(p.leak-1)*stress(nodes[i])),re=exchange&&zone[i]===1?0:frac[zone[i]]*geom.rel[i]*local;
+  const le=.011111111*(1+(p.leak-1)*stress(nodes[i])),re=exchange&&zone[i]===1?0:frac[zone[i]]*geom.rel[i]*local*(structure&&zone[i]===1?s.x[i]:1);
   if(k>=0){s.pump[i]=prof.atp[k];s.ca[i]=nodes[i].region==='axon'?1:prof.ca[k]/caRef;}
   if(two){
    // Release draws only on the releasable pool (6× the per-spike fraction of the whole store, so resting release is unchanged); the reserve refills it.
@@ -233,11 +238,11 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
  // Well-mixed extracellular pools (D* = 322 µm²/s mixes > 20 µm per step). Backward Euler, exact for the saturable DAT term.
  const alpha=[K.alphaSnc,K.alphaStr],uptake=[0,0];
  {const B=s.ez[0]+dt*released[0]/zoneVol[0]/alpha[0],k=K.kSnc*p.dat;s.ez[0]=B/(1+dt*(k+K.kNs));uptake[0]=k*s.ez[0];}
- if(exchange){s.ez[1]=exchange.ecs;s.em[0]+=s.ez[1];s.em[1]++;}else {const B=s.ez[1]+dt*released[1]/zoneVol[1]/alpha[1],a=1+dt*K.kNs,vm=K.vmaxStr*p.dat,b=a*K.kmStr+dt*vm-B;s.ez[1]=(-b+Math.sqrt(b*b+4*a*B*K.kmStr))/(2*a);s.em[0]+=s.ez[1];s.em[1]++;uptake[1]=vm*s.ez[1]/(K.kmStr+s.ez[1]);}
+ if(exchange){s.ez[1]=exchange.ecs;s.em[0]+=s.ez[1];s.em[1]++;}else {const B=s.ez[1]+dt*released[1]/zoneVol[1]/alpha[1],a=1+dt*K.kNs,vm=K.vmaxStr*p.dat*intact,b=a*K.kmStr+dt*vm-B;s.ez[1]=(-b+Math.sqrt(b*b+4*a*B*K.kmStr))/(2*a);s.em[0]+=s.ez[1];s.em[1]++;uptake[1]=vm*s.ez[1]/(K.kmStr+s.ez[1]);}
  if(p.rundown&&p.d2)d2Step(s.d2,s.ez[1],dt);
  for(let i=0;i<n;i++){
   const den=nodes[i].density, target=stress(nodes[i]),at=s.atp[i],z=zone[i];
-  s.e[i]=s.ez[z];w.dat[i]=(exchange&&z===1?exchange.dat:alpha[z]*uptake[z])*up[i];
+  s.e[i]=s.ez[z];w.dat[i]=(exchange&&z===1?exchange.dat:alpha[z]*uptake[z])*up[i]*(structure&&z===1&&intact>0?s.x[i]/intact:1);
   const feed=1/(1+p.feedback*s.b[i]/10);
   // Two-pool mode: ATP acts on loading through the proton gradient, and loading slows as the store approaches capacity (75% full at rest).
   const drive=two?s.a0[i]*s.grad[i]/U.grad0*Math.max(0,1-U.fill0*s.v[i]/(s.v0[i]||1))/(1-U.fill0):at;
@@ -297,6 +302,8 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
   s.bl[i]=(s.bl[i]+dt*w.lp[i])/(1+dt*turn);
   s.bh[i]=(s.bh[i]+dt*w.hd[i])/(1+dt*turn);
   s.b[i]=s.bq[i]+s.bl[i]+s.bh[i];add('turnover',turn*s.b[i],i);
+  // Structure: lost in proportion to damage formed faster than at rest (r0, so an unstressed cell keeps its arbor; a period below the resting rate earns no credit against later damage), regrown towards 1 + gain by the plasticity drug. Exact exponential updates.
+  if(structure&&zone[i]===1){const k=p.plast/X.tau,goal=1+X.gain;s.x[i]*=Math.exp(-p.axonLoss*dt*Math.max(0,w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i]-s.r0[i])/X.b50);if(k>0&&s.x[i]<goal)s.x[i]=goal-(goal-s.x[i])*Math.exp(-k*dt);}
   const kk=cp?sec[i]:-1,mt=p.extended?s.mito[i]:1,supply=.02*p.energy*mt+(kk>=0?U.headroom*p.energy*mt*rest.profile.atp[kk]/U.atpPool:0);
   let demand=.0002*(w.vm[i]+w.synth[i]),recycle=w.hg[i];
   if(led){
@@ -322,7 +329,7 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
  if(p.extended)for(let i=0;i<n;i++)slowStep(s,i,p,dt);
 }
 function mean(geom,s,key,region=null){let a=0,b=0;for(let i=0;i<geom.n;i++)if(!region||geom.nodes[i].region===region){a+=s[key][i]*geom.volume[i];b+=geom.volume[i];}return b?a/b:0;}
-export function metrics(geom,s,t){const m={t};for(const k of Object.keys(fields))m[k]=mean(geom,s,k,'bouton');m.esnc=s.ez[0];if(s.em[1]){m.e=s.em[0]/s.em[1];s.em.fill(0);}m.d1=m.e/(m.e+K.d1);m.d2=m.e/(m.e+K.d2);m.whole=mean(geom,s,'b');m.soma=mean(geom,s,'b','soma');m.axon=mean(geom,s,'b','axon');m.dendrite=mean(geom,s,'b','dendrite');return m;}
+export function metrics(geom,s,t){const m={t};for(const k of Object.keys(fields))m[k]=mean(geom,s,k,'bouton');m.esnc=s.ez[0];if(s.em[1]){m.e=s.em[0]/s.em[1];s.em.fill(0);}m.d1=m.e/(m.e+K.d1);m.d2=m.e/(m.e+K.d2);m.whole=mean(geom,s,'b');m.soma=mean(geom,s,'b','soma');m.axon=mean(geom,s,'b','axon');m.dendrite=mean(geom,s,'b','dendrite');m.x=mean(geom,s,'x','bouton');return m;}
 const initialCache=new Map();
 export const clearInitial=()=>initialCache.clear();
 // Pre-equilibration uses the one-pool store. With the unified cell or two-pool vesicles it runs with the chosen membrane model, so the run starts at rest.
@@ -332,9 +339,10 @@ export function initialState(geom,dt=.25,p=defaults){
  if(!initialCache.has(key)){const s=newState(geom,q),w=workspace(geom.n);
   // Calibrated preset: the store turns over in hours, so the state is first relaxed for 2 h with mean firing.
   if(cb)for(let t=-7800;t<-600;t+=5)step(geom,s,q,5,t,w,null,true);
-  for(let t=-600;t<0;t+=dt)step(geom,s,q,dt,t,w);
+  // Resting damage rate for the optional structure: averaged over the last 120 s, because it varies within the firing cycle.
+  let m=0;for(let t=-600;t<0;t+=dt){step(geom,s,q,dt,t,w);if(t>=-120){m++;for(let i=0;i<geom.n;i++)s.r0[i]+=w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i];}}
   // Reference store and loading flux of each node, used to normalize the two-pool model.
-  s.v0.set(s.v);for(let i=0;i<geom.n;i++){s.vr[i]=U.ready*s.v[i];s.a0[i]=s.atp[i];s.vm0[i]=1.967222*cal(q).vmat*geom.nodes[i].density*s.atp[i]/(3+s.c[i])*s.c[i];}for(const k of ['bq','bl','bh','b','em','gsx'])s[k].fill(0);initialCache.set(key,s);}
+  s.v0.set(s.v);for(let i=0;i<geom.n;i++){s.vr[i]=U.ready*s.v[i];s.a0[i]=s.atp[i];s.vm0[i]=1.967222*cal(q).vmat*geom.nodes[i].density*s.atp[i]/(3+s.c[i])*s.c[i];s.r0[i]/=m;}for(const k of ['bq','bl','bh','b','em','gsx'])s[k].fill(0);initialCache.set(key,s);}
  return Object.fromEntries(Object.entries(initialCache.get(key)).map(([k,v])=>[k,v.slice()]));
 }
 export function simulate(params={},options={}){
@@ -348,7 +356,7 @@ export function simulate(params={},options={}){
  for(let j=0;j<=steps;j++){
   // Bouton means at the exact end of the challenge, taken without resetting the extracellular interval mean.
   if(j===jEnd){const em=s.em.slice();challengeEnd=metrics(geom,s,j*dt);s.em.set(em);}
-  if(j%every===0||j===steps){series.push(metrics(geom,s,j*dt));if(options.frames!==false)frames.push(Object.fromEntries(Object.entries(s).filter(([k])=>!['ez','em','dep','d2','v0','vm0','a0'].includes(k)).map(([k,v])=>[k,Float32Array.from(v)])));}
+  if(j%every===0||j===steps){series.push(metrics(geom,s,j*dt));if(options.frames!==false)frames.push(Object.fromEntries(Object.entries(s).filter(([k])=>!['ez','em','dep','d2','v0','vm0','a0','r0'].includes(k)).map(([k,v])=>[k,Float32Array.from(v)])));}
   if(j<steps)step(geom,s,p,dt,j*dt,w,flux);
  }
  const tr=train(p.firing,p.drive,p.membrane),base=train('tonic',0,p.membrane);
@@ -403,6 +411,9 @@ export function simulateSlow(params={},cfg={},options={}){
  initRedox(s,p,geom);s.g.forEach((_,i)=>s.g[i]*=p.gsh);
  const schedule=cfg.schedule||'constant',baseLoad=p.load;
  if(!['constant','pulse','precondition'].includes(schedule))throw Error('Unknown slow-run schedule');
+ // Structure: over hours the unstressed cell's own damage rate drifts, so loss is counted against the unstressed run of the same model at the same time, not against the starting rate.
+ let ref=null;if((p.axonLoss>0||p.plast>0)&&!options.reference){const q={};for(const k of ['calibrated','oxBound','ledger','vesicle','membrane','rundown','ph'])q[k]=p[k];ref=simulateSlow(q,{hours},{dt,reference:1}).rates;}
+ const rates=options.reference?[]:null;let stepNo=0;
  const every=Math.max(dt,total/240);let next=0;
  for(let t=0;t<=total;){
   if(t>=next-1e-8||t===total){const m=metrics(geom,s,t);m.hour=t/3600;m.pigmentSoma=s.pigment[0];m.ironSoma=s.freeFe[0];series.push(m);next+=every;}
@@ -412,7 +423,7 @@ export function simulateSlow(params={},cfg={},options={}){
   const h=t/3600;
   const load=schedule==='constant'?baseLoad:h>=6&&h<7?baseLoad:schedule==='precondition'&&h<1?2:1;
   const end=schedule==='constant'?total:Math.min(...[3600,21600,25200,total].filter(x=>x>t+1e-8));
-  const stepDt=Math.min(dt,total-t,end-t);step(geom,s,{...p,load},stepDt,t,w,null,true);t=Math.min(total,t+stepDt);
+  const stepDt=Math.min(dt,total-t,end-t);if(ref)s.r0.set(ref[Math.min(stepNo,ref.length-1)]);step(geom,s,{...p,load},stepDt,t,w,null,true);if(rates)rates.push(Float64Array.from(s.r0,(_,i)=>w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i]));stepNo++;t=Math.min(total,t+stepDt);
  }
- return {params:p,cfg:{hours,schedule},series,final:series.at(-1),dt,method:'Three regional volumes; mean firing; '+(p.calibrated?'VMAT2, MAO, ALDH and autoxidation rates calibrated, damage rates uncalibrated':'uncalibrated kinetics')};
+ return {params:p,cfg:{hours,schedule},...(rates?{rates}:{}),series,final:series.at(-1),dt,method:'Three regional volumes; mean firing; '+(p.calibrated?'VMAT2, MAO, ALDH and autoxidation rates calibrated, damage rates uncalibrated':'uncalibrated kinetics')};
 }

@@ -7,6 +7,8 @@ import {D2,d2Occ,d2Gain,d2State,d2Step,settled,weightedSpikes,slicePulse,restedE
 import {simulateDA,simulateMSN} from './electro.js';
 import {targets,observe,kAutox,nmFlux} from './calibration.js';
 import {calibration} from './calibrationFit.js';
+import {readFileSync as readEnergy} from 'node:fs';
+import {pyramidal} from '../scripts/energy.mjs';
 const relative=(a,b)=>Math.abs(a-b)/Math.max(Math.abs(b),1e-12);
 test('finite-volume tree diffusion conserves total amount and nonnegativity',()=>{
  const g=geometry(),w=workspace(g.n),c=new Float64Array(g.n),zero=new Float64Array(g.n),out=new Float64Array(g.n);c[g.n-1]=100;
@@ -534,6 +536,74 @@ test('linear uptake in the quantal kernel: fine for one site, wrong at pulse con
  r.forEach((x,i)=>{assert.ok(relative(lin[i],exact[i])<.02,`${x} µm`);assert.ok(mm[i]>=lin[i]&&relative(mm[i],lin[i])<.1);});
  const half=c=>{const w=slicePulse({frac:c*K.alphaStr/K.vref}).rows;return w.find(x=>x.t>0&&x.e<c/2).t;},linear=Math.LN2/(K.vmaxStr/K.kmStr);
  assert.ok(half(1.7)>6*linear&&half(2.9)>10*linear&&half(.02)<1.3*linear);
+});
+test('ion-pumping cost: Ca²⁺ entry is counted, and the stored table has the stated ordering',()=>{
+ const r=simulateNigra({duration:2000});assert.ok(r.atpCa>0&&r.atpCa<r.atp);
+ const d=simulateNigra({duration:8000,warmup:10000,params:NIGRA_DUFOUR});assert.ok(d.atpCa/(d.atp+d.atpCa)>.2,'fitted set: Ca²⁺ is over a fifth of the pacemaking cost');
+ const e=JSON.parse(readEnergy(new URL('./energy.json',import.meta.url)));
+ for(const s of Object.values(e.sets)){const tot=m=>s[m].naAmolPerS+s[m].caAmolPerS;assert.ok(tot('silent')<tot('tonic')&&tot('tonic')<tot('burst'));assert.ok(s.tonic.perSpikeAmol>0);}
+  // Same 10 s warm-up as scripts/energy.mjs: after 3 s the fitted cell has not settled (1.13 Hz against 1.27 Hz).
+ assert.ok(relative(e.sets.dufour.tonic.caUMPerS,d.atpCa)<.05,`stored ${e.sets.dufour.tonic.caUMPerS} vs ${d.atpCa}`);
+ assert.deepEqual(e.pyramidal,pyramidal());
+ assert.ok(Object.values(e.pyramidal).every(c=>c.perSpikeAmol>e.sets.dufour.burst.perSpikeAmol));
+});
+
+test('3-D viewer cube: conserves dopamine, holds the tonic level, follows firing rate and DAT, and occupancy reaches equilibrium',async()=>{
+ const {liveCube,tonicLevel,encode,positions,layerRange,layerValues}=await import('./viewer3d.js'),{T}=await import('./tissue.js');
+ const a=liveCube({seed:3});for(let j=0;j<2500;j++)a.step();const s=a.stats();
+ assert.ok(Math.abs(s.residual)<1e-9*Math.max(1,s.mass),`residual ${s.residual}`);assert.ok(s.released>20);
+ // 1 s at the default rate stays near the level where release equals uptake.
+ assert.ok(s.mean>.5*tonicLevel(4)&&s.mean<2*tonicLevel(4),`${s.mean} vs ${tonicLevel(4)}`);
+ // Silent with DAT on: the field drains and occupancy follows; D2 (20 nM) stays above D1 (1.5 µM).
+ const q=liveCube({seed:3});for(let j=0;j<5000;j++)q.step({hz:0});const sq=q.stats();assert.ok(sq.mean<.05*s.mean&&sq.released===0);assert.ok(sq.d2>sq.d1&&sq.d1>=0);
+ // DAT fully blocked: nothing is removed and the level rises above the control.
+ const b=liveCube({seed:3});for(let j=0;j<2500;j++)b.step({dat:0});const sb=b.stats();assert.equal(b.removed,0);assert.ok(sb.mean>s.mean);
+ // Faster firing raises the level; a burst raises the peak.
+ const f=liveCube({seed:3});for(let j=0;j<2500;j++)f.step({hz:12});assert.ok(f.stats().mean>1.5*s.mean);
+ const u=liveCube({seed:3});u.burstNow();let peak=0;for(let j=0;j<700;j++){u.step();peak=Math.max(peak,u.stats().max);}assert.ok(peak>2*s.max,`${peak} ${s.max}`);
+ // Uniform field, no firing, no uptake: occupancy settles at c/(c+Kd).
+ const e=liveCube({seed:1,hz:0});e.g.c.fill(.1);for(let j=0;j<10000;j++)e.step({hz:0,dat:0});const se=e.stats();assert.ok(Math.abs(se.d1-.1/(.1+T.kd1))<1e-4&&Math.abs(se.d2-.1/(.1+T.kd2))<1e-4);
+ // Two overlapping bursts keep every spike at its own time; the balance level is exact near saturation.
+ const w=liveCube({seed:2,hz:0});w.burstNow();for(let j=0;j<125;j++)w.step({hz:0});w.burstNow();assert.ok(w.burst.every((x,i)=>i===0||x>=w.burst[i-1]));let fired=0;const before=w.burst.length;for(let j=0;j<125;j++)w.step({hz:0});assert.equal(before-w.burst.length,2);
+ const {balanceLevel}=await import('./viewer3d.js');assert.ok(Math.abs(balanceLevel(4,.11)-.2*.4934/(.495-.4934))<5&&balanceLevel(4,.11)>40);assert.equal(balanceLevel(12,.1),Infinity);assert.ok(Math.abs(balanceLevel(4,1)-tonicLevel(4))<1e-12);
+ const bytes=encode(e,'d2');assert.ok(Math.abs(bytes[0]/255-se.d2)<.01);assert.equal(encode(e,'da').length,8000);
+ // Neuron positions: reconstructed nodes keep their traced coordinates and every value is finite.
+ for(const name of ['Meza2018','MYUX119']){const g=geometry(2,name),P=positions(g);assert.ok(P.every(Number.isFinite));
+  // Generated arbor: every node sits one node length from its parent, it spreads in all three dimensions, and the layout is reproducible.
+  for(let i=g.real+1;i<g.n;i++){const q=g.parent[i];assert.ok(Math.abs(Math.hypot(P[3*i]-P[3*q],P[3*i+1]-P[3*q+1],P[3*i+2]-P[3*q+2])-g.nodes[i].len)<1e-3);}
+  for(const k of [0,1,2]){let lo=1e9,hi=-1e9;for(let i=g.real;i<g.n;i++){lo=Math.min(lo,P[3*i+k]);hi=Math.max(hi,P[3*i+k]);}assert.ok(hi-lo>20,`arbor extent ${hi-lo}`);}
+  assert.deepEqual(positions(g),P);const raw=positions(g,7,false);assert.ok(Math.abs(raw[3]-g.nodes[1].px)<1e-3&&Math.abs(raw[5]-g.nodes[1].pz)<1e-3);
+  // Display smoothing moves no traced node by more than 3 µm and leaves the soma in place.
+  let moved=0;for(let i=0;i<g.real;i++)moved=Math.max(moved,Math.hypot(P[3*i]-raw[3*i],P[3*i+1]-raw[3*i+1],P[3*i+2]-raw[3*i+2]));assert.ok(moved>0&&moved<3,`moved ${moved}`);assert.equal(P[0],raw[0]);}
+ const run=simulate({duration:20,recovery:0});const [lo,hi]=layerRange(run.frames,'q',run.params);assert.ok(lo>0&&hi>lo);assert.equal(layerValues(run.frames[1],'nqo1',run.params).length,run.geom.n);
+});
+test('3-D viewer firing replay matches the run\'s spike train and transport dots stay on the branches',async()=>{
+ const {spikeTimes,spikeReach,pathLength,cargo,positions}=await import('./viewer3d.js'),{train,spikesBetween,geometry}=await import('./model.js');
+ for(const mode of ['tonic','burst','silent']){const tr=train(mode,0,'one');for(const [a,b] of [[0,7.3],[tr.start-1,tr.start+2.5*tr.period],[55.2,91.7]]){const s=spikeTimes(tr,a,b);assert.equal(s.length,spikesBetween(tr,a,b),`${mode} ${a}-${b}`);assert.ok(s.every((x,i)=>x>=a&&x<b&&(!i||x>=s[i-1])));}}
+ // Split windows give the same spikes as one window.
+ const tr=train('burst',0,'one'),whole=spikeTimes(tr,18,47);let parts=[];for(let t=18;t<47;t+=.0167)parts=parts.concat(spikeTimes(tr,t,Math.min(47,t+.0167)));assert.equal(parts.length,whole.length);
+ const g=geometry(2,'MYUX119'),P=positions(g),L=pathLength(g,P);assert.equal(L[0],0);assert.equal(L[g.real],0);for(let i=1;i<g.n;i++)if(i!==g.real)assert.ok(L[i]>L[g.parent[i]]);
+ assert.ok(spikeReach(g,tr).every(x=>x===1));const r=spikeReach({n:3,sec:Int32Array.from([0,1,-1])},{sectionRate:[4,1]});assert.deepEqual(Array.from(r),[1,.25,1]);
+ const c=cargo(g,P,120);assert.equal(c.count,120);const tree0=Array.from(c.tip,i=>i<g.real);for(let k=0;k<4000;k++)c.step(1.3);assert.ok(tree0.some(x=>x)&&tree0.some(x=>!x));assert.deepEqual(Array.from(c.tip,i=>i<g.real),tree0);
+ // Every dot lies on the segment below some node: its distance to that segment is zero.
+ for(let j=0;j<c.count;j++){let best=1e9;for(let i=1;i<g.n;i++){if(i===g.real)continue;const q=g.parent[i],d=[0,1,2].map(k=>P[3*i+k]-P[3*q+k]),w=[0,1,2].map(k=>c.pos[3*j+k]-P[3*q+k]),l2=d[0]**2+d[1]**2+d[2]**2,f=Math.max(0,Math.min(1,l2?(w[0]*d[0]+w[1]*d[1]+w[2]*d[2])/l2:0));best=Math.min(best,Math.hypot(...[0,1,2].map(k=>w[k]-f*d[k])));}assert.ok(best<1e-3,`dot ${j} off branch by ${best}`);}
+});
+test('optional arbor structure: off by default, lost with damage above rest, regrown by the plasticity drug',async()=>{
+ const {simulate,simulateSlow,X}=await import('./model.js'),q={firing:'burst',vmat:.5,duration:60,recovery:0};
+ const off=simulate(q,{frames:false}),rest=simulate({duration:60,recovery:0,axonLoss:1},{frames:false}),on=simulate({...q,axonLoss:1}),hard=simulate({...q,axonLoss:5},{frames:false});
+ assert.equal(off.final.x,1);assert.ok(Math.abs(rest.final.x-1)<1e-3,'an unstressed cell keeps its arbor');
+ assert.ok(hard.final.x<on.final.x&&on.final.x<.999);
+ // Only the striatal arbor changes, and fewer intact boutons release less.
+ const f=on.frames.at(-1),g=on.geom;for(let i=0;i<g.n;i++)if(g.zone[i]===0)assert.equal(f.x[i],1);
+ const rel=r=>r.flux.cycle.release;assert.ok(rel(hard)<rel(on)&&rel(on)<rel(off));
+ // Monotone loss without the drug.
+ for(let k=1;k<on.series.length;k++)assert.ok(on.series[k].x<=on.series[k-1].x+1e-12);
+ const drug=simulateSlow({plast:1},{hours:6}),half=simulateSlow({plast:.5},{hours:6}),none=simulateSlow({},{hours:6}),goal=t=>1+X.gain*(1-Math.exp(-t/X.tau));
+ assert.equal(none.final.x,1);assert.ok(Math.abs(drug.final.x-goal(6*3600))<1e-3);assert.ok(half.final.x>1&&half.final.x<drug.final.x);
+ const hurt=simulateSlow({vmat:.7,axonLoss:1},{hours:6}),both=simulateSlow({vmat:.7,axonLoss:1,plast:1},{hours:6}),calm=simulateSlow({axonLoss:1},{hours:6});
+ assert.ok(Math.abs(calm.final.x-1)<1e-6);assert.ok(hurt.final.x<.95&&both.final.x>hurt.final.x);
+ // A protected period before a synthesis pulse earns no credit against the pulse's damage.
+ assert.ok(simulateSlow({iron:.5,load:10,axonLoss:1},{hours:24,schedule:'pulse'}).final.x<.9);
 });
 
 test('D2 autoreceptor brake: off by default, none without dopamine, delayed after a brief rise, never negative',()=>{
