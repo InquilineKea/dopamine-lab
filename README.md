@@ -13,7 +13,7 @@ Interactive reaction–diffusion workbench inspired by the Rapamycin News discus
 https://www.rapamycin.news/t/5938/33
 
 
-Published app: https://dopamine-lab--h27on5fj.preview.devinapps.com
+Published app: https://inquilinekea.github.io/dopamine-lab/
 
 ## Run
 
@@ -40,7 +40,7 @@ Tests: `npm test` (about ten minutes); GitHub Actions runs them, the named concl
 - Reconstructed mouse SNc dopamine neurons (six, Henny et al. 2012 via NeuroMorpho.org and [neuron-explorer](https://github.com/InquilineKea/neuron-explorer)) as the diffusion domain, plus a schematic striatal terminal sample. About 1,000 finite volumes for the default cell, 13 evolving fields.
 - Optional 150-compartment SNc dopamine neuron (Meza et al. 2018 reconstruction with a dendrite-borne axon), with somatic, axonal and distal-dendritic voltage.
 - Action potentials from the Kuznetsova et al. (2010) dopamine neuron conductances (ModelDB 127507) in one compartment: pacemaker, burst and silenced patterns, injected current. Spikes trigger quantal release.
-- Published transport constants: dopamine D = 763 µm²/s at 37 °C; extracellular D* = D/λ² (322 µm²/s striatum, 306 µm²/s SNc); DAT Vmax 4.1 µM/s, Km 0.21 µM; release probability 6%, 3,000 molecules per release, 0.104 sites/µm³ (Rice & Cragg 2008; Dreyer et al. 2010). Cytosolic diffusion = free-solution value × 0.27 (Kao et al. 1993).
+- Published transport constants: dopamine D = 763 µm²/s at 37 °C; extracellular D* = D/λ² (322 µm²/s striatum, 306 µm²/s SNc); DAT Vmax 4.1 µM/s, Km 0.21 µM; 0.051% of the vesicular store released per spike (Gubernator et al. 2009, through Dreyer et al. 2010), 3,000 molecules per release (Pothos et al. 1998), 0.104 sites/µm³ (Rice & Cragg 2008; Dreyer et al. 2010). Cytosolic diffusion = free-solution value × 0.27 (Kao et al. 1993).
 - Flux through each step of the dopamine cycle (synthesis, VMAT2, leak, release, DAT, MAO, autoxidation, loss) in µM/s and molecules/s per release site; synthesis and MAO from Best et al. (2009) steady state.
 - Spike-resolved extracellular dopamine at 1 ms, the Rice & Cragg quantal point-source solution, and D1/D2 occupancy.
 - Postsynaptic medium spiny neurons: three reconstructed D2-type striatal MSNs with the McCarthy et al. (2011) membrane model. Readout only.
@@ -72,7 +72,7 @@ All scenarios begin from the same reference after 600 s of pacemaker pre-equilib
 
 Chemistry: backward Euler finite-volume tree solver, 0.25 s steps, lagged nonlinear sinks, sequential transfers, no nonnegative clipping. Extracellular pools: backward Euler with the saturable DAT term solved exactly. Membrane models: exponential Euler for gates, forward Euler for voltage, 0.02 ms (dopamine neuron) and 0.01 ms (MSN); one 20 s spike window is repeated.
 
-Twenty-eight model tests and seven coupling tests (`npm test`, about five minutes; output in `test-results.txt`) cover conservation, uniform states, positivity, reference reproducibility, pathway directions, route accounting, time and space convergence, pacemaking/bursting/depolarization block, MSN firing, tonic extracellular dopamine with release balanced by reuptake, and molecule conservation of the quantal kernel. These are numerical checks, not biological validation.
+Forty-six model tests and seven coupling tests (`npm test`, about five minutes; output in `test-results.txt`) cover conservation, uniform states, positivity, reference reproducibility, pathway directions, route accounting, time and space convergence, pacemaking/bursting/depolarization block, MSN firing, tonic extracellular dopamine with release balanced by reuptake, and molecule conservation of the quantal kernel. These are numerical checks, not biological validation.
 
 ## Structure
 
@@ -92,6 +92,53 @@ Twenty-eight model tests and seven coupling tests (`npm test`, about five minute
   model and its tests do not import it.
 
 Model output uses µM equivalents for protein damage; it does not quantify specific damaged proteins, axon loss, human neurons, or clinical risk. Source code is supplied for inspection and extension.
+
+## How much one spike releases
+
+The model used to describe release as a 6% probability of releasing 3,000 molecules at each site. That 6% was never measured. Dreyer et al. (2010) computed it from the fraction of the store released per action potential, R = 0.05%, so vesicle size and site density cancel and one pulse always gives
+
+```
+peak = R × store / α = 0.00051 × 60.7 µM / 0.21 = 0.148 µM
+```
+
+R is an average over long 4 to 20 Hz trains (Gubernator et al. 2009). It suits a neuron that keeps firing. It does not suit one pulse in a rested slice, where voltammetry finds 1.7 to 2.9 µM in mouse.
+
+**Rested release and run-down** (`rundown:1`, off by default) replaces it with measurements made after rest, all from mouse striatum and none a dopamine concentration. The first pulse releases 0.61% of the store (below), the next one at 100 ms 0.41 of that (Liu et al. 2018), and release recovers with time constants of 3 and 20 s (Schmitz et al. 2002).
+
+| | Default | Rested, optical fraction, no run-down | Same, with run-down | One vesicle per site, with run-down (the switch) |
+|---|---|---|---|---|
+| Released by the first pulse | 0.051% | 2.8% | 2.8% | 0.61% |
+| One pulse after rest | 0.148 µM | 8.2 µM | 8.2 µM | 1.8 µM |
+| Five pulses at 10 Hz, share of the first | 100% each | 100% each | 100, 41, 18, 9, 5% | 100, 41, 18, 9, 5% |
+| Resting striatal dopamine, one-compartment / 150-compartment neuron | 26 / 42 nM | 1,480 / 1,750 nM | 112 / 75 nM | 16 / 14 nM |
+
+Mouse slices give 1.7 to 2.9 µM for one pulse. Slices rest for one to two minutes between pulses, long enough to recover almost completely, so run-down does not change the first pulse. It changes trains and the resting level, which it lowers 13 to 23 times for the optical fraction (values are after ten minutes).
+
+**Run-down is a stand-in, not a mechanism.** It covers vesicle depletion, depression of the axon, D2 autoreceptors on terminals and, in slices, nicotinic receptors that acetylcholine drives on dopamine terminals (Rice & Cragg 2004; Zhang & Sulzer 2004). The model has none of these. One visible cost: with the switch on, resting dopamine barely changes with firing rate, because release is limited by recovery. That is not a prediction.
+
+**One vesicle per site.** The optical first-pulse fraction is 4.7/28.5 of the vesicles in a releasing varicosity, in 17.2% of varicosities (Pereira et al. 2016). A dopamine terminal in mouse striatum holds 28 vesicles on average (Lapios et al. 2025), so that is 4.6 vesicles from each releasing site. Release models such as Dreyer et al. (2010) allow one. Three things were checked:
+
+- *Is the store too large?* No sign of it. 60.7 µM is 351,000 molecules per varicosity, or 12,600 per vesicle, between the 3,000 released per event and the 33,000 contained.
+- *Is the fraction of a different pool?* Not by the paper's own controls. The 28.5 is all of the dye held in vesicles.
+- *So one of the two is wrong.* Either dopamine sites release several vesicles, or the dye overstates the fraction. A review puts the readily releasable pool at a few percent of vesicles, which favors the second. Nothing found measures it directly.
+
+The switch uses the one-vesicle limit. Its 1.8 µM falls inside the measured range as a consequence and was not a target, and it is weak evidence: it assumes every releasing site fires and the vesicle empties, other published vesicle counts move it from 0.55 to 3.2 µM, and it is 0.42 µM if one release lets out 3,000 molecules. `siteVesicles()` computes these.
+
+A constant fraction per spike cannot fit both states. One large enough to give 1.7 µM after rest would release dopamine faster than DAT can remove it at 4 Hz, so run-down is required, not optional.
+
+The switch is off by default because the calibration, the P187S sweeps and the Signaling gains were all built on the constant fraction. Whether the Signaling tab still tells bursts from pacemaker firing depends on the neuron (D1 cell, pairing, median measured spine; weight after 130 s, pacemaker against burst):
+
+| Neuron | Switch off | Switch on |
+|---|---|---|
+| One compartment (default) | 85% / 197% | 75% / 192% |
+| 150 compartments | 197% / 200%, both potentiate | 74% / 74%, both depress |
+| 150 compartments, fitted to Dufour | 74% / 200% | 76% / 82%, both depress |
+
+So the 150-compartment neuron never separated them, and the Dufour version stops doing so with the switch on. The tab now shows the pacemaker result beside the selected one and warns when both end the same way. The stored calibration was not refitted, the sweeps have not been rerun with it on, and the 3-D tissue tab keeps its own specification (6%, 10,000 molecules, 25% of sites). For scale, basal dopamine measured by voltammetry in mouse accumbens is 90 ± 9 nM (Atcherley et al. 2015).
+
+**Molecules per vesicle.** The spillover table used 9,800 while the pool used 3,000. The 9,800 is the nigral 14,000 scaled by 0.21/0.30 (Rice & Cragg 2008), not a striatal measurement. Striatum now uses 3,000 (cultured dopamine varicosities) and SNc 14,000. Vesicles isolated from mouse striatum hold 33,000 (Omiatek et al. 2013), so 3,000 may be low. This choice changes the spillover table and nothing else.
+
+**Uptake near a release site.** `quantal()` linearizes DAT uptake, which is valid only well below Km (0.21 µM). For one site its peaks are within 10% of the saturable solution (`quantalSaturable()`) out to 10 µm. It must not be summed over sites: at 1.7 to 2.9 µM dopamine takes 240 to 390 ms to halve, not 35 ms. The pool equations always used the saturable form.
 
 ## Quinone chemistry
 

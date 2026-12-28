@@ -7,8 +7,8 @@ export const T={
  alpha:.21,     // extracellular volume fraction (spec; Rice & Cragg 2008)
  D:310,         // apparent diffusivity D0/λ², µm²/s, λ = 1.57 (spec)
  cmol:1.6605e-3,// µM·µm³ per molecule
- q0:10000,      // molecules per full vesicle (spec; model.js uses 3000 from Rice & Cragg)
- pr:.06,        // release probability per spike and active site (spec)
+ q0:10000,      // molecules per full vesicle (spec; model.js uses 3000 from Pothos 1998)
+ pr:.06,        // release probability per spike and active site (spec). Dreyer 2010 derived 6% from a 4–20 Hz train average, so it is too low for the first pulse after rest (see K.fRest in model.js)
  rho:.104,      // varicosities per µm³ (Rice & Cragg 2008)
  active:.25,    // fraction of varicosities with an active zone (spec)
  vmax:4.5,km:.2,// DAT, µM/s and µM (spec)
