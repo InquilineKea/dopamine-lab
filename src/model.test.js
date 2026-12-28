@@ -605,3 +605,29 @@ test('optional arbor structure: off by default, lost with damage above rest, reg
  // A protected period before a synthesis pulse earns no credit against the pulse's damage.
  assert.ok(simulateSlow({iron:.5,load:10,axonLoss:1},{hours:24,schedule:'pulse'}).final.x<.9);
 });
+
+test('optional axonal transport: off by default, unstressed cell stays supplied, blockade and low production starve boutons',async()=>{
+ const {simulate,simulateSlow,T}=await import('./model.js'),q={firing:'burst',vmat:.3,load:3,duration:120,recovery:0};
+ const off=simulate(q,{frames:false}),on=simulate({...q,cargo:1}),free=simulate({...q,cargo:1,cargoHit:0},{frames:false});
+ assert.equal(off.final.sv,1);assert.equal(off.final.me,1);
+ // Machinery lasts days, so minutes of stress leave the chemistry unchanged to 1e-4 while cargo in transit already falls.
+ assert.ok(Math.abs(on.final.b/off.final.b-1)<1e-4);
+ assert.ok(on.final.me<.999&&on.final.me<on.final.mv&&free.final.me>.999);
+ const f=on.frames.at(-1);assert.ok(f.mv&&f.se&&!f.gap&&!f.b0);assert.ok(!simulate({duration:10,recovery:0}).frames[0].mv);
+ for(const k of ['mv','mm','me','sv','sm','se'])for(let i=0;i<on.geom.n;i++)assert.ok(Number.isFinite(f[k][i])&&f[k][i]>=0&&f[k][i]<1.01);
+ const rest=simulateSlow({cargo:1},{hours:24}),none=simulateSlow({},{hours:24});
+ for(const k of ['sv','sm','se'])assert.ok(Math.abs(rest.final[k]-1)<1e-3);
+ assert.ok(Math.abs(rest.final.b/none.final.b-1)<1e-3);
+ // Full blockade: each delivered pool decays with its own half-life.
+ const block=simulateSlow({cargo:1,motor:0},{hours:24});
+ for(const c of T.kinds)assert.ok(Math.abs(block.final['s'+c]-Math.pow(.5,1/T.half[c]))<2e-3);
+ assert.ok(block.final.v<rest.final.v);
+ // Halved production: fast cargo arrives within hours, the slow enzyme needs about 21 h to cross the 4 mm gap (its small early fall is cargo lost to the extra damage).
+ const early=simulateSlow({cargo:1,cargoMake:.5},{hours:6}),half=simulateSlow({cargo:1,cargoMake:.5},{hours:24});
+ assert.ok(Math.abs(early.final.mv-.5)<.01&&early.final.me>.9&&half.final.me<.7&&half.final.sv<.95&&half.final.sv>.85&&half.final.se>half.final.sv);
+ // Damage retained because repair is lowered counts as damage above the unstressed cell.
+ assert.ok(simulateSlow({cargo:1,repair:.3},{hours:24}).final.me<rest.final.me-.02);
+ // Slower motors pile cargo up instead of delivering less.
+ const slow=simulateSlow({cargo:1,motor:.5},{hours:24});
+ assert.ok(slow.final.mv>1.9&&Math.abs(slow.final.sv-1)<.01);
+});

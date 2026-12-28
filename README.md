@@ -285,6 +285,33 @@ Off by default; with both sliders at 0 every result is unchanged. Each compartme
 - **Small loss at rest with calibrated rates.** The calibrated cell is not fully at steady state when a minute run starts, so its damage rate creeps above the resting rate: at sensitivity 1 an unstressed calibrated cell loses 0.2% of its arbor in 5 min and 0.4% in 30 min (the same with the extended redox mechanisms on). The uncalibrated cell loses none.
 - **Example** (hours-to-days run, 24 h, uncalibrated): VMAT2 at 0.7× with loss sensitivity 1 leaves 82% of the arbor; with the drug at 1 as well, 106%. The drug alone gives 108.6%.
 
+## Axonal transport: supplying boutons from the soma (optional)
+
+Off by default (`cargo: 0`); with it off every result is unchanged. With it on, three cargo classes are made only in the soma, carried outward along the axon, and kept by each compartment in proportion to what is delivered:
+
+| Cargo | What it sets | Speed | Half-life of the delivered pool |
+|---|---|---|---|
+| Vesicle precursors | VMAT2 loading capacity | 3.5 µm/s (fast component, 200–400 mm/day; Lasek, Garner & Brady 1984) | 3.5 days (synaptic proteins 2–5 days in cultured cortical neurons; Cohen et al. 2013) |
+| Mitochondria | ATP supply | 0.87 µm/s (50–100 mm/day; same source) | 25.8 days (median of 412 proteins of mouse striatal synaptic mitochondria) |
+| Soluble enzymes (tyrosine hydroxylase) | Dopamine synthesis | 0.058 µm/s (slow component b, 2–8 mm/day; Scott et al. 2011) | 3.5 days, **assumed** equal to synaptic proteins |
+
+How it works. Each class has an amount in transit and a delivered amount per compartment, both stored as ratios to the unstressed steady state, so an unstressed cell stays at 1 (within 0.1% over 72 h). Cargo is advected from the soma through 4 mm of axon that the model does not draw (the reconstructions end in the midbrain) and then through the striatal arbor (upwind, backward Euler, 200 cells for the gap). The soma loads cargo at its production rate, so uniformly slower motors pile cargo up rather than deliver less. Delivery follows the cargo flux (speed × amount in transit) and the delivered pool relaxes to it with the half-life above. Motors slow when ATP falls, with half speed at 3% of resting ATP. Cargo crossing a compartment is lost at 0.001 s⁻¹ per µM damage equivalent above what the unstressed cell has accumulated by the same time. The unstressed cell is taken with default repair, so damage that stays because repair is lowered counts.
+
+Assumed, not measured: the 4 mm gap; the enzyme's half-life; the ATP level for half speed; the damage-to-cargo-loss rate (no measurement links the model's damage equivalents to transport failure; `cargoHit: 0` removes the link); that all three classes are made only in the soma (no local translation, no mitochondrial fission or biogenesis in the axon); that the soma, and the dendrite of the coarse long-run geometry, are supplied at once. There is no return transport, and delivery to an arbor node does not deplete the cargo that travels on. One ligated-nerve study measured tyrosine hydroxylase moving at about 1.9 mm/h, far faster than the slow rate used here; with that speed the enzyme would behave like the vesicle cargo.
+
+Example, 72 h run on the coarse long-run geometry, delivered machinery in boutons as a fraction of the unstressed cell (generated model outputs, not predictions):
+
+| Setting | Vesicle machinery | Mitochondria | Enzymes |
+|---|---|---|---|
+| Unstressed | 1.00 | 1.00 | 1.00 |
+| Motors stopped | 0.55 | 0.92 | 0.55 |
+| Somatic production halved | 0.78 | 0.96 | 0.82 |
+| Motor speed 0.2× | 0.99 | 0.99 | 0.62 |
+| Synthesis 5× (damage loses cargo) | 0.85 | 0.95 | 0.57 |
+| Synthesis 5×, damage link off | 1.00 | 1.00 | 1.00 |
+
+Things to know. Machinery lasts days, so a run of minutes changes the delivered amounts by less than 0.01%; only cargo in transit moves on that timescale (a few percent in a strongly stressed 5 min run). At this axon length, speed alone hardly matters for the fast cargo: 0.2× speed costs 1%, because transit (about 20 min) is short against a half-life of days; it matters for the slow enzyme, whose transit rises from about 21 h to over 4 days. In the 5× synthesis example the loss of enzyme lowers synthesis and with it damage (7.2 against 9.8 µM equivalents), a feedback that follows from the assumed link. The 3-D viewer's outward transport dots are shaded by the cargo in transit when the option is on; their speed and number stay illustrative.
+
 ## Extended redox mechanisms (exploratory)
 
 Off by default ("Extended redox mechanisms" switch); with it off the chemistry is unchanged. Code: `src/redox.js`, tab "Microchemistry & adaptation" (`src/redox.jsx`). Every rate constant in this section is an assumption unless marked measured; the sources support the direction of each link, not its size.

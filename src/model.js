@@ -6,7 +6,7 @@ import {calibration} from './calibrationFit.js';
 // Membrane model that produces the spikes: 'one' = one-compartment Kuznetsova reduction, 'multi' = 150-compartment reconstructed SNc neuron (nigra.js). 'dufour' = the same neuron with the channel set fitted to Dufour et al. 2014.
 export const isMulti=k=>k==='multi'||k==='dufour';
 const membrane=k=>isMulti(k)?o=>simulateNigra({...o,profile:true,params:k==='dufour'?NIGRA_DUFOUR:undefined}):simulateDA;
-export const defaults = {...redoxDefaults,load:1, release:1, rundown:0, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, oxBound:0, dopalAdduct:1, dopalHold:0, quinoneAdduct:1, peroxideDamage:1, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, axonLoss:0, plast:0, source:'all', duration:300, recovery:300};
+export const defaults = {...redoxDefaults,load:1, release:1, rundown:0, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, oxBound:0, dopalAdduct:1, dopalHold:0, quinoneAdduct:1, peroxideDamage:1, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, axonLoss:0, plast:0, cargo:0, motor:1, cargoMake:1, cargoHit:1, source:'all', duration:300, recovery:300};
 export const fields = {
  ...redoxFields,
  c:{label:'Cytosolic dopamine',unit:'µM',diff:206}, v:{label:'Vesicular dopamine',unit:'µM equivalent',diff:0},
@@ -174,11 +174,38 @@ export function solveTree(geom,old,source,sink,diff,dt,out,work) {
  out[0]=r[0]/d[0];for(let i=1;i<n;i++)out[i]=(r[i]+w[i]*out[parent[i]])/d[i];
 }
 const blank=(n)=>new Float64Array(n);
-export function newState(geom,p=defaults){const s={};for(const k of Object.keys(fields))s[k]=blank(geom.n);s.ez=new Float64Array([.02,.017]);s.dep=settled(train('tonic',0,p.membrane)).dep.slice();s.em=new Float64Array(2);s.v0=blank(geom.n);s.vm0=blank(geom.n);s.a0=blank(geom.n);for(let i=0;i<geom.n;i++){const a=geom.nodes[i];s.c[i]=2.65;s.v[i]=a.region==='bouton'?77:83*a.density;s.e[i]=s.ez[a.zone];}s.g.fill(2000);s.atp.fill(1);s.nad.fill(1);s.mito.fill(1);s.grad.fill(U.grad0);s.ca.fill(1);s.x=blank(geom.n).fill(1);s.r0=blank(geom.n);if(p.calibrated&&C.seed)for(let i=0;i<geom.n;i++){const r=C.seed[geom.nodes[i].region];if(r){s.c[i]=r.c;s.l[i]=r.l;s.v[i]*=r.v;}}return s;}
+export function newState(geom,p=defaults){const s={};for(const k of Object.keys(fields))s[k]=blank(geom.n);s.ez=new Float64Array([.02,.017]);s.dep=settled(train('tonic',0,p.membrane)).dep.slice();s.em=new Float64Array(2);s.v0=blank(geom.n);s.vm0=blank(geom.n);s.a0=blank(geom.n);for(let i=0;i<geom.n;i++){const a=geom.nodes[i];s.c[i]=2.65;s.v[i]=a.region==='bouton'?77:83*a.density;s.e[i]=s.ez[a.zone];}s.g.fill(2000);s.atp.fill(1);s.nad.fill(1);s.mito.fill(1);s.grad.fill(U.grad0);s.ca.fill(1);s.x=blank(geom.n).fill(1);s.r0=blank(geom.n);for(const c of T.kinds){s['s'+c]=blank(geom.n).fill(1);s['m'+c]=blank(geom.n).fill(1);}s.gap=new Float64Array(3*T.cells).fill(1);s.b0=blank(geom.n);if(p.calibrated&&C.seed)for(let i=0;i<geom.n;i++){const r=C.seed[geom.nodes[i].region];if(r){s.c[i]=r.c;s.l[i]=r.l;s.v[i]*=r.v;}}return s;}
 // Optional structural state x of the striatal arbor (1 = intact). Both rates are assumptions, not fits.
 // loss: damage formed above the resting rate, accumulated to b50 equivalents, removes 1 − 1/e of the intact structure; no measurement links the model's damage equivalents to axon loss, and real loss takes months to years.
 // growth: +10% within 24 h is the size and timing Shao et al. 2021 measured for dendritic spines of cortical pyramidal neurons after psilocybin, transferred here to dopamine boutons.
 export const X={b50:1,gain:.1,tau:12*3600};
+// Optional axonal transport (p.cargo). Three cargo classes made only in the soma and carried outward: v = vesicle precursors (set VMAT2 loading capacity),
+// m = mitochondria (set ATP supply), e = soluble enzymes (set dopamine synthesis). Speeds (µm/s): fast component 200–400 mm/day and mitochondria 50–100 mm/day
+// (Lasek, Garner & Brady 1984); slow component b 2–8 mm/day (Scott et al. 2011), used for tyrosine hydroxylase although a ligated-nerve study found it moving far faster.
+// Half-lives (days): synaptic proteins 2–5 in cultured cortical neurons (Cohen et al. 2013), also ASSUMED for the enzyme; striatal synaptic mitochondria 25.8 (mouse, median of 412 proteins).
+// ASSUMED: gap, the axon length between the traced midbrain cell and the striatal arbor that the model does not draw; arbor, the path length of an arbor node that carries none;
+// km, the ATP level (fraction of rest) at which motors run at half speed; stall, the rate at which cargo in transit is lost per µM damage equivalent in the compartment it crosses.
+// Damage counts only above what the unstressed cell has accumulated by the same time (b0, integrated from the resting formation rate r0 with the unstressed cell's turnover: default repair, so damage retained because repair is lowered does count; this cell's ATP is used, so slower repair from low ATP alone does not).
+// Each state is a ratio to the unstressed steady state, so an unstressed cell stays at 1 and no result changes.
+export const T={kinds:['v','m','e'],speed:{v:3.5,m:.87,e:.058},half:{v:3.5,m:25.8,e:3.5},gap:4000,cells:200,arbor:400,km:.03,stall:1e-3};
+function transport(geom,s,p,dt){
+ const {n,nodes,parent,zone}=geom,h=T.gap/T.cells,f=a=>Math.max(0,a)/(Math.max(0,a)+T.km)*(1+T.km);
+ T.kinds.forEach((c,ci)=>{
+  const v0=T.speed[c],k=Math.log(2)/(T.half[c]*86400),u=s['m'+c],st=s['s'+c],g=s.gap;
+  // Upwind, backward Euler, from the soma outward. a is the inflow coefficient that holds the ratio at 1 when nothing is impaired.
+  // The soma loads cargo at its production rate (a flux), so uniformly slower motors pile cargo up along the way instead of delivering less.
+  let up=p.cargoMake,rp=1;u[0]=p.cargoMake;
+  for(let j=0;j<T.cells;j++){const q=ci*T.cells+j;g[q]=(g[q]+dt*(v0/h+k)*rp*up)/(1+dt*(v0*p.motor/h+k));up=g[q];rp=p.motor;}
+  for(let i=1;i<n;i++){
+   const a=nodes[i],z=zone[i],pa=parent[i],fromGap=z===1&&zone[pa]===0;
+   if(z===0&&a.len===undefined){u[i]=u[0];continue;}
+   const len=a.len??T.arbor,r=p.motor*f(s.atp[i]),inR=fromGap?p.motor:pa===0?1:p.motor*f(s.atp[pa]),inU=fromGap?up:u[pa];
+   u[i]=(u[i]+dt*(v0/len+k)*inR*inU)/(1+dt*(v0*r/len+k+T.stall*p.cargoHit*Math.max(0,s.b[i]-s.b0[i])));
+  }
+  // Delivery follows the cargo flux (speed × amount in transit), so stopped cargo supplies nothing; the stationed machinery relaxes to it with the cargo's half-life.
+  const e=Math.exp(-k*dt);for(let i=0;i<n;i++){const x=i===0||(zone[i]===0&&nodes[i].len===undefined)?p.cargoMake:u[i]*p.motor*f(s.atp[i]);st[i]=x+(st[i]-x)*e;}
+ });
+}
 export function workspace(n){const w={d:blank(n),r:blank(n),w:blank(n),src:blank(n),sink:blank(n),out:blank(n)};for(const k of ['pf','qn','gs','gr','g0','rel','vm','ma','ox','qg','qy','qa','qp','qc','an','ag','ap','ar','al','lp','hp','hg','hc','hd','synth','eff','dat','release','leak','enzyme','gain','fe','phaseG','phaseP'])w[k]=blank(n);return w;}
 const cycleKeys=['synthesis','vmat','leak','release','dat','mao','oxidation','ecsLoss'];
 const sumsKeys=['synthesis','vmat','mao','oxidation','qGSH','qCys','qAscorbate','qAdduct','cyclization','aNQO1','aGST','aAdduct','aSequester','aldh','lAdduct','peroxiredoxin','gpx','catalase','hDamage','turnover','enzymeOx','mitoPeroxide','qNQO1','gshSynth','gshExport','gshRecycled','atpVmat','atpDat','atpCa','atpGsh','atpMaint'];
@@ -228,13 +255,13 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
  for(let i=0;i<n;i++){
   const den=nodes[i].density, target=stress(nodes[i]),at=s.atp[i],z=zone[i];
   s.e[i]=s.ez[z];w.dat[i]=(exchange&&z===1?exchange.dat:alpha[z]*uptake[z])*up[i]*(structure&&z===1&&intact>0?s.x[i]/intact:1);
-  const feed=1/(1+p.feedback*s.b[i]/10);
+  const feed=1/(1+p.feedback*s.b[i]/10)*(p.cargo?s.sv[i]:1);
   // Two-pool mode: ATP acts on loading through the proton gradient, and loading slows as the store approaches capacity (75% full at rest).
   const drive=two?s.a0[i]*s.grad[i]/U.grad0*Math.max(0,1-U.fill0*s.v[i]/(s.v0[i]||1))/(1-U.fill0):at;
   w.vm[i]=1.967222*kc.vmat*p.vmat*den*drive*feed/(3+s.c[i])/(p.extended?1+s.synOlig[i]/20:1);
   w.ma[i]=.0027778*kc.mao*p.mao;
   w.ox[i]=.001*kc.ox*p.oxidation*w.fe[i];
-  w.synth[i]=.0075833*den*(1+(p.load-1)*target)*1.53/(1+s.c[i]/5);
+  w.synth[i]=.0075833*den*(1+(p.load-1)*target)*1.53/(1+s.c[i]/5)*(p.cargo?s.se[i]:1);
   src[i]=w.synth[i]+w.leak[i]+w.dat[i];sink[i]=w.vm[i]+w.ma[i]+w.ox[i];
   cyc('leak',w.leak[i],i);cyc('release',w.rel[i],i);cyc('dat',w.dat[i],i);cyc('ecsLoss',exchange&&z===1?0:alpha[z]*K.kNs*s.ez[z],i);cyc('synthesis',w.synth[i],i);
  }
@@ -286,10 +313,10 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
   s.bq[i]=(s.bq[i]+dt*(w.qp[i]+w.ap[i]))/(1+dt*turn);
   s.bl[i]=(s.bl[i]+dt*w.lp[i])/(1+dt*turn);
   s.bh[i]=(s.bh[i]+dt*w.hd[i])/(1+dt*turn);
-  s.b[i]=s.bq[i]+s.bl[i]+s.bh[i];add('turnover',turn*s.b[i],i);
+  s.b[i]=s.bq[i]+s.bl[i]+s.bh[i];add('turnover',turn*s.b[i],i);if(p.cargo)s.b0[i]=(s.b0[i]+dt*s.r0[i])/(1+dt*Math.log(2)/(6*3600)*s.atp[i]);
   // Structure: lost in proportion to damage formed faster than at rest (r0, so an unstressed cell keeps its arbor; a period below the resting rate earns no credit against later damage), regrown towards 1 + gain by the plasticity drug. Exact exponential updates.
   if(structure&&zone[i]===1){const k=p.plast/X.tau,goal=1+X.gain;s.x[i]*=Math.exp(-p.axonLoss*dt*Math.max(0,w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i]-s.r0[i])/X.b50);if(k>0&&s.x[i]<goal)s.x[i]=goal-(goal-s.x[i])*Math.exp(-k*dt);}
-  const kk=cp?sec[i]:-1,mt=p.extended?s.mito[i]:1,supply=.02*p.energy*mt+(kk>=0?U.headroom*p.energy*mt*rest.profile.atp[kk]/U.atpPool:0);
+  const kk=cp?sec[i]:-1,mt=(p.extended?s.mito[i]:1)*(p.cargo?s.sm[i]:1),supply=.02*p.energy*mt+(kk>=0?U.headroom*p.energy*mt*rest.profile.atp[kk]/U.atpPool:0);
   let demand=.0002*(w.vm[i]+w.synth[i]),recycle=w.hg[i];
   if(led){
    // Thiols: conjugation removes glutathione for good; peroxide only oxidizes it to GSSG, which NADPH reduces back; only de novo synthesis replaces what is lost.
@@ -312,9 +339,10 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
  // The implicit step consumed sink × new GSH: book exactly that amount as disulfide and as exported conjugate.
  if(led)for(let i=0;i<n;i++){const f=s.g[i]/Math.max(w.g0[i],1e-12),x=(w.qg[i]+w.ag[i])*f;s.gssg[i]+=dt*w.hg[i]*f;s.gsx[i]+=dt*x;add('gshExport',x,i);}
  if(p.extended)for(let i=0;i<n;i++)slowStep(s,i,p,dt);
+ if(p.cargo)transport(geom,s,p,dt);
 }
 function mean(geom,s,key,region=null){let a=0,b=0;for(let i=0;i<geom.n;i++)if(!region||geom.nodes[i].region===region){a+=s[key][i]*geom.volume[i];b+=geom.volume[i];}return b?a/b:0;}
-export function metrics(geom,s,t){const m={t};for(const k of Object.keys(fields))m[k]=mean(geom,s,k,'bouton');m.esnc=s.ez[0];if(s.em[1]){m.e=s.em[0]/s.em[1];s.em.fill(0);}m.d1=m.e/(m.e+K.d1);m.d2=m.e/(m.e+K.d2);m.whole=mean(geom,s,'b');m.soma=mean(geom,s,'b','soma');m.axon=mean(geom,s,'b','axon');m.dendrite=mean(geom,s,'b','dendrite');m.x=mean(geom,s,'x','bouton');return m;}
+export function metrics(geom,s,t){const m={t};for(const k of Object.keys(fields))m[k]=mean(geom,s,k,'bouton');m.esnc=s.ez[0];if(s.em[1]){m.e=s.em[0]/s.em[1];s.em.fill(0);}m.d1=m.e/(m.e+K.d1);m.d2=m.e/(m.e+K.d2);m.whole=mean(geom,s,'b');m.soma=mean(geom,s,'b','soma');m.axon=mean(geom,s,'b','axon');m.dendrite=mean(geom,s,'b','dendrite');m.x=mean(geom,s,'x','bouton');for(const c of T.kinds){m['s'+c]=mean(geom,s,'s'+c,'bouton');m['m'+c]=mean(geom,s,'m'+c,'bouton');}return m;}
 const initialCache=new Map();
 export const clearInitial=()=>initialCache.clear();
 // Pre-equilibration uses the one-pool store. With the unified cell or two-pool vesicles it runs with the chosen membrane model, so the run starts at rest.
@@ -327,7 +355,7 @@ export function initialState(geom,dt=.25,p=defaults){
   // Resting damage rate for the optional structure: averaged over the last 120 s, because it varies within the firing cycle.
   let m=0;for(let t=-600;t<0;t+=dt){step(geom,s,q,dt,t,w);if(t>=-120){m++;for(let i=0;i<geom.n;i++)s.r0[i]+=w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i];}}
   // Reference store and loading flux of each node, used to normalize the two-pool model.
-  s.v0.set(s.v);for(let i=0;i<geom.n;i++){s.vr[i]=U.ready*s.v[i];s.a0[i]=s.atp[i];s.vm0[i]=1.967222*cal(q).vmat*geom.nodes[i].density*s.atp[i]/(3+s.c[i])*s.c[i];s.r0[i]/=m;}for(const k of ['bq','bl','bh','b','em','gsx'])s[k].fill(0);initialCache.set(key,s);}
+  s.v0.set(s.v);for(let i=0;i<geom.n;i++){s.vr[i]=U.ready*s.v[i];s.a0[i]=s.atp[i];s.vm0[i]=1.967222*cal(q).vmat*geom.nodes[i].density*s.atp[i]/(3+s.c[i])*s.c[i];s.r0[i]/=m;}for(const k of ['bq','bl','bh','b','em','gsx','b0'])s[k].fill(0);initialCache.set(key,s);}
  return Object.fromEntries(Object.entries(initialCache.get(key)).map(([k,v])=>[k,v.slice()]));
 }
 export function simulate(params={},options={}){
@@ -341,7 +369,7 @@ export function simulate(params={},options={}){
  for(let j=0;j<=steps;j++){
   // Bouton means at the exact end of the challenge, taken without resetting the extracellular interval mean.
   if(j===jEnd){const em=s.em.slice();challengeEnd=metrics(geom,s,j*dt);s.em.set(em);}
-  if(j%every===0||j===steps){series.push(metrics(geom,s,j*dt));if(options.frames!==false)frames.push(Object.fromEntries(Object.entries(s).filter(([k])=>!['ez','em','dep','v0','vm0','a0','r0'].includes(k)).map(([k,v])=>[k,Float32Array.from(v)])));}
+  if(j%every===0||j===steps){series.push(metrics(geom,s,j*dt));if(options.frames!==false)frames.push(Object.fromEntries(Object.entries(s).filter(([k])=>!['ez','em','dep','v0','vm0','a0','r0','gap','b0'].includes(k)&&(p.cargo||!/^[sm][vme]$/.test(k))).map(([k,v])=>[k,Float32Array.from(v)])));}
   if(j<steps)step(geom,s,p,dt,j*dt,w,flux);
  }
  const tr=train(p.firing,p.drive,p.membrane),base=train('tonic',0,p.membrane);
@@ -393,7 +421,7 @@ export function simulateSlow(params={},cfg={},options={}){
  const schedule=cfg.schedule||'constant',baseLoad=p.load;
  if(!['constant','pulse','precondition'].includes(schedule))throw Error('Unknown slow-run schedule');
  // Structure: over hours the unstressed cell's own damage rate drifts, so loss is counted against the unstressed run of the same model at the same time, not against the starting rate.
- let ref=null;if((p.axonLoss>0||p.plast>0)&&!options.reference){const q={};for(const k of ['calibrated','oxBound','ledger','vesicle','membrane','rundown','ph'])q[k]=p[k];ref=simulateSlow(q,{hours},{dt,reference:1}).rates;}
+ let ref=null;if((p.axonLoss>0||p.plast>0||p.cargo)&&!options.reference){const q={};for(const k of ['calibrated','oxBound','ledger','vesicle','membrane','rundown','ph'])q[k]=p[k];ref=simulateSlow(q,{hours},{dt,reference:1}).rates;}
  const rates=options.reference?[]:null;let stepNo=0;
  const every=Math.max(dt,total/240);let next=0;
  for(let t=0;t<=total;){
