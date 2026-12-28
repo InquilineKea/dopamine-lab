@@ -695,3 +695,20 @@ test('optional plasticity-drug pharmacology: off by default, published occupancy
  // samples are hours apart in weeks runs; each reports the highest level since the previous one, so every weekly peak is shown
  assert.equal(weekly.series.filter((m,i,a)=>i>0&&i<a.length-1&&m.occ>.6&&m.occ>=a[i-1].occ&&m.occ>a[i+1].occ).length,4);
 });
+
+test('optional dendrites and firing: off by default, shorter dendrites raise the response to burst input, dendrites follow the structure laws only when asked',async()=>{
+ const {simulateSlow,defaults,train,dendScale}=await import('./model.js');
+ assert.equal(defaults.dendrite,1);assert.equal(defaults.dendFollow,0);
+ // the one-compartment membrane has no dendrites
+ assert.equal(train('burst',0,'one',.5),train('burst',0,'one'));assert.equal(dendScale(null,null,{membrane:'one',dendrite:.5}),1);
+ assert.equal(train('burst',0,'multi',1),train('burst',0,'multi'));
+ const full=train('burst',0,'multi'),half=train('burst',0,'multi',.5);
+ assert.ok(half.rate>full.rate*1.05&&half.rate<full.rate*1.3);
+ // per unit of remaining volume the Na⁺ pumping cost is lower without the dendritic entry
+ assert.ok(half.atp<full.atp);
+ assert.equal(dendScale(null,null,{membrane:'multi',dendrite:.04}),.3);assert.equal(dendScale(null,null,{membrane:'multi',dendrite:.74}),.7);
+ const q={load:3,degen:1},off=simulateSlow(q,{hours:672}),on=simulateSlow({...q,dendFollow:1},{hours:672});
+ assert.equal(off.final.xd,1);assert.ok(on.final.xd<.75&&on.final.xd>.5);
+ // with the one-compartment membrane nothing else changes
+ assert.equal(on.final.x,off.final.x);assert.equal(on.final.b,off.final.b);assert.equal(on.final.dend,undefined);
+});
