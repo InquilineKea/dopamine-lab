@@ -312,6 +312,33 @@ Example, 72 h run on the coarse long-run geometry, delivered machinery in bouton
 
 Things to know. Machinery lasts days, so a run of minutes changes the delivered amounts by less than 0.01%; only cargo in transit moves on that timescale (a few percent in a strongly stressed 5 min run). At this axon length, speed alone hardly matters for the fast cargo: 0.2× speed costs 1%, because transit (about 20 min) is short against a half-life of days; it matters for the slow enzyme, whose transit rises from about 21 h to over 4 days. In the 5× synthesis example the loss of enzyme lowers synthesis and with it damage (7.2 against 9.8 µM equivalents), a feedback that follows from the assumed link. The 3-D viewer's outward transport dots are shaded by the cargo in transit when the option is on; their speed and number stay illustrative.
 
+## Full-size striatal arbor and spike conduction cost (optional)
+
+Two switches, both off by default; with both off every result is unchanged.
+
+**`arbor: 1`** replaces the 400 µm sample arbor (66 boutons) with 467,000 µm of axon, the mean total axon length of eight rat nigrostriatal neurons (Matsuda et al. 2009; range 138,000–780,000 µm). Assumed: a symmetric binary tree of 12 branch orders (4,095 segments of 114 µm, 1.4 mm from the first branch to a tip), the sample arbor's shaft radius (0.15 µm) and bouton spacing (one 2 µm bouton every 6 µm, so 77,833 boutons; Bolam & Pissadaki 2012 estimate 102,165–245,103 synapses per neuron). Because all branches of one order are identical in a symmetric tree, each order is solved as one shaft compartment and one bouton compartment that stand for 2^(order−1) branches; this is exact for the symmetric tree apart from mixing along the 114 µm of one segment. Real arbors are not symmetric, so differences between branches of the same order are not represented. The 3-D viewer draws one path from trunk to tip, not the 4,095 branches.
+
+**`axonCost: 1`** charges each arbor compartment, per spike, the ATP that pumps out the least Na⁺ able to depolarise its membrane: C·ΔV with 1 µF/cm² and 100 mV, 1 ATP per 3 Na⁺ (the accounting of Attwell & Laughlin 2001). That is 46 µM ATP per spike in the shaft and 17 µM in a bouton, of the compartment's own volume. Supply is raised by 4 × the pacemaking cost, the assumed headroom the multi-compartment membrane already uses. Real unmyelinated axons use more than this minimum (Na⁺ and K⁺ currents overlap), and Ca²⁺ entry at boutons is priced separately by the ledger.
+
+What the model says about the "large arbor is an energy burden" idea (generated outputs, not measurements):
+
+| Quantity | 400 µm sample | Full-size arbor |
+|---|---|---|
+| Axon length, boutons | 0.4 mm, 66 | 467 mm, 77,833 |
+| Least Na⁺ pumping cost of one spike over the arbor | 2.0 amol ATP | 2,365 amol ATP |
+| The same when pacemaking at 2.16 Hz | 4.4 amol/s | 5,100 amol/s |
+| Machinery the soma must supply (bouton volume) | 1× | 1,168× |
+| Soma to the average bouton; enzyme decaying on the way | 4.1 mm; 15% | 5.3 mm; 19% |
+
+For comparison, the cell body's membrane model costs 148 (fitted channels) to about 1,200 (default channels) amol ATP/s when pacemaking (see the ion-pumping section), so even the least conduction cost of the full arbor is 4 to 34 times the cell body's.
+
+- **A bouton's own balance does not depend on arbor size.** The conduction cost per membrane area is fixed, so ATP in a bouton is the same in the sample and the full arbor (bouton means agree within 0.5% in a stressed 2 min run). The burden appears in whole-cell totals. The power-law rise of cost with arbor size that Pissadaki & Bolam 2013 computed from a membrane model is not reproduced, because no spike propagation is solved in the arbor.
+- **With conduction cost on,** arbor ATP settles at 0.79 when pacemaking instead of 0.96 (72 h run), stored dopamine is 19% lower and damage 21% higher. Lowering energy supply to 0.7× takes ATP to 0.73 with the cost on, against 0.95 with it off.
+- **With transport on, a longer arbor loses more supply to damage on the way.** 72 h at 3× synthesis: delivered vesicle machinery averages 0.79 in the full arbor against 0.91 in the sample; it is 0.98 in branch order 1 and 0.78 in order 12. The enzyme falls to 0.56 in both, because it is lost mostly in the 4 mm before the arbor.
+- **Speed still hardly matters for fast cargo:** at 0.2× motor speed delivered vesicle machinery is 0.99.
+
+Limits: the hours-to-days run uses a 1,000 µm³ soma and a 5,000 µm³ dendrite with the arbor; the somatic capacity to make 1,168× the machinery is not modelled (use "Somatic production" to lower it); the 1.4 mm path follows from the assumed tree; one level per order means half of all boutons share one compartment.
+
 ## Extended redox mechanisms (exploratory)
 
 Off by default ("Extended redox mechanisms" switch); with it off the chemistry is unchanged. Code: `src/redox.js`, tab "Microchemistry & adaptation" (`src/redox.jsx`). Every rate constant in this section is an assumption unless marked measured; the sources support the direction of each link, not its size.
