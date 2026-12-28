@@ -183,7 +183,8 @@ export function newState(geom,p=defaults){const s={};for(const k of Object.keys(
 export const X={b50:1,gain:.1,tau:12*3600};
 // Dendritic length the 150-compartment membrane model is run with, as a fraction of the reconstruction: the set value, times the dendrites' own structure
 // when they follow the loss and growth laws. Rounded to tenths because each value needs its own membrane run; limited to 0.3 to 1.2. The one-compartment membrane has no dendrites.
-export function dendScale(geom,s,p){if(!isMulti(p.membrane))return 1;const f=p.dendrite*(p.dendFollow&&s?mean(geom,s,'x','dendrite')||1:1);return Math.round(10*Math.min(1.2,Math.max(.3,f)))/10;}
+const dendMean=(geom,s)=>geom.nodes.some(a=>a.region==='dendrite')?mean(geom,s,'x','dendrite'):1;
+export function dendScale(geom,s,p){if(!isMulti(p.membrane))return 1;const f=p.dendrite*(p.dendFollow&&s?dendMean(geom,s):1);return Math.round(10*Math.min(1.2,Math.max(.3,f)))/10;}
 // Optional slow degeneration (weeks to months; off by default). All three time constants are assumed, set from rodent time courses and not fitted to this model's damage units:
 // loss: with damage forming at twice the resting rate, intact arbor is lost with this time constant (days). Striatal dopamine axons are dystrophic about 4 weeks after AAV-A53T alpha-synuclein and striatal dopamine is reduced by 24 weeks (Chung et al. 2009).
 // sprout: surviving arbor regrows towards 1 with this time constant (days). After a partial nigral lesion terminal density is lowest at 4 weeks and near normal by 16 weeks (Stanic et al. 2003).
@@ -363,7 +364,7 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
  if(p.cargo)transport(geom,s,p,dt);
 }
 function mean(geom,s,key,region=null){let a=0,b=0;for(let i=0;i<geom.n;i++)if(!region||geom.nodes[i].region===region){a+=s[key][i]*geom.volume[i];b+=geom.volume[i];}return b?a/b:0;}
-export function metrics(geom,s,t){const m={t};for(const k of Object.keys(fields))m[k]=mean(geom,s,k,'bouton');m.esnc=s.ez[0];if(s.em[1]){m.e=s.em[0]/s.em[1];s.em.fill(0);}m.d1=m.e/(m.e+K.d1);m.d2=m.e/(m.e+K.d2);m.whole=mean(geom,s,'b');m.soma=mean(geom,s,'b','soma');m.axon=mean(geom,s,'b','axon');m.dendrite=mean(geom,s,'b','dendrite');m.x=mean(geom,s,'x','bouton');m.xd=mean(geom,s,'x','dendrite')||1;for(const c of T.kinds){m['s'+c]=mean(geom,s,'s'+c,'bouton');m['m'+c]=mean(geom,s,'m'+c,'bouton');}return m;}
+export function metrics(geom,s,t){const m={t};for(const k of Object.keys(fields))m[k]=mean(geom,s,k,'bouton');m.esnc=s.ez[0];if(s.em[1]){m.e=s.em[0]/s.em[1];s.em.fill(0);}m.d1=m.e/(m.e+K.d1);m.d2=m.e/(m.e+K.d2);m.whole=mean(geom,s,'b');m.soma=mean(geom,s,'b','soma');m.axon=mean(geom,s,'b','axon');m.dendrite=mean(geom,s,'b','dendrite');m.x=mean(geom,s,'x','bouton');m.xd=dendMean(geom,s);for(const c of T.kinds){m['s'+c]=mean(geom,s,'s'+c,'bouton');m['m'+c]=mean(geom,s,'m'+c,'bouton');}return m;}
 // Whole-arbor totals that the per-volume chemistry cannot show. length µm, boutons, volume µm³; spikeAmol: least ATP to pump out the Na⁺ of one spike over the whole arbor (amol);
 // make: machinery the soma must supply relative to the 400 µm sample arbor (bouton volume ratio); transit: seconds from soma to the mean bouton and the share of each cargo that decays on the way.
 export function arborBurden(geom){
@@ -399,14 +400,14 @@ export function simulate(params={},options={}){
  for(let i=0;i<geom.n;i++)s.g[i]*=p.gsh;
  if(p.extended)initRedox(s,p,geom);
  const flux={...Object.fromEntries(sumsKeys.map(k=>[k,0])),cycle:Object.fromEntries(cycleKeys.map(k=>[k,0]))},series=[],frames=[],total=p.duration+p.recovery;
- const every=Math.max(1,Math.round(total/100/dt)),steps=Math.round(total/dt),jEnd=Math.round(p.duration/dt);let challengeEnd=null;
+ const every=Math.max(1,Math.round(total/100/dt)),steps=Math.round(total/dt),jEnd=Math.round(p.duration/dt);let challengeEnd=null,dnEnd;
  for(let j=0;j<=steps;j++){
   // Bouton means at the exact end of the challenge, taken without resetting the extracellular interval mean.
-  if(j===jEnd){const em=s.em.slice();challengeEnd=metrics(geom,s,j*dt);s.em.set(em);}
+  if(j===jEnd){dnEnd=dendScale(geom,s,p);const em=s.em.slice();challengeEnd=metrics(geom,s,j*dt);s.em.set(em);}
   if(j%every===0||j===steps){series.push(metrics(geom,s,j*dt));if(options.frames!==false)frames.push(Object.fromEntries(Object.entries(s).filter(([k])=>!['ez','em','dep','v0','vm0','a0','r0','gap','b0'].includes(k)&&(p.cargo||!/^[sm][vme]$/.test(k))).map(([k,v])=>[k,Float32Array.from(v)])));}
   if(j<steps)step(geom,s,p,dt,j*dt,w,flux);
  }
- const dn=dendScale(geom,s,p),tr=train(p.firing,p.drive,p.membrane,dn),base=train('tonic',0,p.membrane);
+ const dn=dnEnd??dendScale(geom,s,p),tr=train(p.firing,p.drive,p.membrane,dn),base=train('tonic',0,p.membrane);
  return {params:p,series,frames,flux,challengeEnd,levels:arborLevels(geom,s),burden:arborBurden(geom),...(options.state?{state:s}:{}),final:series.at(-1),geom,dt,firing:{rate:tr.rate,atp:tr.atp,tonic:base.rate,dend:dn,start:train(p.firing,p.drive,p.membrane,dendScale(geom,null,p)).rate}};
 }
 export function reach(p=defaults){const g=p.gsh,D=K.Dfree*K.cyto*p.diffusion,Dh=fields.h.diff*p.diffusion*p.hDiff;return [{name:'Dopamine-o-quinone',D,k:Object.values(quinoneSinks(p,2000*g)).reduce((a,b)=>a+b,0)+(p.ledger?p.nqoQ*quinoneRates(p.ph).gsh*2000*p.nqo:0)},{name:'Aminochrome',D,k:.2*p.nqo+.05*p.gst*g+.02*p.adduction+.001},{name:'DOPAL',D,k:.4*cal(p).aldh*p.aldh+.001*p.adduction},{name:'Hydrogen peroxide',D:Dh,k:1.5*p.prx+.4*p.gpx*g+.1*p.cat+.001*p.iron*p.adduction}].map(x=>({...x,L:Math.sqrt(x.D/x.k),tau:1/x.k}));}
