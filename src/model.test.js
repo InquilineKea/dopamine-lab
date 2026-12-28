@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readout,signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
 import {spines} from './spines.js';
 import {simulateNigra,nigraGeometry,NIGRA_DUFOUR} from './nigra.js';
-import {settled,weightedSpikes,slicePulse,restedEstimates,siteVesicles,STP,quantalSaturable,quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step,simulateSlow,L,C} from './model.js';
+import {D2,d2Occ,d2Gain,d2State,d2Step,settled,weightedSpikes,slicePulse,restedEstimates,siteVesicles,STP,quantalSaturable,quinoneRates,quinoneSinks,Q,spikesBetween,geometry,solveTree,workspace,simulate,defaults,reach,fields,K,quantal,train,spikeWindow,MEZA,U,initialState,step,simulateSlow,L,C} from './model.js';
 import {simulateDA,simulateMSN} from './electro.js';
 import {targets,observe,kAutox,nmFlux} from './calibration.js';
 import {calibration} from './calibrationFit.js';
@@ -604,4 +604,34 @@ test('optional arbor structure: off by default, lost with damage above rest, reg
  assert.ok(Math.abs(calm.final.x-1)<1e-6);assert.ok(hurt.final.x<.95&&both.final.x>hurt.final.x);
  // A protected period before a synthesis pulse earns no credit against the pulse's damage.
  assert.ok(simulateSlow({iron:.5,load:10,axonLoss:1},{hours:24,schedule:'pulse'}).final.x<.9);
+});
+
+test('D2 autoreceptor brake: off by default, none without dopamine, delayed after a brief rise, never negative',()=>{
+ assert.equal(defaults.d2,0);assert.equal(d2Gain(d2Occ(0)),1);assert.ok(d2Gain(1)>0&&d2Gain(1)<=1-D2.imax+1e-12);
+ // A 20 ms dopamine rise: the brake is largest 150 to 300 ms later and mostly gone by 800 ms.
+ const st=d2State(0),dt=1e-3;let best=0,tb=0,late=0;for(let j=0;j<1000;j++){const a=d2Step(st,j<20?.1:0,dt);if(a>best){best=a;tb=j*dt;}if(j===800)late=a;}
+ assert.ok(tb>=.15&&tb<=.3,`peak at ${tb}`);assert.ok(late<.1*best);
+ // Slice train: the first pulse is not braked, later ones are, and no pulse releases a negative amount.
+ const off=slicePulse({n:5}),on=slicePulse({n:5,d2:1});assert.equal(on.rises[0],off.rises[0]);
+ for(let k=1;k<5;k++)assert.ok(on.rises[k]>0&&on.rises[k]<off.rises[k]);assert.ok(on.rows.every(r=>r.e>=0&&r.brake>=0&&r.brake<1));
+ // Steady dopamine: the two delays settle at the occupancy.
+ const coarse=d2State(0),fine=d2State(0);d2Step(coarse,.06,.25);for(let j=0;j<250;j++)d2Step(fine,.06,1e-3);assert.ok(Math.abs(coarse[1]-fine[1])<1e-9&&Math.abs(coarse[1]-.248)<.001);
+ const s2=d2State(0);for(let j=0;j<5000;j++)d2Step(s2,.06,dt);assert.ok(Math.abs(s2[1]-.5)<1e-6);
+});
+test('Nicotinic block removes the acetylcholine share of an electrical pulse and nothing else',()=>{
+ const full=slicePulse(),blocked=slicePulse({nicotinic:0});assert.ok(relative(blocked.rises[0],(1-K.achShare)*full.rises[0])<1e-12);assert.equal(K.achShare,.8);
+});
+test('D2 brake in the cell model: needs run-down, leaves the default untouched, lowers striatal dopamine, keeps every field finite and nonnegative',()=>{
+ const base=simulate({},{frames:false,state:true}),ignored=simulate({d2:1},{frames:false,state:true});assert.deepEqual(ignored.series.map(r=>r.e),base.series.map(r=>r.e));
+ const rd=simulate({rundown:1},{frames:false,state:true}),on=simulate({rundown:1,d2:1},{frames:false,state:true}),last=r=>r.series[r.series.length-1];
+ assert.ok(last(on).e<last(rd).e&&last(on).e>.8*last(rd).e,`${last(on).e} against ${last(rd).e}`);
+ for(const k of Object.keys(fields))assert.ok(on.state[k].every(x=>x>=-1e-12&&Number.isFinite(x)),k);
+});
+
+test('P187S corner cases with rested release, run-down and the D2 brake: mutant ratios match the stored sweeps',async()=>{
+ const {readFileSync}=await import('node:fs'),J=f=>JSON.parse(readFileSync(new URL(f,import.meta.url))),chk=J('./p187s-rested-check.json'),stored=[J('./p187s.json'),J('./p187s-cal.json')];
+ assert.equal(chk.runs.length,32);let worst=0;
+ for(const m of chk.runs.filter(r=>r.f===.02)){const pick=(runs,f)=>runs.find(r=>!r.slow&&r.f===f&&r.q===m.q&&r.combo.join()===m.combo.join()&&(r.extra?r.cal===m.cal&&!!r.extra.d2===!!m.extra.d2:true));
+  for(const region of ['all','bouton']){const ratio=runs=>pick(runs,.02).final[region].b/pick(runs,1).final[region].b;worst=Math.max(worst,Math.abs(ratio(chk.runs)-ratio(stored[m.cal].runs)));}}
+ console.log('# Largest change in mutant ÷ wild-type total damage with rested release:',worst);assert.ok(worst<.001);
 });
