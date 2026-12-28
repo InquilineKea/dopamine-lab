@@ -296,7 +296,13 @@ test('3-D tissue: hybrid near field matches free diffusion, conserves mass, and 
  assert.ok(one.p50>.5*one.c0&&one.p50<2*one.c0&&lo.c0>one.c0&&one.c0>hi.c0&&screening(.5)>screening(2)&&Math.abs(screening()-3.712)<.01);
  assert.ok(one.p995>3*one.p50&&radius(T.kd1)>1&&radius(T.kd1)<2&&radius(T.kd2)>radius(T.kd1));
  assert.deepEqual(trial({}).probes,one.probes);
+ // Neighbours on the target's dendrite sit at multiples of the measured spacing from the 0.5 µm target, and adding or moving them leaves every other probe unchanged.
+ {const {spacings,neighbours,tissueDefaults}=await import('./tissue.js'),{spineDensity}=await import('./spines.js'),wide=trial({spacing:3.12}),nb=r=>r.probes.filter(q=>q.kind==='NB');
+  assert.ok(Math.abs(tissueDefaults.spacing-1/spineDensity.microns.perUm)<.005&&spacings.length===4&&spacings.every(o=>Math.abs(o.um*o.perUm-1)<.01)&&spineDensity.h01.uncut<spineDensity.h01.lo&&spineDensity.h01.lo<spineDensity.h01.perUm);
+  assert.deepEqual(wide.probes.slice(0,6),one.probes.slice(0,6));assert.equal(nb(one).length,neighbours.length);
+  for(const [r,s] of [[one,tissueDefaults.spacing],[wide,3.12]])nb(r).forEach(q=>assert.ok(q.site>=q.r*s-.5-1e-9&&q.site<=q.r*s+.5+1e-9));}
  const e=experiment({trials:4});
+ assert.ok(Number.isFinite(e.SNB)&&e.dwNB.length===3&&e.siteNB[0]<e.siteNB[1]&&e.siteNB[1]<e.siteNB[2]&&e.S===experiment({trials:4,spacing:3.12}).S);
  assert.ok(Number.isFinite(e.S)&&e.da>0&&Math.abs(e.atp/e.da-(.8+2/3))<1e-12&&e.hitFraction>=0&&e.info>=0&&e.info<=1);
  assert.ok(information([1,2,3,4],[5,6,7,8])>.5&&information([1,5,2,6],[1,5,2,6])===0&&information([0,0,0],[0,0,0])===0);
  // A burst later than the default window is still simulated; with no tonic firing the pre-burst level is zero and hits equal releases.
