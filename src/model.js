@@ -455,17 +455,17 @@ export function simulateSlow(params={},cfg={},options={}){
  if(hours>72&&schedule!=='constant')throw Error('Runs of weeks use constant synthesis: their samples are hours apart and would miss a one-hour pulse');
  // Structure: over hours the unstressed cell's own damage rate drifts, so loss is counted against the unstressed run of the same model at the same time, not against the starting rate.
  let ref=null;if((p.axonLoss>0||p.plast>0||p.degen>0||p.cargo)&&!options.reference){const q={};for(const k of ['calibrated','oxBound','ledger','vesicle','membrane','rundown','ph','arbor','axonCost'])q[k]=p[k];ref=simulateSlow(q,{hours:Math.min(hours,72)},{dt,reference:1}).rates;}
- const rates=options.reference?[]:null;let stepNo=0,alive=1;
+ const rates=options.reference?[]:null;let stepNo=0,alive=1,top=0;// top: highest drug level since the last sample, so that widely spaced samples do not miss a peak
  const every=Math.max(dt,total/240);let next=0;
  for(let t=0;t<=total;){
-  if(t>=next-1e-8||t===total){const m=metrics(geom,s,t);m.hour=t/3600;m.day=t/86400;m.alive=alive;if(p.drugPeak>0){m.drug=drugLevel(t,p.drugPeak,p.drugEvery);m.occ=occupancy(m.drug);m.growSig=s.rx?s.rx[2]:0;}m.pigmentSoma=s.pigment[0];m.ironSoma=s.freeFe[0];series.push(m);next+=every;}
+  if(t>=next-1e-8||t===total){const m=metrics(geom,s,t);m.hour=t/3600;m.day=t/86400;m.alive=alive;if(p.drugPeak>0){m.drug=Math.max(top,drugLevel(t,p.drugPeak,p.drugEvery));m.occ=occupancy(m.drug);m.growSig=s.rx?s.rx[2]:0;top=0;}m.pigmentSoma=s.pigment[0];m.ironSoma=s.freeFe[0];series.push(m);next+=every;}
   if(t===total)break;
   // Only synthesis is pulsed: all other controls persist. Conditioning is 2× during hour 0–1;
   // the same test pulse (6–7 h) is present with or without conditioning.
   const h=t/3600;
   const load=schedule==='constant'?baseLoad:h>=6&&h<7?baseLoad:schedule==='precondition'&&h<1?2:1;
   const end=schedule==='constant'?total:Math.min(...[3600,21600,25200,total].filter(x=>x>t+1e-8));
-  const stepDt=Math.min(dt,total-t,end-t);if(ref)s.r0.set(ref[Math.min(stepNo,ref.length-1)]);step(geom,s,{...p,load},stepDt,t,w,null,true);if(rates)rates.push(Float64Array.from(s.r0,(_,i)=>w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i]));if(p.degen>0)alive*=Math.exp(-p.degen*stepDt/(D.die*86400)*Math.max(0,1-mean(geom,s,'x','bouton')));stepNo++;t=Math.min(total,t+stepDt);
+  const stepDt=Math.min(dt,total-t,end-t);if(ref)s.r0.set(ref[Math.min(stepNo,ref.length-1)]);step(geom,s,{...p,load},stepDt,t,w,null,true);if(rates)rates.push(Float64Array.from(s.r0,(_,i)=>w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i]));if(s.rx)top=Math.max(top,s.rx[0]);if(p.degen>0)alive*=Math.exp(-p.degen*stepDt/(D.die*86400)*Math.max(0,1-mean(geom,s,'x','bouton')));stepNo++;t=Math.min(total,t+stepDt);
  }
  return {params:p,levels:arborLevels(geom,s),burden:arborBurden(geom),firing:{tonic:train('tonic',0,p.membrane).rate},cfg:{hours,schedule},...(rates?{rates}:{}),series,final:series.at(-1),dt,method:(geom.full?'Soma, dendrite and 12 branch orders of the full-size arbor':'Three regional volumes')+'; mean firing; '+(p.calibrated?'VMAT2, MAO, ALDH and autoxidation rates calibrated, damage rates uncalibrated':'uncalibrated kinetics')};
 }

@@ -692,4 +692,6 @@ test('optional plasticity-drug pharmacology: off by default, published occupancy
  const noMtor=simulateSlow({drugPeak:15,mtor:0},{hours:72});assert.equal(noMtor.final.x,1);assert.ok(noMtor.final.growSig>.3);
  const month=simulateSlow({drugPeak:15},{hours:672}),weekly=simulateSlow({drugPeak:15,drugEvery:7},{hours:672});
  assert.ok(month.final.x>1.05&&month.final.x<1.09&&weekly.final.x>month.final.x);
+ // samples are hours apart in weeks runs; each reports the highest level since the previous one, so every weekly peak is shown
+ assert.equal(weekly.series.filter((m,i,a)=>i>0&&i<a.length-1&&m.occ>.6&&m.occ>=a[i-1].occ&&m.occ>a[i+1].occ).length,4);
 });
