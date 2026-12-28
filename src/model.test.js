@@ -673,3 +673,23 @@ test('optional slow degeneration: off by default, unstressed cell keeps its arbo
  assert.ok(D.loss>0&&D.sprout>0&&D.die>0);
  assert.throws(()=>simulateSlow({},{hours:100}));assert.throws(()=>simulateSlow({},{hours:672,schedule:'pulse'}));
 });
+
+test('optional plasticity-drug pharmacology: off by default, published occupancy curve, growth needs TrkB and mTOR, lasts after the drug is gone and fades',async()=>{
+ const {simulateSlow,defaults,drugLevel,occupancy,P}=await import('./model.js');
+ assert.equal(defaults.drugPeak,0);
+ let peak=0,when=0;for(let h=0;h<12;h+=.05){const c=drugLevel(h*3600,10);if(c>peak){peak=c;when=h;}}
+ assert.ok(Math.abs(peak-10)<.01&&when>1.5&&when<2.5);
+ assert.ok(Math.abs(drugLevel(20*3600,10)/drugLevel(17*3600,10)-.5)<.01);
+ assert.ok(Math.abs(occupancy(P.ec50)-P.occMax/2)<1e-12&&occupancy(1e6)<P.occMax);
+ assert.ok(drugLevel(7.1*86400,10,7)>drugLevel(7.1*86400,10)+5);
+ const off=simulateSlow({},{hours:72}),on=simulateSlow({drugPeak:15},{hours:72});
+ assert.equal(off.final.x,1);assert.equal(off.final.drug,undefined);
+ assert.ok(on.final.x>1.09&&on.final.x<1.1);
+ // the drug is gone after a day but the signal and the growth are not
+ const d1=on.series.find(m=>m.hour>=24);assert.ok(d1.occ<.05&&d1.growSig>.8);
+ assert.ok(Math.abs(on.final.b/off.final.b-1)<.01);
+ assert.equal(simulateSlow({drugPeak:15,trkb:0},{hours:72}).final.x,1);
+ const noMtor=simulateSlow({drugPeak:15,mtor:0},{hours:72});assert.equal(noMtor.final.x,1);assert.ok(noMtor.final.growSig>.3);
+ const month=simulateSlow({drugPeak:15},{hours:672}),weekly=simulateSlow({drugPeak:15,drugEvery:7},{hours:672});
+ assert.ok(month.final.x>1.05&&month.final.x<1.09&&weekly.final.x>month.final.x);
+});
