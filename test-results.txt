@@ -6,37 +6,37 @@ TAP version 13
 # Subtest: PDE exchange replaces striatal release, uptake and loss; external DAT enters cytosol once
 ok 1 - PDE exchange replaces striatal release, uptake and loss; external DAT enters cytosol once
   ---
-  duration_ms: 7.659361
+  duration_ms: 11.402501
   ...
 # Subtest: each emitted quantum debits a finite store and experiment trials start independently
 ok 2 - each emitted quantum debits a finite store and experiment trials start independently
   ---
-  duration_ms: 5.384514
+  duration_ms: 4.652485
   ...
 # Subtest: two-way transfer conserves mass through near field, grid, DAT return and ledger
 ok 3 - two-way transfer conserves mass through near field, grid, DAT return and ledger
   ---
-  duration_ms: 1264.702928
+  duration_ms: 1694.032007
   ...
 # Subtest: two-pool release uses only ready dopamine and blocks empty target hits
 ok 4 - two-pool release uses only ready dopamine and blocks empty target hits
   ---
-  duration_ms: 450.119097
+  duration_ms: 656.107498
   ...
 # Subtest: chemistry substep refinement and mapped volume sensitivity are explicit
 ok 5 - chemistry substep refinement and mapped volume sensitivity are explicit
   ---
-  duration_ms: 2352.994014
+  duration_ms: 3103.945807
   ...
 # Subtest: simultaneous releases get equal quanta; DAT ATP follows what is returned
 ok 6 - simultaneous releases get equal quanta; DAT ATP follows what is returned
   ---
-  duration_ms: 939.607463
+  duration_ms: 1059.308239
   ...
 # Subtest: a store that cannot supply one molecule per site releases nothing and stays untouched
 ok 7 - a store that cannot supply one molecule per site releases nothing and stays untouched
   ---
-  duration_ms: 0.980997
+  duration_ms: 1.505127
   ...
 # Endpoint burden: baseline / synthesis 10x / VMAT .2x 0.0647311092014968 0.09038469174476152 0.44416808518102724
 # Time refinement relative difference 0.000587412571434229
@@ -64,257 +64,262 @@ ok 7 - a store that cannot supply one molecule per site releases nothing and sta
 # Subtest: finite-volume tree diffusion conserves total amount and nonnegativity
 ok 8 - finite-volume tree diffusion conserves total amount and nonnegativity
   ---
-  duration_ms: 12.374395
+  duration_ms: 15.919637
   ...
 # Subtest: uniform concentration and exact local backward-Euler reaction
 ok 9 - uniform concentration and exact local backward-Euler reaction
   ---
-  duration_ms: 2.705045
+  duration_ms: 1.536437
   ...
 # Subtest: baseline exactly reproduces the matched default run
 ok 10 - baseline exactly reproduces the matched default run
   ---
-  duration_ms: 15729.077668
+  duration_ms: 18394.726189
   ...
 # Subtest: high dopamine and low VMAT increase damage under reference assumptions
 ok 11 - high dopamine and low VMAT increase damage under reference assumptions
   ---
-  duration_ms: 16315.209266
+  duration_ms: 20631.556242
   ...
 # Subtest: route-specific defenses have expected directional effects
 ok 12 - route-specific defenses have expected directional effects
   ---
-  duration_ms: 27381.404044
+  duration_ms: 28425.457585
   ...
 # Subtest: all modeled states stay finite and nonnegative under severe perturbation
 ok 13 - all modeled states stay finite and nonnegative under severe perturbation
   ---
-  duration_ms: 5711.036499
+  duration_ms: 5678.545872
   ...
 # Subtest: temporal refinement changes endpoint burden by less than 2%
 ok 14 - temporal refinement changes endpoint burden by less than 2%
   ---
-  duration_ms: 24132.231743
+  duration_ms: 25149.608222
   ...
 # Subtest: spatial refinement preserves geometry and converges endpoint bouton burden
 ok 15 - spatial refinement preserves geometry and converges endpoint bouton burden
   ---
-  duration_ms: 21320.36454
+  duration_ms: 22462.203897
   ...
 # Subtest: damage route accounting closes and turnover is a sink
 ok 16 - damage route accounting closes and turnover is a sink
   ---
-  duration_ms: 5420.013588
+  duration_ms: 5380.240085
   ...
 # Subtest: analytic reach responds to diffusion and detoxification
 ok 17 - analytic reach responds to diffusion and detoxification
   ---
-  duration_ms: 0.496177
+  duration_ms: 0.560125
   ...
 # Subtest: dopamine neuron model pacemakes, bursts and enters depolarization block
 ok 18 - dopamine neuron model pacemakes, bursts and enters depolarization block
   ---
-  duration_ms: 1767.015711
+  duration_ms: 2575.38054
   ...
 # Subtest: medium spiny neuron model is silent at rest and fires with drive
 ok 19 - medium spiny neuron model is silent at rest and fires with drive
   ---
-  duration_ms: 66.321819
+  duration_ms: 148.55669
   ...
 # Subtest: tonic firing gives nanomolar striatal dopamine and release balances reuptake
 ok 20 - tonic firing gives nanomolar striatal dopamine and release balances reuptake
   ---
-  duration_ms: 17411.7301
+  duration_ms: 22313.501609
   ...
 # Subtest: quantal kernel conserves molecules without uptake and uses D* = D/λ²
 ok 21 - quantal kernel conserves molecules without uptake and uses D* = D/λ²
   ---
-  duration_ms: 289.013724
+  duration_ms: 284.572325
   ...
 # Subtest: silenced mode ignores the stored injected current
 ok 22 - silenced mode ignores the stored injected current
   ---
-  duration_ms: 1596.892043
+  duration_ms: 1561.342845
   ...
 # Subtest: onset spikes of depolarization block are not replayed
 ok 23 - onset spikes of depolarization block are not replayed
   ---
-  duration_ms: 503.41057
+  duration_ms: 504.080009
   ...
 # Subtest: repeating the settled spike pattern adds no interval that the membrane model does not produce
 ok 24 - repeating the settled spike pattern adds no interval that the membrane model does not produce
   ---
-  duration_ms: 530.254938
+  duration_ms: 530.966869
   ...
 # Subtest: spine signaling: dopamine timing sets the sign of plasticity in D1 and D2 neurons
 ok 25 - spine signaling: dopamine timing sets the sign of plasticity in D1 and D2 neurons
   ---
-  duration_ms: 1584.827906
+  duration_ms: 1707.285842
   ...
 # Subtest: spine geometry: measured necks and heads change the calcium transient and the plasticity outcome
 ok 26 - spine geometry: measured necks and heads change the calcium transient and the plasticity outcome
   ---
-  duration_ms: 512.463343
+  duration_ms: 532.552766
   ...
 # Subtest: quinone fate reproduces the da-detox-qc network at pH 7.4 and follows pH
 ok 27 - quinone fate reproduces the da-detox-qc network at pH 7.4 and follows pH
   ---
-  duration_ms: 21920.150571
+  duration_ms: 22246.755736
   ...
 # Subtest: multi-compartment SNc neuron: geometry, pacemaking, propagation, bursts, silencing and coupling to release
 ok 28 - multi-compartment SNc neuron: geometry, pacemaking, propagation, bursts, silencing and coupling to release
   ---
-  duration_ms: 27368.517693
+  duration_ms: 28499.685127
   ...
 # Subtest: extended redox mechanisms: off is identical, binding, partition, conservation, slow solver and adaptation
 ok 29 - extended redox mechanisms: off is identical, binding, partition, conservation, slow solver and adaptation
   ---
-  duration_ms: 7693.654187
+  duration_ms: 8510.602511
   ...
 # Subtest: unified cell and two-pool vesicles: mapping, local profiles, resting equivalence, gradient and directions
 ok 30 - unified cell and two-pool vesicles: mapping, local profiles, resting equivalence, gradient and directions
   ---
-  duration_ms: 146365.533272
+  duration_ms: 163037.465161
   ...
 # Subtest: two-pool leakage and release exactly account for the change in stored dopamine
 ok 31 - two-pool leakage and release exactly account for the change in stored dopamine
   ---
-  duration_ms: 2984.669918
+  duration_ms: 2964.983554
   ...
 # Subtest: proton gradient is stable at the 5 s step of the hours-to-days solver
 ok 32 - proton gradient is stable at the 5 s step of the hours-to-days solver
   ---
-  duration_ms: 329.033343
+  duration_ms: 310.344289
   ...
 # Subtest: stoichiometric ledger: off is identical, dopamine and glutathione mass balance, ATP prices and catalytic NQO1
 ok 33 - stoichiometric ledger: off is identical, dopamine and glutathione mass balance, ATP prices and catalytic NQO1
   ---
-  duration_ms: 96137.901198
+  duration_ms: 110725.948003
   ...
 # D1 burst pairing: PKA and CaMKII contrast vs pacemaker 3.145201317375878 3.473247529230894 AMPA end / 10 min / 30 min 1.8387863010005263 1.4712085347354849 1.3694370671694032 pacemaker pairing 0.8093225031389526 0.9205288410009083 0.9689332305328993
 # Subtest: 3-D tissue: hybrid near field matches free diffusion, conserves mass, and beats single-voxel deposition; DAT sweep and specificity bookkeeping
 ok 34 - 3-D tissue: hybrid near field matches free diffusion, conserves mass, and beats single-voxel deposition; DAT sweep and specificity bookkeeping
   ---
-  duration_ms: 21067.188837
+  duration_ms: 21980.902869
   ...
 # Subtest: postsynaptic readout: kinase contrast and AMPA left 10 and 30 min after the protocol
 ok 35 - postsynaptic readout: kinase contrast and AMPA left 10 and 30 min after the protocol
   ---
-  duration_ms: 6435.585945
+  duration_ms: 6482.17969
   ...
 # Subtest: P187S sweep analysis: divergence boundary and stressor ratios
 ok 36 - P187S sweep analysis: divergence boundary and stressor ratios
   ---
-  duration_ms: 4.100655
+  duration_ms: 3.97888
   ...
 # Subtest: P187S calibrated sweep: same grid as the default sweep; mutant shows in quinone adducts, not total damage
 ok 37 - P187S calibrated sweep: same grid as the default sweep; mutant shows in quinone adducts, not total damage
   ---
-  duration_ms: 9.975775
+  duration_ms: 9.59262
   ...
 # Subtest: P187S live case: wild type and mutant use the sweep settings and differ only in the working fraction
 ok 38 - P187S live case: wild type and mutant use the sweep settings and differ only in the working fraction
   ---
-  duration_ms: 8455.745669
+  duration_ms: 9318.625135
   ...
 # Subtest: DOPAL-to-protein rate: held clearance leaves DOPAL unchanged and the adduct pool scales with the rate
 ok 39 - DOPAL-to-protein rate: held clearance leaves DOPAL unchanged and the adduct pool scales with the rate
   ---
-  duration_ms: 5815.653538
+  duration_ms: 5460.390289
   ...
 # Subtest: calibrated preset reaches its published targets at rest and leaves the default rates alone
 ok 40 - calibrated preset reaches its published targets at rest and leaves the default rates alone
   ---
-  duration_ms: 15662.038801
+  duration_ms: 15648.024738
   ...
 # Dufour-fitted rates (Hz): tonic / burst mean 1.257861635220126 4.5
 # Subtest: per-run regime diagnostics follow their definitions
 ok 41 - per-run regime diagnostics follow their definitions
   ---
-  duration_ms: 9156.274536
+  duration_ms: 9313.958229
   ...
 # Subtest: Dufour-fitted channel set: slow regular pacemaking, burst, silencing, axon follows soma up to 1 µA/cm²
 ok 42 - Dufour-fitted channel set: slow regular pacemaking, burst, silencing, axon follows soma up to 1 µA/cm²
   ---
-  duration_ms: 31655.564835
+  duration_ms: 33906.949658
   ...
 # Subtest: damage yields are inert at 1, act on their own route, and the rescaled P187S ranges match full runs
 ok 43 - damage yields are inert at 1, act on their own route, and the rescaled P187S ranges match full runs
   ---
-  duration_ms: 7107.385881
+  duration_ms: 9849.356801
   ...
 # Subtest: oxidation upper bound: off by default, needs calibrated rates, scales oxidation by the neuromelanin gap; rescaled P187S ranges match full runs
 ok 44 - oxidation upper bound: off by default, needs calibrated rates, scales oxidation by the neuromelanin gap; rescaled P187S ranges match full runs
   ---
-  duration_ms: 9812.89537
+  duration_ms: 11635.514434
   ...
 # Resting striatal ECS µM: default / run-down / run-down, 150 compartments 0.02570705728544481 0.016033223626191254 0.014032046292419194 store at the end over start 0.9781988028237351 0.9820276977699037
 # Subtest: named conclusions: all hold on the stored runs; changing assumed rates fails the expected ones by name
 ok 45 - named conclusions: all hold on the stored runs; changing assumed rates fails the expected ones by name
   ---
-  duration_ms: 226.994119
+  duration_ms: 214.833731
   ...
 # Subtest: release per spike: vesicle size and site density cancel; rested release uses its published values
 ok 46 - release per spike: vesicle size and site density cancel; rested release uses its published values
   ---
-  duration_ms: 37.655144
+  duration_ms: 31.873152
   ...
 # Subtest: one vesicle per releasing site: the optical fraction breaks the limit, the switch keeps it
 ok 47 - one vesicle per releasing site: the optical fraction breaks the limit, the switch keeps it
   ---
-  duration_ms: 0.345705
+  duration_ms: 0.251183
   ...
 # Subtest: run-down: event bookkeeping, off is unchanged, and resting dopamine and the store survive it
 ok 48 - run-down: event bookkeeping, off is unchanged, and resting dopamine and the store survive it
   ---
-  duration_ms: 21598.347578
+  duration_ms: 22646.594203
   ...
 # Subtest: linear uptake in the quantal kernel: fine for one site, wrong at pulse concentrations
 ok 49 - linear uptake in the quantal kernel: fine for one site, wrong at pulse concentrations
   ---
-  duration_ms: 348.9494
+  duration_ms: 362.684516
   ...
 # Subtest: ion-pumping cost: Ca²⁺ entry is counted, and the stored table has the stated ordering
 ok 50 - ion-pumping cost: Ca²⁺ entry is counted, and the stored table has the stated ordering
   ---
-  duration_ms: 3560.953896
+  duration_ms: 3076.273995
   ...
 # Subtest: 3-D viewer cube: conserves dopamine, holds the tonic level, follows firing rate and DAT, and occupancy reaches equilibrium
 ok 51 - 3-D viewer cube: conserves dopamine, holds the tonic level, follows firing rate and DAT, and occupancy reaches equilibrium
   ---
-  duration_ms: 2902.87524
+  duration_ms: 1745.178708
   ...
 # Subtest: 3-D viewer firing replay matches the run's spike train and transport dots stay on the branches
 ok 52 - 3-D viewer firing replay matches the run's spike train and transport dots stay on the branches
   ---
-  duration_ms: 184.946432
+  duration_ms: 202.983022
   ...
 # Subtest: optional arbor structure: off by default, lost with damage above rest, regrown by the plasticity drug
 ok 53 - optional arbor structure: off by default, lost with damage above rest, regrown by the plasticity drug
   ---
-  duration_ms: 6279.676857
+  duration_ms: 3713.855985
   ...
 # Subtest: optional axonal transport: off by default, unstressed cell stays supplied, blockade and low production starve boutons
 ok 54 - optional axonal transport: off by default, unstressed cell stays supplied, blockade and low production starve boutons
   ---
-  duration_ms: 6482.550759
+  duration_ms: 8078.038132
   ...
 # Subtest: optional full-size arbor and conduction cost: off by default, same bouton chemistry, larger totals, supply falls with branch order
 ok 55 - optional full-size arbor and conduction cost: off by default, same bouton chemistry, larger totals, supply falls with branch order
   ---
-  duration_ms: 21075.61933
+  duration_ms: 22204.176351
   ...
 # Subtest: optional slow degeneration: off by default, unstressed cell keeps its arbor, stress loses arbor towards a balance with regrowth, cell-body survival follows
 ok 56 - optional slow degeneration: off by default, unstressed cell keeps its arbor, stress loses arbor towards a balance with regrowth, cell-body survival follows
   ---
-  duration_ms: 11031.088371
+  duration_ms: 8585.272425
   ...
-1..56
-# tests 56
+# Subtest: optional plasticity-drug pharmacology: off by default, published occupancy curve, growth needs TrkB and mTOR, lasts after the drug is gone and fades
+ok 57 - optional plasticity-drug pharmacology: off by default, published occupancy curve, growth needs TrkB and mTOR, lasts after the drug is gone and fades
+  ---
+  duration_ms: 6054.075219
+  ...
+1..57
+# tests 57
 # suites 0
-# pass 56
+# pass 57
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 632134.562966
+# duration_ms 693227.1802

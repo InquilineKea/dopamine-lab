@@ -369,6 +369,37 @@ What follows from the law and what does not:
 - The plasticity-drug slider acts with its 12-hour time constant, so it largely cancels this law: at 4 weeks with synthesis 3× the arbor is 1.00 at a setting of 0.1, 1.06 at 0.3 and 1.09 at 1 (0.94, 1.04 and 1.08 with synthesis 5×). Both laws act together; the two were not designed for the same time scale.
 - No glia, inflammation, α-synuclein spread or ageing of the parameters. The cell-body number is not a probability for any animal or person, and no run is a lifetime, disease or drug prediction.
 
+## Plasticity drug: dose, receptor and TrkB/mTOR pathway (optional)
+
+`drugPeak` (peak plasma psilocin in µg/L, off at 0) replaces the constant `plast` setting with a dose that has a time course. `plast` is kept and unchanged. The chain, written for psilocybin, is:
+
+1. **Plasma level.** One oral dose at the start, or one every `drugEvery` days. Absorption time constant 1 h (assumed, puts the peak near 2 h) and elimination half-life 3 h (Brown et al. 2017). `drugLevel(t, peak, every)`.
+2. **Receptor.** 5-HT2A occupancy from the human PET curve: `0.766 × C / (C + 1.95 µg/L)` (Madsen et al. 2019). `occupancy(c)`.
+3. **TrkB step.** Occupied receptors switch on a growth signal with a 1 h time constant, scaled by `trkb` (0 blocks it, as ANA-12 does in culture; Ly et al. 2018). An hour of exposure is enough to start growth in culture (Ly et al. 2021).
+4. **mTOR step.** The signal lasts 72 h after the drug is gone (growth continues over that time in culture; Ly et al. 2021). While it lasts, the arbor grows towards +10% at the `plast` law's 12 h rate, scaled by `mtor` (0 blocks it, as rapamycin does; Ly et al. 2018).
+5. **Persistence.** Arbor above 1 is lost again with a 60-day time constant (assumed; cortical spines are still raised 34 days after one dose, Shao et al. 2021).
+
+The occupancy curve and the half-life are published human values. Everything after the receptor is assumed timing taken from cortical neurons, in culture or in mouse frontal cortex. None of it was measured in dopamine neurons, and whether nigral dopamine neurons respond at all is assumed.
+
+Generated results (reduced model; intact arbor):
+
+| Setting | 1 day | 7 days | 28 days | 84 days |
+|---|---|---|---|---|
+| One dose, peak 15 µg/L | 1.084 | 1.096 | 1.072 | 1.028 |
+| The same every 7 days | 1.084 | 1.096 | 1.097 | 1.097 |
+| One dose, `trkb: 0` or `mtor: 0` | 1.000 | 1.000 | 1.000 | 1.000 |
+| One dose, slow degeneration at synthesis 3× | 1.074 | 1.051 | 0.778 | 0.593 |
+| Every 28 days, slow degeneration at synthesis 3× | 1.074 | 1.051 | 0.778 | 0.778 |
+| Every 7 days, slow degeneration at synthesis 3× | 1.074 | 1.051 | 1.051 | 1.051 |
+
+What follows from the assumptions and what does not:
+
+- Dose barely matters above a low level. Peak 2 µg/L gives 1.078 at one day against 1.083 for 15 µg/L, because occupancy saturates and the signal needs only an hour of it. That is a property of the assumed chain, not a finding about low doses.
+- The drug regrows arbor that damage removed, at the same rate as it adds new arbor. That is assumed.
+- A single dose delays slow degeneration by weeks and does not change where it settles (0.593 at 84 days against 0.588 without the drug).
+- The drug does nothing to the chemistry: damage, ATP and dopamine are unchanged except through arbor size.
+- No tolerance, receptor downregulation, other receptors, or any other drug. Not a dosing guide; no run predicts benefit or harm in a person.
+
 ## Extended redox mechanisms (exploratory)
 
 Off by default ("Extended redox mechanisms" switch); with it off the chemistry is unchanged. Code: `src/redox.js`, tab "Microchemistry & adaptation" (`src/redox.jsx`). Every rate constant in this section is an assumption unless marked measured; the sources support the direction of each link, not its size.

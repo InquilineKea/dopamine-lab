@@ -7,7 +7,7 @@ import {calibration} from './calibrationFit.js';
 // Membrane model that produces the spikes: 'one' = one-compartment Kuznetsova reduction, 'multi' = 150-compartment reconstructed SNc neuron (nigra.js). 'dufour' = the same neuron with the channel set fitted to Dufour et al. 2014.
 export const isMulti=k=>k==='multi'||k==='dufour';
 const membrane=k=>isMulti(k)?o=>simulateNigra({...o,profile:true,params:k==='dufour'?NIGRA_DUFOUR:undefined}):simulateDA;
-export const defaults = {...redoxDefaults,load:1, release:1, rundown:0, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, oxBound:0, dopalAdduct:1, dopalHold:0, quinoneAdduct:1, peroxideDamage:1, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, axonLoss:0, plast:0, degen:0, arbor:0, axonCost:0, cargo:0, motor:1, cargoMake:1, cargoHit:1, source:'all', duration:300, recovery:300};
+export const defaults = {...redoxDefaults,load:1, release:1, rundown:0, drive:0, firing:'tonic', membrane:'one', neuron:'MYUX119', vesicle:'one', ledger:0, calibrated:0, oxBound:0, dopalAdduct:1, dopalHold:0, quinoneAdduct:1, peroxideDamage:1, jcys:1, nqoQ:0, vatpase:1, refill:1, caMito:1, vmat:1, leak:1, dat:1, mao:1, aldh:1, nqo:1, gst:1, gsh:1, regen:1, prx:1, gpx:1, cat:1, asc:1, repair:1, energy:1, iron:1, diffusion:1, oxidation:1, adduction:1, ph:7.4, feedback:0, axonLoss:0, plast:0, degen:0, drugPeak:0, drugEvery:0, trkb:1, mtor:1, arbor:0, axonCost:0, cargo:0, motor:1, cargoMake:1, cargoHit:1, source:'all', duration:300, recovery:300};
 export const fields = {
  ...redoxFields,
  c:{label:'Cytosolic dopamine',unit:'µM',diff:206}, v:{label:'Vesicular dopamine',unit:'µM equivalent',diff:0},
@@ -186,6 +186,16 @@ export const X={b50:1,gain:.1,tau:12*3600};
 // sprout: surviving arbor regrows towards 1 with this time constant (days). After a partial nigral lesion terminal density is lowest at 4 weeks and near normal by 16 weeks (Stanic et al. 2003).
 // die: with the whole arbor lost, the chance that the cell body is still alive falls with this time constant (days); cell bodies are lost about 17 weeks after axon pathology starts at 4 (Chung et al. 2009).
 export const D={loss:56,sprout:35,die:182};
+// Optional pharmacology for the plasticity drug (off by default), written for psilocybin. Times in seconds.
+// Published: plasma psilocin at half-maximal 5-HT2A occupancy 1.95 µg/L and maximal occupancy 76.6% (human PET, Madsen et al. 2019); psilocin elimination half-life about 3 h (Brown et al. 2017).
+// Assumed: absorption time constant 1 h (puts the peak near 2 h); stim, the time for occupied receptors to switch on the TrkB-dependent signal (an hour of exposure is enough in culture, Ly et al. 2021);
+// grow, how long that mTOR-dependent growth signal lasts once the drug is gone (growth continues over the following 72 h, Ly et al. 2021); keep, the time constant with which drug-grown structure is lost
+// again (cortical spines are still raised 34 days after one dose, Shao et al. 2021). Size (+10%) and growth speed are X.gain and X.tau. None of this was measured in dopamine neurons.
+export const P={ec50:1.95,occMax:.766,half:3*3600,absorb:3600,stim:3600,grow:72*3600,keep:60*86400};
+const bate=u=>u>0?Math.exp(-Math.LN2*u/P.half)-Math.exp(-u/P.absorb):0,bateMax=bate(Math.log(P.half/Math.LN2/P.absorb)/(1/P.absorb-Math.LN2/P.half));
+// Plasma psilocin (µg/L) at time t (s) after the first dose: peak is the peak of one dose; every (days) repeats the dose, 0 gives one dose.
+export function drugLevel(t,peak,every=0){let c=0;const gap=every*86400;for(let k=gap>0?Math.floor(t/gap):0,n=0;k>=0&&n<40;k--,n++)c+=bate(t-k*gap);return peak*c/bateMax;}
+export const occupancy=c=>P.occMax*c/(c+P.ec50);
 // Optional axonal transport (p.cargo). Three cargo classes made only in the soma and carried outward: v = vesicle precursors (set VMAT2 loading capacity),
 // m = mitochondria (set ATP supply), e = soluble enzymes (set dopamine synthesis). Speeds (µm/s): fast component 200–400 mm/day and mitochondria 50–100 mm/day
 // (Lasek, Garner & Brady 1984); slow component b 2–8 mm/day (Scott et al. 2011), used for tyrosine hydroxylase although a ligated-nerve study found it moving far faster.
@@ -218,7 +228,8 @@ const cycleKeys=['synthesis','vmat','leak','release','dat','mao','oxidation','ec
 const sumsKeys=['synthesis','vmat','mao','oxidation','qGSH','qCys','qAscorbate','qAdduct','cyclization','aNQO1','aGST','aAdduct','aSequester','aldh','lAdduct','peroxiredoxin','gpx','catalase','hDamage','turnover','enzymeOx','mitoPeroxide','qNQO1','gshSynth','gshExport','gshRecycled','atpVmat','atpDat','atpCa','atpGsh','atpMaint','atpNa'];
 export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
  w.kq=quinoneRates(p.ph);
- const {n,nodes,volume,zone,up,zoneVol}=geom, {src,sink,out}=w,structure=p.axonLoss>0||p.plast>0||p.degen>0;
+ const {n,nodes,volume,zone,up,zoneVol}=geom, {src,sink,out}=w,drug=p.drugPeak>0,structure=p.axonLoss>0||p.plast>0||p.degen>0||drug;
+ let grow=0;if(drug){s.rx??=new Float64Array(3);const c=drugLevel(t+dt/2,p.drugPeak,p.drugEvery),o=occupancy(c),a=o*p.trkb/P.stim,b=1/P.grow;s.rx[0]=c;s.rx[1]=o;s.rx[2]=a/(a+b)+(s.rx[2]-a/(a+b))*Math.exp(-(a+b)*dt);grow=p.mtor*s.rx[2]/X.tau;}
  let intact=1;if(structure){let a=0;for(let i=0;i<n;i++)if(zone[i]===1)a+=up[i]*volume[i]*s.x[i];intact=zoneVol[1]>0?a/zoneVol[1]:1;}
  const active=t>=0 && t<p.duration;
  const stress=(node)=>!active?0:p.source==='soma'?(node.region==='soma'?1:0):p.source==='boutons'?(node.region==='bouton'?1:0):1;
@@ -322,7 +333,7 @@ export function step(geom,s,p,dt,t,w,flux=null,averaged=false,exchange=null){
   s.bh[i]=(s.bh[i]+dt*w.hd[i])/(1+dt*turn);
   s.b[i]=s.bq[i]+s.bl[i]+s.bh[i];add('turnover',turn*s.b[i],i);if(p.cargo)s.b0[i]=(s.b0[i]+dt*s.r0[i])/(1+dt*Math.log(2)/(6*3600)*s.atp[i]);
   // Structure: lost in proportion to damage formed faster than at rest (r0, so an unstressed cell keeps its arbor; a period below the resting rate earns no credit against later damage), regrown towards 1 + gain by the plasticity drug. Exact exponential updates.
-  if(structure&&zone[i]===1){const k=p.plast/X.tau,goal=1+X.gain;s.x[i]*=Math.exp(-p.axonLoss*dt*Math.max(0,w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i]-s.r0[i])/X.b50);if(k>0&&s.x[i]<goal)s.x[i]=goal-(goal-s.x[i])*Math.exp(-k*dt);if(p.degen>0){if(s.r0[i]>0)s.x[i]*=Math.exp(-p.degen*dt/(D.loss*86400)*Math.max(0,(w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i])/s.r0[i]-1));if(s.x[i]<1)s.x[i]=1-(1-s.x[i])*Math.exp(-dt/(D.sprout*86400));}}
+  if(structure&&zone[i]===1){const k=p.plast/X.tau,goal=1+X.gain;s.x[i]*=Math.exp(-p.axonLoss*dt*Math.max(0,w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i]-s.r0[i])/X.b50);if(k>0&&s.x[i]<goal)s.x[i]=goal-(goal-s.x[i])*Math.exp(-k*dt);if(drug){if(s.x[i]>1)s.x[i]=1+(s.x[i]-1)*Math.exp(-dt/P.keep);if(grow>0&&s.x[i]<goal)s.x[i]=goal-(goal-s.x[i])*Math.exp(-grow*dt);}if(p.degen>0){if(s.r0[i]>0)s.x[i]*=Math.exp(-p.degen*dt/(D.loss*86400)*Math.max(0,(w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i])/s.r0[i]-1));if(s.x[i]<1)s.x[i]=1-(1-s.x[i])*Math.exp(-dt/(D.sprout*86400));}}
   const kk=cp?sec[i]:-1,mt=(p.extended?s.mito[i]:1)*(p.cargo?s.sm[i]:1),na=p.axonCost&&zone[i]===1?spikeATP(nodes[i].radius||A.rb)/U.atpPool:0,supply=.02*p.energy*mt+(kk>=0?U.headroom*p.energy*mt*rest.profile.atp[kk]/U.atpPool:0)+U.headroom*p.energy*mt*na*(na?rest.rate:0);if(na)add('atpNa',na*U.atpPool*spikes/dt,i);
   let demand=.0002*(w.vm[i]+w.synth[i]),recycle=w.hg[i];
   if(led){
@@ -444,17 +455,17 @@ export function simulateSlow(params={},cfg={},options={}){
  if(hours>72&&schedule!=='constant')throw Error('Runs of weeks use constant synthesis: their samples are hours apart and would miss a one-hour pulse');
  // Structure: over hours the unstressed cell's own damage rate drifts, so loss is counted against the unstressed run of the same model at the same time, not against the starting rate.
  let ref=null;if((p.axonLoss>0||p.plast>0||p.degen>0||p.cargo)&&!options.reference){const q={};for(const k of ['calibrated','oxBound','ledger','vesicle','membrane','rundown','ph','arbor','axonCost'])q[k]=p[k];ref=simulateSlow(q,{hours:Math.min(hours,72)},{dt,reference:1}).rates;}
- const rates=options.reference?[]:null;let stepNo=0,alive=1;
+ const rates=options.reference?[]:null;let stepNo=0,alive=1,top=0;// top: highest drug level since the last sample, so that widely spaced samples do not miss a peak
  const every=Math.max(dt,total/240);let next=0;
  for(let t=0;t<=total;){
-  if(t>=next-1e-8||t===total){const m=metrics(geom,s,t);m.hour=t/3600;m.day=t/86400;m.alive=alive;m.pigmentSoma=s.pigment[0];m.ironSoma=s.freeFe[0];series.push(m);next+=every;}
+  if(t>=next-1e-8||t===total){const m=metrics(geom,s,t);m.hour=t/3600;m.day=t/86400;m.alive=alive;if(p.drugPeak>0){m.drug=Math.max(top,drugLevel(t,p.drugPeak,p.drugEvery));m.occ=occupancy(m.drug);m.growSig=s.rx?s.rx[2]:0;top=0;}m.pigmentSoma=s.pigment[0];m.ironSoma=s.freeFe[0];series.push(m);next+=every;}
   if(t===total)break;
   // Only synthesis is pulsed: all other controls persist. Conditioning is 2× during hour 0–1;
   // the same test pulse (6–7 h) is present with or without conditioning.
   const h=t/3600;
   const load=schedule==='constant'?baseLoad:h>=6&&h<7?baseLoad:schedule==='precondition'&&h<1?2:1;
   const end=schedule==='constant'?total:Math.min(...[3600,21600,25200,total].filter(x=>x>t+1e-8));
-  const stepDt=Math.min(dt,total-t,end-t);if(ref)s.r0.set(ref[Math.min(stepNo,ref.length-1)]);step(geom,s,{...p,load},stepDt,t,w,null,true);if(rates)rates.push(Float64Array.from(s.r0,(_,i)=>w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i]));if(p.degen>0)alive*=Math.exp(-p.degen*stepDt/(D.die*86400)*Math.max(0,1-mean(geom,s,'x','bouton')));stepNo++;t=Math.min(total,t+stepDt);
+  const stepDt=Math.min(dt,total-t,end-t);if(ref)s.r0.set(ref[Math.min(stepNo,ref.length-1)]);step(geom,s,{...p,load},stepDt,t,w,null,true);if(rates)rates.push(Float64Array.from(s.r0,(_,i)=>w.qp[i]+w.ap[i]+w.lp[i]+w.hd[i]));if(s.rx)top=Math.max(top,s.rx[0]);if(p.degen>0)alive*=Math.exp(-p.degen*stepDt/(D.die*86400)*Math.max(0,1-mean(geom,s,'x','bouton')));stepNo++;t=Math.min(total,t+stepDt);
  }
  return {params:p,levels:arborLevels(geom,s),burden:arborBurden(geom),firing:{tonic:train('tonic',0,p.membrane).rate},cfg:{hours,schedule},...(rates?{rates}:{}),series,final:series.at(-1),dt,method:(geom.full?'Soma, dendrite and 12 branch orders of the full-size arbor':'Three regional volumes')+'; mean firing; '+(p.calibrated?'VMAT2, MAO, ALDH and autoxidation rates calibrated, damage rates uncalibrated':'uncalibrated kinetics')};
 }
