@@ -1,5 +1,7 @@
 # Dopamine lab
 
+[![Tests](https://github.com/InquilineKea/dopamine-lab/actions/workflows/test.yml/badge.svg)](https://github.com/InquilineKea/dopamine-lab/actions/workflows/test.yml)
+
 **Preliminary, AI-assisted work; not peer reviewed.** The model, the tests and
 this README were written by the Devin coding agent between 2026-12-13 and
 2026-12-26; apart from this disclosure, every commit that carries content is the agent's. The human
@@ -31,7 +33,7 @@ npm run build
 npm run preview -- --port 4173
 ```
 
-Tests: `npm test` (about five minutes). No backend, accounts, analytics, or remote data fetching.
+Tests: `npm test` (about ten minutes); GitHub Actions runs them, the named conclusions and the build on every push and pull request (`.github/workflows/test.yml`). No backend, accounts, analytics, or remote data fetching.
 
 ## What is implemented
 
@@ -70,7 +72,7 @@ All scenarios begin from the same reference after 600 s of pacemaker pre-equilib
 
 Chemistry: backward Euler finite-volume tree solver, 0.25 s steps, lagged nonlinear sinks, sequential transfers, no nonnegative clipping. Extracellular pools: backward Euler with the saturable DAT term solved exactly. Membrane models: exponential Euler for gates, forward Euler for voltage, 0.02 ms (dopamine neuron) and 0.01 ms (MSN); one 20 s spike window is repeated.
 
-Forty-two model tests and seven coupling tests (`npm test`, about five minutes; output in `test-results.txt`) cover conservation, uniform states, positivity, reference reproducibility, pathway directions, route accounting, time and space convergence, pacemaking/bursting/depolarization block, MSN firing, tonic extracellular dopamine with release balanced by reuptake, and molecule conservation of the quantal kernel. These are numerical checks, not biological validation.
+Forty-six model tests and seven coupling tests (`npm test`, about five minutes; output in `test-results.txt`) cover conservation, uniform states, positivity, reference reproducibility, pathway directions, route accounting, time and space convergence, pacemaking/bursting/depolarization block, MSN firing, tonic extracellular dopamine with release balanced by reuptake, and molecule conservation of the quantal kernel. These are numerical checks, not biological validation.
 
 ## Structure
 
@@ -247,6 +249,41 @@ Not done in the one-way link: dopamine taken up in the cube is not fed back into
 **NQO1 on the quinone** (`nqoQ`, default 0). Optional two-electron reduction of dopamine-o-quinone to dopamine, spending NADPH and no GSH. It is hypothetical: the established substrate is aminochrome.
 
 Tests assert dopamine and glutathione mass balance per step to 10⁻⁹ and that 2× VMAT2 with damage disabled lowers ATP.
+
+## Ion-pumping cost compared with pyramidal cells
+
+`simulateNigra` already returned the ATP needed to pump out the Na⁺ that entered (`atp`). It now also returns `atpCa`: the Ca²⁺ that entered through the L-type channel, at one ATP per Ca²⁺. `node scripts/energy.mjs` runs 30 s of each firing mode and writes `src/energy.json`. The accounting (1 ATP per 3 Na⁺, 1 ATP per Ca²⁺, entry only) is that of [pyramidal-neuron-in-lean](https://github.com/InquilineKea/pyramidal-neuron-in-lean), whose stored runs supply the pyramidal rows.
+
+| Cell | Mode | Rate (Hz) | Na⁺ (amol ATP/s) | Ca²⁺ (amol ATP/s) | Ca²⁺ share | Per spike (amol) |
+|---|---|---|---|---|---|---|
+| Nigral, fitted to Dufour 2014 | silent | 0 | 39 | 0.3 | 1% | |
+| | tonic | 1.27 | 104 | 44 | 30% | 85 |
+| | burst | 4.47 | 359 | 122 | 25% | 99 |
+| Nigral, default channels | silent | 0 | 582 | 45 | 7% | |
+| | tonic | 4.07 | 1150 | 47 | 4% | 140 |
+| | burst | 6.3 | 1540 | 52 | 3% | 153 |
+| Pyramidal, mouse layer 2/3 | rest / driven at 60 Hz | | 163 at rest | | 6% when driven | 147 |
+| Pyramidal, mouse layer 5 | rest / driven at 60 Hz | | 232 at rest | | 8% | 177 |
+| Pyramidal, rat CA1 | rest / driven at 60 Hz | | 245 at rest | | 9% | 250 |
+
+"Per spike" is the cost above the silent (nigral) or resting (pyramidal) cell divided by the spikes. Readings:
+
+- With the fitted channels, Ca²⁺ entry is 30% of the pacemaking cost, against under 10% in the driven pyramidal cells. A large Ca²⁺ load during pacemaking is the usual account of why these neurons are metabolically stressed; here it follows from the fitted L-type density, which was fitted to voltage features, not to Ca²⁺ measurements.
+- The two channel sets disagree about tenfold on the cost of pacemaking (148 against 1200 amol/s), mostly through the Na⁺ leak, which the fit cut twentyfold. The cost is therefore not constrained by the recordings the fit used.
+- A nigral spike costs less than a pyramidal one in these models. The nigral model's axon is a short stub; the striatal arbor, which dominates published estimates of these cells' energy use, is not in the membrane model.
+
+Limits: the silent cell is held by −0.2 µA/cm², so it is not a true resting cost; Na⁺ carried by Ih is not counted; the pyramidal resting cost is an estimate from the leak conductance and its spikes are driven by current pulses at 60 Hz; no pump is modelled in either project, so these are costs of restoring the ions, not measured consumption. The chemistry model's ATP fraction does not use `atpCa`.
+
+## Arbor structure: axon loss and plasticity drugs (optional, assumed rates)
+
+Off by default; with both sliders at 0 every result is unchanged. Each compartment of the striatal arbor carries a structural fraction x (1 = intact). The traced cell (soma, dendrites, proximal axon) does not change.
+
+- **What x does.** Release from a bouton and its share of DAT uptake are multiplied by x, and the striatal uptake capacity by the bouton mean of x. The 3-D viewer draws arbor branches and boutons at their width times x.
+- **Axon loss.** x falls as exp(−sensitivity × excess damage ÷ 1 µM equivalent), where excess damage is the damage formed faster than in the unstressed cell (the resting rate for minute runs; the unstressed hours-to-days run at the same time for slow runs). An unstressed cell therefore keeps its arbor. **Assumed:** no measurement links this model's damage equivalents to axon loss. The direction follows the argument that dopamine axons and terminals degenerate before cell bodies (Cheng, Ulane & Burke 2010; Kordower et al. 2013 found putaminal dopamine fibres almost gone 4 years after diagnosis). The speed is not realistic: real loss takes months to years, and here minutes to hours of stress remove tens of percent.
+- **Plasticity-promoting drug.** x grows towards 1.10 with a 12 h time constant, scaled by the slider. A single dose of psilocybin raised dendritic spine density and size by about 10% within 24 h in mouse frontal cortex (Shao et al. 2021); psychedelics and ketamine increase neurite growth and spine number in cortical neurons (Ly et al. 2018). **Assumed:** that the same size and timing apply to dopamine boutons; those studies measured cortical pyramidal dendrites. The slider is not a dose, there is no pharmacokinetics or receptor, and regrowth of lost arbor at this rate is also assumed.
+- **Not included.** Dendrite or soma changes, cell death, changes to firing. When the tissue cube is linked to the neuron, the surviving fraction at the end of the challenge scales the cube's release probability and DAT capacity; the cube does not follow x during its own run.
+- **Small loss at rest with calibrated rates.** The calibrated cell is not fully at steady state when a minute run starts, so its damage rate creeps above the resting rate: at sensitivity 1 an unstressed calibrated cell loses 0.2% of its arbor in 5 min and 0.4% in 30 min (the same with the extended redox mechanisms on). The uncalibrated cell loses none.
+- **Example** (hours-to-days run, 24 h, uncalibrated): VMAT2 at 0.7× with loss sensitivity 1 leaves 82% of the arbor; with the drug at 1 as well, 106%. The drug alone gives 108.6%.
 
 ## Extended redox mechanisms (exploratory)
 
