@@ -412,7 +412,7 @@ export function simulateSlow(params={},cfg={},options={}){
  const schedule=cfg.schedule||'constant',baseLoad=p.load;
  if(!['constant','pulse','precondition'].includes(schedule))throw Error('Unknown slow-run schedule');
  // Structure: over hours the unstressed cell's own damage rate drifts, so loss is counted against the unstressed run of the same model at the same time, not against the starting rate.
- let ref=null;if((p.axonLoss>0||p.plast>0)&&!options.reference){const q={};for(const k of ['calibrated','oxBound','ledger','vesicle','membrane','rundown','ph'])q[k]=p[k];ref=simulateSlow(q,{hours},{dt,reference:1}).rates;}
+ let ref=null;if((p.axonLoss>0||p.plast>0)&&!options.reference){const q={};for(const k of ['calibrated','oxBound','ledger','vesicle','membrane','rundown','d2','ph'])q[k]=p[k];ref=simulateSlow(q,{hours},{dt,reference:1}).rates;}
  const rates=options.reference?[]:null;let stepNo=0;
  const every=Math.max(dt,total/240);let next=0;
  for(let t=0;t<=total;){
