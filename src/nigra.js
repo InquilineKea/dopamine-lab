@@ -50,11 +50,14 @@ export function nigraGeometry(){
 // the distal axon compartment crosses −5 mV; soma holds the somatic crossings.
 // profile: also return, per compartment, the mean ATP needed to extrude Na⁺ entry (µM/s of that compartment's volume), mean Ca²⁺ signal (model units;
 // axonal compartments carry no Ca²⁺ channel and report 0) and the rate of upward −5 mV crossings (Hz).
-export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000,d2:d2gain=1,profile=false,params}={}){
+export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000,d2:d2gain=1,profile=false,params,dend=1}={}){
  const P=params?{...NIGRA_DEFAULT,...params}:NIGRA_DEFAULT,T=table(P);
  const G=nigraGeometry(),n=G.n,S=G.sections,F=()=>new Float64Array(n);
  const v=F().fill(-63),m=F(),h=F(),k=F(),a=F(),b=F(),l=F(),hc=F(),ca=F().fill(.12),g=F(),rhs=F(),last=F().fill(-1e4),gn=F(),gl=F(),gc=F(),cap=F(),link=F(),par=new Int32Array(n),ax=new Uint8Array(n);
  const i0=idx(-63);for(let i=0;i<n;i++){m[i]=T.m[i0];h[i]=T.h[i0];k[i]=T.k[i0];a[i]=T.a[i0];b[i]=T.b[i0];l[i]=T.l[i0];hc[i]=T.hcn[i0];cap[i]=S[i].cap;link[i]=S[i].link;par[i]=S[i].parent;ax[i]=S[i].branch>=58?1:0;}
+ // dend: length of every dendritic section as a fraction of the reconstruction, at unchanged diameter, so its membrane area and axial resistance scale with it.
+ if(dend!==1){const de=i=>S[i].branch>0&&S[i].branch<58,res=i=>S[i].resistance*(de(i)?dend:1);for(let i=0;i<n;i++){if(de(i))cap[i]*=dend;if(par[i]>=0)link[i]=2/(res(i)+res(par[i]));}}
+ const vol=i=>S[i].volume*(dend!==1&&S[i].branch>0&&S[i].branch<58?dend:1);let volume=0;for(let i=0;i<n;i++)volume+=vol(i);
  const spikes=[],soma=[],trace=[],steps=Math.round((duration+warmup)/DT),recEvery=record?Math.max(1,Math.round(record/DT)):0;
  let localDA=0,d2=0,naCharge=0,caCharge=0;const naSec=profile?F():null,caSec=profile?F():null,hits=profile?F():null,lastAny=profile?F().fill(-1e4):null;
  for(let j=0;j<steps;j++){
@@ -90,10 +93,10 @@ export function simulateNigra({duration=1000,protocol=()=>0,record=0,warmup=3000
   if(count&&recEvery&&j%recEvery===0)trace.push({t:t/1000,v:v[0],va:v[G.axon],vd:v[G.distal],ca:1000*ca[0]});
  }
  // Na⁺ entry (pA·ms = fC) -> ATP at one ATP per three Na⁺ extruded, in µM/s of whole-cell volume (µm³ = fL). The model has no explicit pump.
- const atp=naCharge/96485.3/3/G.volume*1e6/(duration/1000);
+ const atp=naCharge/96485.3/3/volume*1e6/(duration/1000);
  // Ca²⁺ entry through the L-type channel (same units) -> ATP at one ATP per Ca²⁺ (two charges), µM/s of whole-cell volume.
- const atpCa=caCharge/96485.3/2/G.volume*1e6/(duration/1000);
+ const atpCa=caCharge/96485.3/2/volume*1e6/(duration/1000);
  const out={spikes,soma,trace,rate:spikes.length/(duration/1000),atp,atpCa,d2};
- if(profile){const sec=duration/1000,counted=Math.round(duration/DT);out.profile={atp:naSec.map((q,i)=>q/96485.3/3/S[i].volume*1e6/sec),ca:caSec.map(x=>x/counted),rate:hits.map(x=>x/sec)};}
+ if(profile){const sec=duration/1000,counted=Math.round(duration/DT);out.profile={atp:naSec.map((q,i)=>q/96485.3/3/vol(i)*1e6/sec),ca:caSec.map(x=>x/counted),rate:hits.map(x=>x/sec)};}
  return out;
 }

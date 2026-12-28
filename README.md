@@ -400,6 +400,35 @@ What follows from the assumptions and what does not:
 - The drug does nothing to the chemistry: damage, ATP and dopamine are unchanged except through arbor size.
 - No tolerance, receptor downregulation, other receptors, or any other drug. Not a dosing guide; no run predicts benefit or harm in a person.
 
+## Dendrites and firing (optional, 150-compartment membrane only)
+
+Two settings let structure reach the membrane model, so that firing itself changes. Both leave every result unchanged at their defaults.
+
+- `dendrite` (default 1, 0.3 to 1.2): every dendritic section of the 150-compartment membrane model is made this fraction of its reconstructed length at unchanged diameter. Its membrane area and axial resistance scale with it, and the membrane model is rerun (`simulateNigra({dend})`, `train(mode, drive, model, dend)`).
+- `dendFollow` (default 0): dendrites lose and gain structure by the same laws as the striatal arbor (`axonLoss`, `degen`, `plast`, `drugPeak`), and their mean structure multiplies `dendrite` (`dendScale`). That dendrites obey the arbor's laws is assumed.
+
+Generated results (not measurements): steady firing rate, and ATP needed to pump out Na⁺ entry per unit of remaining cell volume.
+
+| Dendrite length | Pacemaking (default channels) | Burst input (default) | Pacemaking (Dufour fit) | Burst input (Dufour fit) |
+|---|---|---|---|---|
+| 0.3 | 5.14 Hz, 80 µM/s | 8.00 Hz | 1.16 Hz, 5.9 µM/s | 9.00 Hz |
+| 0.5 | 4.21 Hz, 86 µM/s | 7.00 Hz | 1.21 Hz, 7.4 µM/s | 7.00 Hz |
+| 0.7 | 4.14 Hz, 98 µM/s | 6.50 Hz | 1.23 Hz, 8.7 µM/s | 6.00 Hz |
+| 1 | 4.07 Hz, 114 µM/s | 6.25 Hz | 1.26 Hz, 10.2 µM/s | 4.50 Hz |
+| 1.2 | 3.88 Hz, 121 µM/s | 6.00 Hz | 1.27 Hz, 11.1 µM/s | 4.00 Hz |
+
+With `dendFollow: 1`, burst firing, synthesis 3× and slow degeneration, dendrite structure falls to 0.62 in 4 weeks (arbor 0.69), the membrane model moves to length 0.6, and the burst rate rises from 6.25 to 6.5 Hz. One dose of the plasticity drug (peak 15 µg/L) grows dendrites to 1.10 and lowers the burst rate to 6.2 Hz.
+
+What follows from the assumptions and what does not:
+
+- Pacemaking rate barely depends on dendrite length in this membrane model (within 5% from 0.5 to 1.2). The response to a fixed input current depends on it strongly, because a smaller cell has a higher input resistance. In a real neuron shorter dendrites would also receive fewer synapses; that is not modelled, so the larger response is an upper bound.
+- The pumping cost per unit volume falls as dendrites shorten, because dendritic Na⁺ entry is removed.
+- The effect on chemistry is small: in the 4-week run above, bouton damage differs by less than 0.1% with and without `dendFollow`.
+- Dendrite length is rounded to tenths, since each value needs its own membrane run of several seconds; firing therefore changes in steps.
+- Only the membrane model changes. Chemistry compartments keep their volume, dendritic dopamine release is not scaled, and the 3-D viewer draws full-length dendrites (thinned by structure when a loss or growth law is on). The viewer's live firing uses the length at the start of the run.
+- Channel densities do not change with damage, and there is no ATP-sensitive K⁺ channel, so energy failure does not silence the cell here.
+- No effect with the one-compartment membrane, which has no dendrites.
+
 ## Extended redox mechanisms (exploratory)
 
 Off by default ("Extended redox mechanisms" switch); with it off the chemistry is unchanged. Code: `src/redox.js`, tab "Microchemistry & adaptation" (`src/redox.jsx`). Every rate constant in this section is an assumption unless marked measured; the sources support the direction of each link, not its size.
