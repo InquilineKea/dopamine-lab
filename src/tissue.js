@@ -2,6 +2,7 @@
 // Values marked "spec" are the user-supplied Phase 2 specification; they differ slightly from the Rice & Cragg values used elsewhere in this app (model.js K).
 // Assumed here, not sourced: D1/D2 unbinding rates, the eligibility rule, population-synchronous bursts and regular tonic firing with random phases.
 import {L as ledger} from './model.js';
+import {spineDensity} from './spines.js';
 export const T={
  L:20,          // cube side, µm (spec)
  alpha:.21,     // extracellular volume fraction (spec; Rice & Cragg 2008)
@@ -16,7 +17,9 @@ export const T={
  tauE:1,        // eligibility decay, s (spec)
  handoff:.002,  // earliest age at which the analytic near field is handed to the grid, s (spec: 1–2 ms); delayed until the Gaussian spans 1.5 voxels
 };
-export const tissueDefaults={dat:1,fill:1,n:20,seed:1,trials:8,burstN:5,burstHz:20,tonicHz:4,delay:.1,sync:1,koff1:10,koff2:1,warm:.3,window:1.5,hybrid:1,uptake:1,rel:1};
+// Centre-to-centre spacing of spines along one dendrite, µm = 1 / measured spines per µm (spines.js). Cortical pyramidal-type cells, not striatal MSNs.
+export const spacings=Object.entries(spineDensity).flatMap(([k,d])=>[{key:k,cut:1,perUm:d.perUm,um:+(1/d.perUm).toFixed(2)},{key:k,cut:0,perUm:d.uncut,um:+(1/d.uncut).toFixed(2)}]);
+export const tissueDefaults={spacing:+(1/spineDensity.microns.perUm).toFixed(2),dat:1,fill:1,n:20,seed:1,trials:8,burstN:5,burstHz:20,tonicHz:4,delay:.1,sync:1,koff1:10,koff2:1,warm:.3,window:1.5,hybrid:1,uptake:1,rel:1};
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 // Abramowitz & Stegun 7.1.26, absolute error below 1.5e-7.
 export const erfc=x=>{const t=1/(1+.3275911*x);return x>6?0:t*(.254829592+t*(-.284496736+t*(1.421413741+t*(-1.453152027+t*1.061405429))))*Math.exp(-x*x);};
@@ -46,6 +49,8 @@ const dist=(a,b)=>Math.hypot(wrap(a[0]-b[0]),wrap(a[1]-b[1]),wrap(a[2]-b[2]));
 
 // One trial. The target hotspot sits at the cube centre; a glutamate tag arrives at `warm`, a population burst `delay` later.
 export const probeRadii={T:[.2,.5,1],OT:[2,4,8]};
+// Tagged neighbours on the target's dendrite: the 1st, 2nd and 3rd spine along a straight line through the 0.5 µm target, `spacing` apart.
+export const neighbours=[1,2,3];
 export function trial(params={},opts={}){
  const p={...tissueDefaults,...params},R=rng(p.seed*7919+13),g=grid(p.n),dt=opts.dt||(p.n<=20?4e-4:p.n<=26?2.5e-4:1.25e-4),vmax=T.vmax*p.dat*p.uptake,amt=quantum(p.fill),span=opts.single?p.window:Math.max(p.window,p.delay+(p.burstN-1)/p.burstHz+.5),steps=Math.round((p.warm+span)/dt),hand=Math.ceil(Math.max(T.handoff,(1.5*g.dx)**2/(2*T.D))/dt-1e-9),s2=2*T.D*hand*dt;
  const nv=Math.round(T.rho*T.L**3),na=Math.round(nv*T.active),ctr=[T.L/2,T.L/2,T.L/2],sites=[ctr];for(let i=1;i<na;i++)sites.push([R()*T.L,R()*T.L,R()*T.L]);
@@ -53,6 +58,9 @@ export function trial(params={},opts={}){
  const pr=Math.min(1,T.pr*p.rel),rate=na/T.L**3*pr*amt*p.tonicHz,c0=opts.exchange?opts.exchange.ecs:(vmax>0?T.km*rate/Math.max(vmax-rate,.05*vmax):0);g.c.fill(opts.empty?0:c0);
  const dir=()=>{const z=2*R()-1,a=2*Math.PI*R(),s=Math.sqrt(1-z*z);return [s*Math.cos(a),s*Math.sin(a),z];};
  const probes=[...probeRadii.T.map(r=>['T',r]),...probeRadii.OT.map(r=>['OT',r])].map(([kind,r])=>{const d=dir();return {kind,r,x:ctr.map((v,i)=>v+r*d[i]),b1:0,b2:0,base1:0,dw:0,un:0,peak:0,peakB:0};});
+ // The dendrite direction has its own random stream, so the probes above and every release are the same with or without the neighbours.
+ {const RN=rng(p.seed*7919+577),z=2*RN()-1,a=2*Math.PI*RN(),h=Math.sqrt(1-z*z),u=[h*Math.cos(a),h*Math.sin(a),z],t=probes[1].x;
+  for(const k of neighbours){const x=t.map((v,i)=>v+k*p.spacing*u[i]);probes.push({kind:'NB',r:k,x,site:Math.hypot(...x.map((v,i)=>v-ctr[i])),b1:0,b2:0,base1:0,dw:0,un:0,peak:0,peakB:0});}}
  const cloud=opts.cloud===0?[]:Array.from({length:opts.cloud||200},()=>[R()*T.L,R()*T.L,R()*T.L]),samples=[],before=[];
  // Spike times (in steps) per site: regular tonic firing with a random phase, plus the burst.
  const ev=Array.from({length:steps+1},()=>null),push=(k,i,burst=false)=>k>=0&&k<steps&&!!(ev[k]||(ev[k]=[])).push({i,burst}),tb=p.warm+p.delay;let hit=0,released=0;
@@ -80,7 +88,7 @@ export function trial(params={},opts={}){
  }
  opts.exchange?.finish();
  let total=0;for(let i=0;i<g.N;i++)total+=g.c[i];const qt=(a,f)=>a.length?a.sort((x,y)=>x-y)[Math.min(a.length-1,Math.floor(f*a.length))]:NaN;
- return {probes:probes.map(({kind,r,dw,un,peak,peakB,b1,base1})=>({kind,r,dw,un,peak,peakB,base:base1/warmSteps})),trace,slice,n:g.n,dx:g.dx,dt,hit:opts.exchange?actualHits:hit,released,c0,sites:na,
+ return {probes:probes.map(({kind,r,dw,un,peak,peakB,b1,base1,site})=>({kind,r,dw,un,peak,peakB,base:base1/warmSteps,...(kind==='NB'?{site}:{})})),trace,slice,n:g.n,dx:g.dx,dt,hit:opts.exchange?actualHits:hit,released,c0,sites:na,
   ...(opts.exchange?{exchange:{...opts.exchange.report(),initialE:(opts.empty?0:c0)*T.L**3*T.alpha/T.cmol,finalE:(total*g.dx**3+young.reduce((a,y)=>a+y.amt,0))*T.alpha/T.cmol,emitted:emitted*T.alpha/T.cmol,removed:removed*T.alpha/T.cmol,ecsResidual:((opts.empty?0:c0)*T.L**3+emitted-removed-total*g.dx**3-young.reduce((a,y)=>a+y.amt,0))*T.alpha/T.cmol}}:{}),
   handoff:hand*dt,mass:total*g.dx**3+young.reduce((a,y)=>a+y.amt,0),span,p50:qt(before,.5),p995:qt(samples,.995),grid:opts.keep?g:undefined};
 }
@@ -99,8 +107,11 @@ export function experiment(params={},onProgress,options={}){
  const S=runs.map(r=>tgt(r)-at(r,'OT',worst)),hits=runs.filter(r=>r.hit>0),da=options.exchangeFactory?mean(runs.map(r=>r.exchange.emitted)):mean(runs.map(r=>r.released))*T.q0*p.fill,
   // Reuptake ATP is charged on what DAT actually returns in two-way mode, and not at all without DAT.
   atp=options.exchangeFactory?da*ledger.atpPerDA+mean(runs.map(r=>r.exchange.returned))*ledger.atpPerDAT:da*(ledger.atpPerDA+(p.dat>0?ledger.atpPerDAT:0));
+ const nb=rs=>neighbours.map(k=>mean(rs.map(r=>at(r,'NB',k))));
  const ex=hits[0]||runs[0],radiusFill=p.fill*(options.exchangeFactory?runs[0].exchange.initialFill:1);
  return {params:p,...(options.exchangeFactory?{exchange:{trials:runs.map(r=>r.exchange)}}:{}),trials:p.trials,S:contrast(runs),Ssem:sem(S),Shit:hits.length?contrast(hits):NaN,worst,hitFraction:hits.length/runs.length,
+  // Same contrast against tagged spines at the measured spacing along the target's dendrite, in place of the fixed 2, 4 and 8 µm.
+  spacing:p.spacing,dwNB:nb(runs),SNB:mean(runs.map(tgt))-Math.max(0,...nb(runs)),SNBhit:hits.length?mean(hits.map(tgt))-Math.max(0,...nb(hits)):NaN,siteNB:neighbours.map(k=>mean(runs.map(r=>r.probes.find(q=>q.kind==='NB'&&q.r===k).site))),
   dwT:probeRadii.T.map(x=>mean(runs.map(r=>at(r,'T',x)))),dwOT:probeRadii.OT.map(x=>mean(runs.map(r=>at(r,'OT',x)))),
   unD1:mean(runs.map(r=>mean(r.probes.filter(q=>q.kind==='T').map(q=>q.un)))),peakT:probeRadii.T.map(x=>mean(runs.map(r=>r.probes.find(q=>q.kind==='T'&&q.r===x).peak))),
   info:information(runs.flatMap(r=>probeRadii.T.map(x=>at(r,'T',x))),runs.flatMap(r=>probeRadii.OT.map(x=>at(r,'OT',x)))),
