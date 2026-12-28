@@ -2,7 +2,7 @@
 // which set AMPA receptor phosphorylation and synaptic weight. Topology and the constants marked "published" follow
 // Urakubo et al. (2020, S1 Appendix); the DARPP-32 Thr75 loop follows Nakano et al. (2010); the rest is a reduction of ours.
 // Units: µM, s. Fractions are dimensionless.
-import {K,spikesBetween,defaults} from './model.js';
+import {K,spikesBetween,weightedSpikes,settled,defaults} from './model.js';
 import {spines} from './spines.js';
 export const S={
  // published (Urakubo 2020 Tables A, D-G)
@@ -63,11 +63,11 @@ export function signaling({type='d1',input='pair',delay=.6,duration=130,train,re
  // spine: output of spineOf. It sets how fast Ca²⁺ leaves the head and, through head volume, how far each event raises it. Without it Ca²⁺ is one pool with decay time S.tauCa.
  const tauCa=spine?spine.tau:S.tauCa,gain=spine?spine.gain:1,dt=.001,ev=events(input,delay,duration),rows=[];
  // Before the challenge the spine sees reference reuptake and release, as the spatial model's pre-equilibration does.
- const uptake=t=>K.vmaxStr*(t<0?defaults:p).dat,jump=t=>K.fRel*(t<0?defaults:p).release*v/K.alphaStr;
+ const uptake=t=>K.vmaxStr*(t<0?defaults:p).dat,jump=t=>(p.rundown?K.fRest:K.fRel)*(t<0?defaults:p).release*v/K.alphaStr,dep=pace?settled(pace).dep.slice():new Float64Array(2);
  let s={e:e0,ca:S.caRest,glu:0,s1:0,s2:0,camp:0,c:0,p34:0,f75:S.kCdk5/(S.kCdk5+S.kPP2A),p:0,s831:0,s845:0,w:1,wpre:1,ws:1,z:0,r1:e0/(e0+K.d1),r2:e0/(e0+K.d2)},rest=null,ie=0;
  const step=(j,live)=>{
   // Step edges are j·dt and (j+1)·dt so that consecutive steps share an edge and each spike is counted once.
-  const t=j*dt,vm=uptake(t),tr=t>=0&&t<p.duration?train:pace;if(tr)s.e+=jump(t)*spikesBetween(tr,t,(j+1)*dt);
+  const t=j*dt,vm=uptake(t),tr=t>=0&&t<p.duration?train:pace;if(tr)s.e+=jump(t)*(p.rundown?weightedSpikes(tr,t,(j+1)*dt,dep):spikesBetween(tr,t,(j+1)*dt));
   if(live){while(ie<ev.length&&ev[ie][0]<t+dt){s.ca+=gain*ev[ie][1];s.glu+=ev[ie][2];ie++;}}
   s.e=Math.max(0,s.e-dt*(vm*s.e/(K.kmStr+s.e)+K.kNs*s.e));s.ca+=dt*(S.caRest-s.ca)/tauCa;s.glu-=dt*s.glu/S.tauGlu;
   const x=hill(s.ca,S.kCaM,S.nCaM),cam=S.camPool*x,d1=s.e/(s.e+K.d1),d2=s.e/(s.e+K.d2);
