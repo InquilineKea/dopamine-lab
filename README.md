@@ -366,7 +366,7 @@ What follows from the law and what does not:
 - The arbor settles where loss balances regrowth, so a constant stress gives a plateau, not loss to zero. Arbor loss leads; the cell-body number keeps falling after the arbor has settled.
 - Lower VMAT2 loses almost no arbor here. In the reduced model at mean pacemaker firing, steady damage formation with VMAT2 at 0.3× is within 1% of the unstressed cell. The minutes model with burst firing behaves differently.
 - With transport and the full-size arbor on, synthesis 3× loses 3% of the arbor at 4 weeks and recovers to 0.999 by 24 weeks, and the first branch order loses more than the twelfth. Enzyme lost in transit lowers synthesis, and so damage, in distal boutons; that follows from the assumed damage-to-cargo link.
-- The plasticity-drug slider acts with its 12-hour time constant and overrides this law completely (1.09 at every time with synthesis 3×). The two were not designed for the same time scale.
+- The plasticity-drug slider acts with its 12-hour time constant, so it largely cancels this law: at 4 weeks with synthesis 3× the arbor is 1.00 at a setting of 0.1, 1.06 at 0.3 and 1.09 at 1 (0.94, 1.04 and 1.08 with synthesis 5×). Both laws act together; the two were not designed for the same time scale.
 - No glia, inflammation, α-synuclein spread or ageing of the parameters. The cell-body number is not a probability for any animal or person, and no run is a lifetime, disease or drug prediction.
 
 ## Extended redox mechanisms (exploratory)
