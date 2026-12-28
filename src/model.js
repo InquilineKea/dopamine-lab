@@ -309,6 +309,7 @@ export function metrics(geom,s,t){const m={t};for(const k of Object.keys(fields)
 // Whole-arbor totals that the per-volume chemistry cannot show. length µm, boutons, volume µm³; spikeAmol: least ATP to pump out the Na⁺ of one spike over the whole arbor (amol);
 // make: machinery the soma must supply relative to the 400 µm sample arbor (bouton volume ratio); transit: seconds from soma to the mean bouton and the share of each cargo that decays on the way.
 export function arborBurden(geom){
+ if(!geom.dx&&!geom.full)return null; // the reduced hours-to-days geometry has one bouton and no arbor to total
  let length=0,boutons=0,volume=0,spike=0,bv=0,path=0;
  for(let i=geom.real??0;i<geom.n;i++){const a=geom.nodes[i];if(a.zone!==1)continue;const m=a.mult||1;volume+=a.volume;spike+=spikeATP(a.radius||A.rb)*a.volume*1e-3;
   if(a.region==='bouton'){bv+=a.volume;path+=a.volume*(a.distance??T.arbor);boutons+=a.mult?a.volume/(Math.PI*A.rb*A.rb*A.bouton):a.len/A.bouton;}
@@ -322,7 +323,7 @@ const initialCache=new Map();
 export const clearInitial=()=>initialCache.clear();
 // Pre-equilibration uses the one-pool store. With the unified cell or two-pool vesicles it runs with the chosen membrane model, so the run starts at rest.
 export function initialState(geom,dt=.25,p=defaults){
- const special=coupled(geom,p)||p.vesicle==='two',led=p.ledger?1:0,cb=p.calibrated?1:0,q={...defaults,axonCost:p.axonCost?1:0,ledger:led,calibrated:cb,oxBound:cb&&p.oxBound?1:0,membrane:special?p.membrane:defaults.membrane};
+ const special=coupled(geom,p)||p.vesicle==='two'||!!p.axonCost,led=p.ledger?1:0,cb=p.calibrated?1:0,q={...defaults,axonCost:p.axonCost?1:0,ledger:led,calibrated:cb,oxBound:cb&&p.oxBound?1:0,membrane:special?p.membrane:defaults.membrane};
  const key=geom.cell.name+':'+geom.dx+':'+dt+(geom.full?':full':'')+(p.axonCost?':na':'')+(special?':'+p.membrane:'')+(led?':ledger':'')+(cb?':cal'+JSON.stringify(cal(q)):'');
  if(!initialCache.has(key)){const s=newState(geom,q),w=workspace(geom.n);
   // Calibrated preset: the store turns over in hours, so the state is first relaxed for 2 h with mean firing.

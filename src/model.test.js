@@ -605,6 +605,10 @@ test('optional full-size arbor and conduction cost: off by default, same bouton 
  const rest=simulate({duration:120,recovery:0,arbor:1,axonCost:1},{frames:false}),burst=simulate({...q,arbor:1,axonCost:1},{state:true});
  assert.ok(rest.final.atp>.75&&rest.final.atp<.9&&burst.challengeEnd.atp<rest.final.atp+.05&&burst.flux.atpNa>0);
  assert.ok(burst.state.atp[0]>.98);
+ // The reduced hours geometry without the full arbor has no arbor to total; conduction-cost runs start at rest for the chosen membrane.
+ assert.equal(simulateSlow({axonCost:1},{hours:1}).burden,null);
+ const du=simulate({duration:60,recovery:0,axonCost:1,membrane:'dufour'},{frames:false});
+ assert.ok(Math.abs(du.series[0].atp-du.final.atp)<.01);
  // Hours: with transport on, damage along a longer path starves distal branch orders more; an unstressed full-size cell stays supplied.
  const calm=simulateSlow({cargo:1,arbor:1},{hours:24}),hit=simulateSlow({cargo:1,arbor:1,load:3},{hours:24});
  for(const l of calm.levels)assert.ok(Math.abs(l.sv-1)<1e-3&&Math.abs(l.se-1)<2e-3);
