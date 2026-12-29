@@ -12,7 +12,7 @@ assert count==1, 'Unexpected Vite worker emission'
 js=js.replace('location.origin+location.pathname+"#"', 'location.href.split("#")[0]+"#"')
 bootstrap='window.__dopamineWorkerURL=URL.createObjectURL(new Blob(['+json.dumps(worker)+'],{type:"text/javascript"}));'
 escape=lambda s:s.replace('</script','<\\/script')
-html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dopamine lab · Portable model</title><style>'+css+'</style></head><body><div id="root"></div><script>'+escape(bootstrap)+'</script><script type="module">'+escape(js)+'</script></body></html>'
+html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dopamine Rust · Portable model</title><style>'+css+'</style></head><body><div id="root"></div><script>'+escape(bootstrap)+'</script><script type="module">'+escape(js)+'</script></body></html>'
 (root/'dopamine-lab.html').write_text(html)
 with zipfile.ZipFile(root/'dopamine-lab-source.zip','w',zipfile.ZIP_DEFLATED) as z:
  for folder in ['src','vendor','scripts']:

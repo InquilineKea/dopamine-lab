@@ -1,4 +1,6 @@
-# Dopamine lab
+# Dopamine Rust
+
+Where dopamine oxidizes inside a neuron, and what defends against it. Formerly Dopamine lab.
 
 [![Tests](https://github.com/InquilineKea/dopamine-lab/actions/workflows/test.yml/badge.svg)](https://github.com/InquilineKea/dopamine-lab/actions/workflows/test.yml)
 
@@ -17,7 +19,7 @@ Published app: https://inquilinekea.github.io/dopamine-lab/
 
 **Start with the interactive tour:** choose Reference, Low VMAT2 or Low NQO1, then compare the identical model’s matched reference rather than a personal genotype or medication dose. The 3D viewer, buffer counterfactuals, and equations/citations are directly accessible from the opening screen; mobile controls collapse so the simulation stays reachable.
 
-Different scientific scales: [Dopamine redox chemistry](https://inquilinekea.github.io/dopamine-redox-chemistry/) · [NQO1 Rescue Atlas](https://inquilinekea.github.io/nqo1-molecular-rescue-atlas-public/) · [Bioadductomics Atlas](https://inquilinekea.github.io/bioadductomics-atlas/). These projects are not cross-validated against one another.
+Different scientific scales: [After the Catch](https://inquilinekea.github.io/dopamine-redox-chemistry/) · [NQO1 Rescue Atlas](https://inquilinekea.github.io/nqo1-molecular-rescue-atlas-public/) · [Adductome Atlas](https://inquilinekea.github.io/bioadductomics-atlas/). These projects are not cross-validated against one another.
 
 
 ## Run
