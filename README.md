@@ -149,7 +149,7 @@ So the 150-compartment neuron never separated them, and the Dufour version stops
 
 ## Quinone chemistry
 
-The fate of dopamine-o-quinone follows `scripts/network.py` of [da-detox-qc](https://github.com/InquilineKea/da-detox-qc) (`Q`, `quinoneRates` and `quinoneSinks` in `src/model.js`; the source commit is recorded in `Q.rev`). At pH 7.4 the second-order constants are 6 µM⁻¹ s⁻¹ for cysteine (Jameson et al. 2004), 4 for GSH and 0.0013 for lysine (relative rates of Tse, McCreery & Adams 1976), and cyclization is 0.15 s⁻¹. Each scales with the deprotonated fraction of its thiol or amine at the cytosolic pH, which is a control.
+The fate of dopamine-o-quinone follows `scripts/network.py` of [Dopamine Quinone Detoxification Atlas](https://github.com/InquilineKea/dopamine-quinone-detox-atlas) (`Q`, `quinoneRates` and `quinoneSinks` in `src/model.js`; the source commit is recorded in `Q.rev`). At pH 7.4 the second-order constants are 6 µM⁻¹ s⁻¹ for cysteine (Jameson et al. 2004), 4 for GSH and 0.0013 for lysine (relative rates of Tse, McCreery & Adams 1976), and cyclization is 0.15 s⁻¹. Each scales with the deprotonated fraction of its thiol or amine at the cytosolic pH, which is a control.
 
 With 2 mM GSH and 1 mM ascorbate the quinone lives about 60 µs: 67% goes to GSH, 28% is reduced by ascorbate, 2.5% goes to free cysteine, 3.3% adducts protein and 0.001% cyclizes to aminochrome. The model reproduces that repository's branching table at pH 7.4 to six decimals (tested).
 
