@@ -1,6 +1,6 @@
 // Per-run regime diagnostics (spec section 4). Every value is derived from a finished run; none is fitted.
 // Units: µm, s, µM. Bouton values are volume-weighted bouton means from the run's sampled series.
-import {K,quinoneRates,quinoneSinks} from './model.js';
+import {fields,quinoneRates,quinoneSinks} from './model.js';
 import {R,phaseFactors} from './redox.js';
 import {screening} from './tissue.js';
 // Varicosity radius from the Phase 2 spec (r_var = 0.35 µm); an assumed length scale, not read from the reconstruction.
@@ -16,7 +16,8 @@ export function diagnostics(run){
  // Extracellular: DAT screening length and the spike-resolved 4 s window of striatal dopamine.
  const ecs=(run.electro?.ecs||[]).map(r=>r.e),p50=qt(ecs,.5),p995=qt(ecs,.995);
  // Quinone Damköhler numbers Da = k r² / D for the assumed NQO1 route on the quinone and for all sinks together, at the bouton GSH and NADPH at the end of the challenge.
- const D=K.Dfree*K.cyto*p.diffusion,kq=quinoneRates(p.ph),sinks=(k=>({...k,qg:k.qg*ph.gsh,qp:k.qp*ph.protein}))(quinoneSinks(p,end.g,kq)),kNqo=p.ledger?p.nqoQ*kq.gsh*2000*p.nqo*gain*end.nad:0,
+ // Use the solver's exact diffusion coefficient and route-specific adduction multiplier (not its rounded free-solution estimate).
+ const D=fields.q.diff*p.diffusion,kq=quinoneRates(p.ph),sinks=(k=>({...k,qg:k.qg*ph.gsh,qp:k.qp*ph.protein*p.quinoneAdduct}))(quinoneSinks(p,end.g,kq)),kNqo=p.ledger?p.nqoQ*kq.gsh*2000*p.nqo*gain*end.nad:0,
   kAll=Object.values(sinks).reduce((a,b)=>a+b,0)+kNqo,r2=VAR.r*VAR.r;
  // GSH: time for bouton GSH to fall to half its value at the start of the run. If it does not within the run, the net loss rate over the challenge is extrapolated linearly.
  const g0=first.g;let cross=null;if(g0>0)for(let i=1;i<s.length;i++)if(s[i].g<=.5*g0){const a=s[i-1],b=s[i];cross=a.t+(a.g-.5*g0)/(a.g-b.g)*(b.t-a.t);break;}

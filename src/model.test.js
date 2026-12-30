@@ -1,4 +1,6 @@
 import test from 'node:test';
+// Additional independent-reference and invariance contracts; included in npm test.
+import './validation.test.js';
 import assert from 'node:assert/strict';
 import {readout,signaling,interactions,S,spineSet,spineOf,spineRef} from './signaling.js';
 import {spines} from './spines.js';
