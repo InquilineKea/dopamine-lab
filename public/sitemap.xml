@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://inquilinekea.github.io/dopamine-lab/</loc></url>
+  <url><loc>https://inquilinekea.github.io/dopamine-lab/trajectory-atlas.html</loc></url>
+  <url><loc>https://inquilinekea.github.io/dopamine-lab/evidence-audit.html</loc></url>
+  <url><loc>https://inquilinekea.github.io/dopamine-lab/numerical-validation.html</loc></url>
 </urlset>
