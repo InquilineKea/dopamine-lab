@@ -69,9 +69,61 @@ function render(){if(!bundle)return;qOptions();const s=settings(),dataset=bundle
  const lead=ROUTES[a.slice(1,4).indexOf(Math.max(...a.slice(1,4)))][0];row(rt,[REGION[i],fmt(a[0]),fmt(b[0]),signed(a[0]-b[0]),ratioFmt(ratio(a[0],b[0])),lead]);}
  const entries=COMBOS.map((combo,i)=>{const {exp:a,ref:b}=pair(dataset,{...s,combo});const ae=a.end[3][0],be=b.end[3][0];return {i,ae,be,delta:ae-be,auc:integral(a.series,1)-integral(b.series,1),ref:be,order:-i}});
  const rank=$('rank').value;entries.sort((a,b)=>b[rank]-a[rank]);const st=$('stress-table');clear(st);for(const x of entries){const tr=document.createElement('tr'),td=cell(tr,'');const btn=document.createElement('button');btn.textContent=LABELS[x.i];btn.onclick=()=>{$('stress').value=x.i;render();$('trace').scrollIntoView({block:'start'})};td.append(btn);[fmt(x.be),fmt(x.ae),signed(x.delta),signed(x.auc)].forEach(v=>cell(tr,v,true));if(x.i===s.comboIndex)tr.style.background='#244450';st.append(tr)}
+ renderFactors();
  const ca=$('cal-table');clear(ca);for(const d of bundle.datasets){const {exp:a,ref:b}=pair(d,s);row(ca,[d.label,fmt(b.end[3][0]),fmt(a.end[3][0]),ratioFmt(ratio(a.end[3][0],b.end[3][0])),signed(integral(a.series,1)-integral(b.series,1))]);}
 }
 function traceExport(){const s=settings(),d=bundle.datasets[s.dataset],{exp,ref}=pair(d,s),headers=['source_blob','dataset','stress','f','q','time_h',...bundle.seriesKeys.slice(1).flatMap(k=>[k+'_exp',k+'_ref',k+'_difference',k+'_ratio'])],rows=exp.series.map((a,i)=>{const b=ref.series[i];return [d.blob,d.label,s.combo.join('+'),s.f,s.q,a[0],...a.slice(1).flatMap((v,j)=>[v,b[j+1],v-b[j+1],ratio(v,b[j+1])])]});save('paired-bouton-timecourse.csv',csv([headers,...rows]))}
 function endpointExport(){const s=settings(),d=bundle.datasets[s.dataset],{exp,ref}=pair(d,s),head=['source_blob','dataset','stress','f','q','time_h','region',...bundle.endKeys.flatMap(k=>[k+'_exp',k+'_ref',k+'_difference',k+'_ratio'])],rows=exp.end.map((a,i)=>[d.blob,d.label,s.combo.join('+'),s.f,s.q,d.hours,bundle.regions[i],...a.flatMap((v,j)=>[v,ref.end[i][j],v-ref.end[i][j],ratio(v,ref.end[i][j])])]);save('paired-regional-endpoints.csv',csv([head,...rows]))}
-async function boot(){try{const res=await fetch(new URL('./trajectory-atlas-data.json',import.meta.url));if(!res.ok)throw new Error('Archive unavailable ('+res.status+')');bundle=await res.json();validate(bundle);text('status',bundle.datasets.reduce((s,d)=>s+d.runs.length,0)+' tree runs · 21 stored samples per run · two rate sets · verified matching keys');$('results').hidden=false;['dataset','fraction','rate','stress','quantity','mode','rank'].forEach(id=>$(id).addEventListener('change',render));$('sample').addEventListener('input',renderTrace);$('trace-csv').addEventListener('click',traceExport);$('end-csv').addEventListener('click',endpointExport);render()}catch(e){text('status','Unable to load archived data: '+e.message);$('results').hidden=true;console.error(e)}}
+
+export const FACTORS=[
+ {id:'A',label:'GSH depletion',c:[-1,1,0,0,0,0,0,0]},
+ {id:'B',label:'Low VMAT2',c:[-1,0,1,0,0,0,0,0]},
+ {id:'C',label:'Reactive iron',c:[-1,0,0,1,0,0,0,0]},
+ {id:'AB',label:'GSH × VMAT2',c:[1,-1,-1,0,1,0,0,0]},
+ {id:'AC',label:'GSH × iron',c:[1,-1,0,-1,0,1,0,0]},
+ {id:'BC',label:'VMAT2 × iron',c:[1,0,-1,-1,0,0,1,0]},
+ {id:'ABC',label:'Three-way interaction',c:[-1,1,1,1,-1,-1,-1,1]},
+ {id:'excess',label:'Beyond main effects',c:[2,-1,-1,-1,0,0,0,1]}
+];
+export function roundingHalfUnit(x){if(!Number.isFinite(x))throw new Error('Nonfinite corner');return x===0?0:0.5*10**(Math.floor(Math.log10(Math.abs(x)))-5)}
+export function factorialContrasts(corners,uncertainty=Array(8).fill(0)){
+ if(corners.length!==8||uncertainty.length!==8||corners.some(v=>!Number.isFinite(v))||uncertainty.some(v=>!Number.isFinite(v)||v<0))throw new Error('Need eight finite matched corners and nonnegative bounds');
+ const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+ return FACTORS.map(f=>({id:f.id,label:f.label,value:dot(f.c,corners),rounding:dot(f.c.map(Math.abs),uncertainty)}));
+}
+export function factorialCube(dataset,{f,q,region,route,response}){
+ if(!['exp','ref','delta'].includes(response)||!Number.isInteger(region)||region<0||region>=5||!Number.isInteger(route)||route<0||route>=4)throw new Error('Unknown factorial selection');
+ const corners=[],uncertainty=[];
+ for(const combo of COMBOS){const {exp,ref}=pair(dataset,{f,q,combo}),a=exp.end[region][route],b=ref.end[region][route];
+  const [v,u]=response==='exp'?[a,roundingHalfUnit(a)]:response==='ref'?[b,roundingHalfUnit(b)]:[a-b,exp===ref?0:roundingHalfUnit(a)+roundingHalfUnit(b)];
+  corners.push(v);uncertainty.push(u);
+ }
+ return {corners,uncertainty,contrasts:factorialContrasts(corners,uncertainty)};
+}
+const factorSettings=()=>({...settings(),region:+$('factor-region').value,route:+$('factor-route').value,response:$('factor-response').value});
+const factorNames=['Selected f endpoint','Reference f=1 endpoint','Matched f difference'];
+const factorResponses=['exp','ref','delta'];
+const factorRoutes=['Total','Quinone','DOPAL','Oxidative'];
+const roundingNote=x=>Math.abs(x.value)<=x.rounding?(x.rounding===0?'exact zero at stored precision':'sign unresolved by rounding'):'sign exceeds rounding bound';
+function renderFactors(){
+ if(!bundle)return;const s=factorSettings(),cubes=bundle.datasets.map(d=>factorialCube(d,s));
+ text('factor-setting',REGION[s.region]+' · '+factorRoutes[s.route]+' · '+factorNames[factorResponses.indexOf(s.response)]+' · f='+s.f+' · q='+s.q+' · all units µM eq. · selected stress elsewhere does not change this full cube.');
+ const target=$('factor-summary');clear(target);
+ for(let i=0;i<cubes.length;i++){const x=cubes[i],label=bundle.datasets[i].label;for(const c of [x.contrasts[6],x.contrasts[7]]){const div=document.createElement('div');div.className='metric';const title=document.createElement('span');title.textContent=label+' · '+c.label;const val=document.createElement('b');val.textContent=signed(c.value);const note=document.createElement('span');note.textContent='Rounding bound ±'+fmt(c.rounding,2)+' · '+roundingNote(c);div.append(title,val,note);target.append(div)}}
+ const bars=$('factor-bars');clear(bars);const limit=Math.max(1e-30,...cubes.flatMap(c=>c.contrasts.map(f=>Math.abs(f.value))));
+ for(let i=0;i<cubes.length;i++){const g=document.createElement('div');g.className='factor-group';const h=document.createElement('h3');h.textContent=bundle.datasets[i].label;g.append(h);
+  for(const c of cubes[i].contrasts){const line=document.createElement('div');line.className='factor-row';const l=document.createElement('span');l.textContent=c.label;
+   const track=document.createElement('div');track.className='factor-track';const bar=document.createElement('i');const width=50*Math.abs(c.value)/limit;bar.style.left=(c.value<0?50-width:50)+'%';bar.style.width=width+'%';bar.style.background=c.value<0?'var(--ref)':'var(--mut)';if(Math.abs(c.value)<=c.rounding){bar.style.opacity='.45';l.className='factor-uncertain'}
+   track.setAttribute('role','img');track.setAttribute('aria-label',c.label+': '+signed(c.value)+' µM eq., '+roundingNote(c));track.title=track.getAttribute('aria-label')+'; rounding bound ±'+fmt(c.rounding,3);track.append(bar);
+   const v=document.createElement('span');v.className='factor-value';v.textContent=signed(c.value);v.title='Rounding bound ±'+fmt(c.rounding,3)+' · '+roundingNote(c);line.append(l,track,v);g.append(line)}
+  bars.append(g)}
+ const body=$('factor-corners');clear(body);for(let i=0;i<COMBOS.length;i++)row(body,[LABELS[i],fmt(cubes[0].corners[i],6),fmt(cubes[1].corners[i],6)]);
+}
+function factorExport(){
+ const s=factorSettings(),headers=['source_blob','dataset','f','q','region','route','response','kind','id','value_uM_eq','rounding_bound_uM_eq'];
+ const rows=bundle.datasets.flatMap(d=>{const c=factorialCube(d,s),base=[d.blob,d.label,s.f,s.q,bundle.regions[s.region],bundle.endKeys[s.route],s.response];return [...c.corners.map((v,i)=>[...base,'corner',LABELS[i],v,c.uncertainty[i]]),...c.contrasts.map(x=>[...base,'contrast',x.id,x.value,x.rounding])]});
+ save('matched-stress-factorial.csv',csv([headers,...rows]));
+}
+
+async function boot(){try{const res=await fetch(new URL('./trajectory-atlas-data.json',import.meta.url));if(!res.ok)throw new Error('Archive unavailable ('+res.status+')');bundle=await res.json();validate(bundle);text('status',bundle.datasets.reduce((s,d)=>s+d.runs.length,0)+' tree runs · 21 stored samples per run · two rate sets · verified matching keys');$('results').hidden=false;['dataset','fraction','rate','stress','quantity','mode','rank'].forEach(id=>$(id).addEventListener('change',render));$('sample').addEventListener('input',renderTrace);$('trace-csv').addEventListener('click',traceExport);$('end-csv').addEventListener('click',endpointExport);['factor-region','factor-route','factor-response'].forEach(id=>$(id).addEventListener('change',renderFactors));$('factor-csv').addEventListener('click',factorExport);render()}catch(e){text('status','Unable to load archived data: '+e.message);$('results').hidden=true;console.error(e)}}
 if(typeof document!=='undefined')boot();
